@@ -902,6 +902,8 @@ tasks.register('fetchAgilentReader') {
     final def destDir = new File(layout.projectDirectory.asFile, "../external_tools/agilent_bridge")
     // the folder is git-ignored and only holds the downloaded files
     outputs.dir(destDir)
+    // re-download when the release URL changes
+    inputs.property("agilentUrl", agilentWinUrl ?: "")
     onlyIf { OperatingSystem.current().isWindows() }
     doLast {
         final def url = agilentWinUrl
