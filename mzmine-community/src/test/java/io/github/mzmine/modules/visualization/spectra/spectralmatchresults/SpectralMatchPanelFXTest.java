@@ -121,7 +121,7 @@ class SpectralMatchPanelFXTest {
     final var parent = onFx(view::getContainer);
     final String queryText = select(panel, label, 0, 150, 168.9894);
     Assertions.assertTrue(queryText.startsWith("Query"), queryText);
-    Assertions.assertTrue(queryText.contains("Substructure C3F7"), queryText);
+    Assertions.assertTrue(queryText.contains("Substructure [C3F7]-"), queryText);
     Assertions.assertTrue(onFx(() -> {
       for (final var atom : view.getContainer().atoms()) {
         if (atom.getProperty(StandardGenerator.HIGHLIGHT_COLOR) != null) {
@@ -132,9 +132,9 @@ class SpectralMatchPanelFXTest {
     }));
     final String libraryText = select(panel, label, 1, 150, 134.9875);
     Assertions.assertTrue(libraryText.startsWith("Library"), libraryText);
-    Assertions.assertTrue(libraryText.contains("Subformula C2F5O"), libraryText);
+    Assertions.assertTrue(libraryText.contains("Subformula [C2F5O]-"), libraryText);
     Assertions.assertSame(parent, onFx(view::getContainer));
-    Assertions.assertTrue(select(panel, label, 1, 161, 168.9894).contains("Substructure C3F7"));
+    Assertions.assertTrue(select(panel, label, 1, 161, 168.9894).contains("Substructure [C3F7]-"));
     Assertions.assertTrue(select(panel, label, 0, 105, 91.722).contains("No fragment assignment"));
     Assertions.assertSame(parent, onFx(view::getContainer));
     onFx(() -> {
@@ -143,7 +143,7 @@ class SpectralMatchPanelFXTest {
       chart.getCanvas().draw();
       return true;
     });
-    Assertions.assertTrue(select(panel, label, 0, 105, 168.9894).contains("Substructure C3F7"));
+    Assertions.assertTrue(select(panel, label, 0, 105, 168.9894).contains("Substructure [C3F7]-"));
   }
 
   @Test
@@ -164,7 +164,8 @@ class SpectralMatchPanelFXTest {
     final Image before = onFx(() -> view.snapshot(null, null));
     for (final int side : List.of(0, 1)) {
       final String assignment = select(panel, label, side, 91, 90.054993);
-      Assertions.assertTrue(assignment.contains("Substructure C3H8NO2 · Loss C6H10O3"), assignment);
+      Assertions.assertTrue(assignment.contains("Substructure [C3H8NO2]+ · Loss C6H10O3"),
+          assignment);
       onFx(() -> {
         final var after = view.snapshot(null, null);
         for (final var atom : view.getContainer().atoms()) {
@@ -199,7 +200,7 @@ class SpectralMatchPanelFXTest {
     Assertions.assertTrue(queryText.contains("only available for the library spectrum"), queryText);
     Assertions.assertSame(parent, onFx(view::getContainer));
     final String libraryText = select(panel, label, 1, 91, 90.054993);
-    Assertions.assertTrue(libraryText.contains("Substructure C3H8NO2"), libraryText);
+    Assertions.assertTrue(libraryText.contains("Substructure [C3H8NO2]+"), libraryText);
   }
 
   @Test
@@ -225,7 +226,7 @@ class SpectralMatchPanelFXTest {
       return true;
     });
     final String assignment = select(panel, info, 0, 30, 29.03858);
-    Assertions.assertTrue(assignment.contains("Substructure C2H5"), assignment);
+    Assertions.assertTrue(assignment.contains("Substructure [C2H5]+"), assignment);
     onFx(() -> {
       Assertions.assertEquals("HF loss", note.getText());
       Assertions.assertTrue(note.isVisible());

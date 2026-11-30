@@ -28,6 +28,7 @@ package io.github.mzmine.modules.visualization.spectra.spectralmatchresults;
 import io.github.mzmine.datamodel.PolarityType;
 import io.github.mzmine.datamodel.identities.iontype.IonLibraries;
 import io.github.mzmine.datamodel.identities.iontype.IonSearchRow;
+import io.github.mzmine.datamodel.identities.iontype.IonUtils;
 import io.github.mzmine.gui.chartbasics.gui.javafx.EChartViewer;
 import io.github.mzmine.gui.chartbasics.gui.javafx.model.PlotCursorUtils;
 import io.github.mzmine.javafx.util.FxColorUtil;
@@ -211,8 +212,9 @@ final class SpectralMatchPeakSelection {
           return;
         }
         final String evidence = signal.match() == null ? "Subformula" : "Substructure";
-        info.setText(
-            prefix + evidence + " " + signal.fragmentFormula() + " · Loss " + signal.lossFormula());
+        final String ionFormula =
+            "[" + signal.fragmentFormula() + "]" + IonUtils.getChargeString(explanation.charge());
+        info.setText(prefix + evidence + " " + ionFormula + " · Loss " + signal.lossFormula());
         if (view != null && signal.match() != null) {
           final var color = ConfigService.getDefaultColorPalette().getPositiveColorAWT();
           view.setMolecule(
