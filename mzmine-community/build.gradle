@@ -199,6 +199,7 @@ ext {
 dependencies {
     // local dependencies - publish
     implementation(libs.bundles.mzio)
+    implementation(libs.mzio.structure.fragmenter)
     // same project
     implementation(project(":utils"))
     implementation(project(":taskcontroller"))

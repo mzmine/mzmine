@@ -37,7 +37,6 @@ import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasEvidence
 import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasIonLabels;
 import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasMatchedPeak;
 import io.github.mzmine.main.ConfigService;
-import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasSubstructureFragments;
 import io.github.mzmine.datamodel.features.types.annotations.CompoundNameType;
 import io.github.mzmine.datamodel.features.types.annotations.SmilesStructureType;
 import io.github.mzmine.datamodel.features.types.annotations.pfas.PfasBuildingBlocksType;
@@ -51,7 +50,10 @@ import io.github.mzmine.javafx.components.LabeledProgressBar;
 import io.github.mzmine.javafx.concurrent.threading.FxThread;
 import io.github.mzmine.project.impl.RawDataFileImpl;
 import io.github.mzmine.util.FeatureListTestUtils;
+import io.mzio.fragmenter.StructureFragments;
+import io.mzio.fragmenter.NeutralElimination;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import javafx.application.Platform;
@@ -243,11 +245,11 @@ class PfasAnnotationMatchControllerTest {
     Assertions.assertNull(model.highlightColorProperty().get());
 
     Assertions.assertEquals("HF loss", PfasAnnotationMatchInteractor.note(
-        new PfasSubstructureFragments.Match(List.of(), List.of(), 1, 1), -1));
+        new StructureFragments.Match(List.of(), List.of(), Map.of(NeutralElimination.HF, 1), 1), -1));
     Assertions.assertEquals("3 HF loss, H rearrangement", PfasAnnotationMatchInteractor.note(
-        new PfasSubstructureFragments.Match(List.of(), List.of(), 3, -1), -1));
+        new StructureFragments.Match(List.of(), List.of(), Map.of(NeutralElimination.HF, 3), -1), -1));
     Assertions.assertNull(PfasAnnotationMatchInteractor.note(
-        new PfasSubstructureFragments.Match(List.of(), List.of(), 0, 0), -1));
+        new StructureFragments.Match(List.of(), List.of(), Map.of(), 0), -1));
 
     // results of a deselected annotation are dropped
     model.signalsProperty().set(null);

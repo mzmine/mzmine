@@ -6,25 +6,23 @@ import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasAnnotati
 import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasExplainedSignals;
 import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasExplainedSignals.SubFormulaPeak;
 import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasMatchedPeak;
-import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasSubstructureFragments;
 import io.github.mzmine.datamodel.features.types.annotations.pfas.PfasMatchListType;
 import io.github.mzmine.javafx.mvci.FxInteractor;
 import io.github.mzmine.javafx.util.FxColorUtil;
+import io.github.mzmine.modules.visualization.molstructure.StructureHighlights;
+import io.github.mzmine.util.FormulaUtils;
+import io.mzio.fragmenter.NeutralElimination;
+import io.mzio.fragmenter.StructureFragments;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.openscience.cdk.interfaces.IAtom;
 import org.openscience.cdk.interfaces.IAtomContainer;
-import org.openscience.cdk.interfaces.IBond;
-import org.openscience.cdk.renderer.generators.standard.StandardGenerator;
 
 /**
  * Loads the PFAS annotations of the selected row and finds the substructure of the selected
@@ -32,16 +30,12 @@ import org.openscience.cdk.renderer.generators.standard.StandardGenerator;
  */
 final class PfasAnnotationMatchInteractor extends FxInteractor<PfasAnnotationMatchModel> {
 
-  // decision: fixed red, palette colors can be close to the substructure color
-  private static final Color CUT_BOND_COLOR = new Color(220, 30, 30);
-  // share of the highlight color in the glow, the rest is the white background
-  private static final double GLOW_OPACITY = 0.45;
   // m/z values of one mass list peak in different datasets are identical
   private static final double SAME_PEAK_MZ = 1e-6;
 
   private final @NotNull PfasMatchColors colors;
   // rule peak substructures are searched on first selection, per shown signals
-  private final Map<PfasMatchedPeak, Optional<PfasSubstructureFragments.Match>> ruleMatches = new HashMap<>();
+  private final Map<PfasMatchedPeak, Optional<StructureFragments.Match>> ruleMatches = new HashMap<>();
   private @Nullable PfasMatchSignals ruleMatchesOf;
 
   /**
@@ -89,7 +83,7 @@ final class PfasAnnotationMatchInteractor extends FxInteractor<PfasAnnotationMat
         : subFormulas.subFormulaPeaks().stream().filter(SubFormulaPeak::isSubstructure)
             .filter(p -> Math.abs(p.mz() - mz) < SAME_PEAK_MZ).findFirst().orElse(null);
     if (substructure != null && substructure.substructure() != null) {
-      setHighlight(highlight(molecule, substructure.substructure(), colors.substructure()),
+      setHighlight(StructureHighlights.highlight(molecule, substructure.substructure(), colors.substructure()),
           note(substructure.substructure(), substructure.charge()), colors.substructure());
       return;
     }
@@ -99,13 +93,14 @@ final class PfasAnnotationMatchInteractor extends FxInteractor<PfasAnnotationMat
     }
     final PfasMatchedPeak rulePeak = signals.annotation().getMatchedPeaks().stream()
         .filter(p -> Math.abs(p.observedMz() - mz) < SAME_PEAK_MZ).findFirst().orElse(null);
-    final PfasSubstructureFragments.Match rule = rulePeak == null ? null
+    final StructureFragments.Match rule = rulePeak == null ? null
         : ruleMatches.computeIfAbsent(rulePeak,
-            p -> Optional.ofNullable(signals.fragments().find(p.formula()))).orElse(null);
+            p -> Optional.ofNullable(FormulaUtils.parse(p.formula())).map(StructureFragments::elementCounts)
+                .map(counts -> signals.fragments().find(counts, p.charge()))).orElse(null);
     if (rule == null) {
       setHighlight(null, null, null);
     } else {
-      setHighlight(highlight(molecule, rule, colors.rule()), note(rule, rulePeak.charge()),
+      setHighlight(StructureHighlights.highlight(molecule, rule, colors.rule()), note(rule, rulePeak.charge()),
           colors.rule());
     }
   }
@@ -121,7 +116,7 @@ final class PfasAnnotationMatchInteractor extends FxInteractor<PfasAnnotationMat
     model.highlightNoteProperty().set(note);
     // the note gets the glow color of the structure
     model.highlightColorProperty()
-        .set(color == null ? null : FxColorUtil.awtColorToFX(lighter(color)));
+        .set(color == null ? null : FxColorUtil.awtColorToFX(StructureHighlights.glowColor(color)));
   }
 
   /**
@@ -129,11 +124,12 @@ final class PfasAnnotationMatchInteractor extends FxInteractor<PfasAnnotationMat
    * @param charge charge of the fragment ion
    * @return "HF loss", "3 HF loss", "H rearrangement" or both, null for the plain substructure
    */
-  static @Nullable String note(final @NotNull PfasSubstructureFragments.Match match,
+  static @Nullable String note(final @NotNull StructureFragments.Match match,
       final int charge) {
     final List<String> notes = new ArrayList<>();
-    if (match.hfLoss() > 0) {
-      notes.add(match.hfLoss() == 1 ? "HF loss" : "%d HF loss".formatted(match.hfLoss()));
+    final int hf = match.eliminated().getOrDefault(NeutralElimination.HF, 0);
+    if (hf > 0) {
+      notes.add(hf == 1 ? "HF loss" : "%d HF loss".formatted(hf));
     }
     if (match.isHydrogenRearrangement(charge)) {
       notes.add("H rearrangement");
@@ -141,53 +137,4 @@ final class PfasAnnotationMatchInteractor extends FxInteractor<PfasAnnotationMat
     return notes.isEmpty() ? null : String.join(", ", notes);
   }
 
-  /**
-   * @param molecule structure the match indices refer to, see
-   *                 {@link PfasSubstructureFragments#molecule()}
-   * @param match    substructure of a peak
-   * @param color    color of the selected peak's dataset
-   * @return a copy of the structure with the substructure highlighted and the cut bonds in red
-   */
-  private static @NotNull IAtomContainer highlight(final @NotNull IAtomContainer molecule,
-      final @NotNull PfasSubstructureFragments.Match match, final @NotNull Color color) {
-    final IAtomContainer copy;
-    try {
-      copy = molecule.clone();
-    } catch (CloneNotSupportedException e) {
-      return molecule;
-    }
-    final Color glow = lighter(color);
-    final Set<IAtom> atoms = new HashSet<>();
-    for (final int index : match.atoms()) {
-      final IAtom atom = copy.getAtom(index);
-      atom.setProperty(StandardGenerator.HIGHLIGHT_COLOR, glow);
-      atoms.add(atom);
-    }
-    for (final IBond bond : copy.bonds()) {
-      if (atoms.contains(bond.getBegin()) && atoms.contains(bond.getEnd())) {
-        bond.setProperty(StandardGenerator.HIGHLIGHT_COLOR, glow);
-      }
-    }
-    for (final int index : match.cutBonds()) {
-      copy.getBond(index).setProperty(StandardGenerator.HIGHLIGHT_COLOR, lighter(CUT_BOND_COLOR));
-    }
-    return copy;
-  }
-
-  /**
-   * @param color highlight color
-   * @return the color blended with the white background. decision: no alpha, the glow shapes of
-   * atoms and bonds overlap and would darken at every junction
-   */
-  private static @NotNull Color lighter(final @NotNull Color color) {
-    return new Color(blend(color.getRed()), blend(color.getGreen()), blend(color.getBlue()));
-  }
-
-  /**
-   * @param channel color channel 0-255
-   * @return the channel blended with white
-   */
-  private static int blend(final int channel) {
-    return (int) Math.round(channel * GLOW_OPACITY + 255 * (1 - GLOW_OPACITY));
-  }
 }

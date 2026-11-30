@@ -25,8 +25,7 @@ import io.github.mzmine.javafx.mvci.FxViewBuilder;
 import io.github.mzmine.javafx.properties.PropertyUtils;
 import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.modules.visualization.molstructure.Structure2DComponent;
-import io.github.mzmine.modules.visualization.molstructure.Structure2DRenderer;
-import io.github.mzmine.modules.visualization.molstructure.StructureRenderService;
+import io.github.mzmine.modules.visualization.molstructure.StructureHighlights;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -56,7 +55,6 @@ import javafx.scene.text.TextAlignment;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.openscience.cdk.interfaces.IAtomContainer;
-import org.openscience.cdk.renderer.generators.standard.StandardGenerator;
 
 /**
  * Card with the spectrum, metadata and structure of the selected PFAS annotation, and a combo box
@@ -137,13 +135,8 @@ final class PfasAnnotationMatchViewBuilder extends FxViewBuilder<PfasAnnotationM
    * highlighted
    */
   private @NotNull Structure2DComponent createStructureView() {
-    // own renderer: the outer glow of highlighted substructures must not change other views
-    final Structure2DRenderer renderer = StructureRenderService.createRenderer(
-        StructureRenderService.FONT);
-    renderer.getRenderer2DModel()
-        .set(StandardGenerator.Highlighting.class, StandardGenerator.HighlightStyle.OuterGlow);
-    renderer.getRenderer2DModel().set(StandardGenerator.OuterGlowWidth.class, 4d);
-    final Structure2DComponent view = new Structure2DComponent(null, renderer);
+    final Structure2DComponent view = new Structure2DComponent(null,
+        StructureHighlights.createGlowRenderer());
     PropertyUtils.onChange(() -> view.setMolecule(displayedMolecule()),
         model.selectedAnnotationProperty(), model.signalsProperty(),
         model.highlightedStructureProperty());

@@ -6,12 +6,14 @@ import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasAnnotati
 import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasExplainedSignals;
 import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasMatchSettings;
 import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasMatchedPeak;
-import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasSubstructureFragments;
 import io.github.mzmine.datamodel.features.types.annotations.SmilesStructureType;
 import io.github.mzmine.datamodel.identities.iontype.IonType;
 import io.github.mzmine.datamodel.structures.MolecularStructure;
 import io.github.mzmine.util.FormulaUtils;
+import io.mzio.fragmenter.StructureFragmentOptions;
+import io.mzio.fragmenter.StructureFragments;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.jetbrains.annotations.NotNull;
@@ -30,7 +32,7 @@ import org.openscience.cdk.interfaces.IMolecularFormula;
  */
 record PfasMatchSignals(@NotNull PfasAnnotation annotation,
                         @Nullable PfasExplainedSignals subFormulas,
-                        @NotNull PfasSubstructureFragments fragments,
+                        @NotNull StructureFragments fragments,
                         @Nullable IAtomContainer molecule) {
 
   /**
@@ -46,9 +48,9 @@ record PfasMatchSignals(@NotNull PfasAnnotation annotation,
     final PfasExplainedSignals subFormulas = subFormulas(annotation, settings);
     // decision: the structure of the substructure index, so highlighted atom indices match. Built
     // from the stored SMILES if no sub-formula needed it, rule peaks are highlighted as well
-    final PfasSubstructureFragments fragments =
+    final StructureFragments fragments =
         subFormulas != null && subFormulas.fragments() != null ? subFormulas.fragments()
-            : PfasSubstructureFragments.of(annotation.get(SmilesStructureType.class));
+            : fragments(annotation, Set.of());
     final MolecularStructure structure = annotation.getStructure();
     final IAtomContainer molecule = fragments.molecule() != null ? fragments.molecule()
         : structure != null ? structure.structure() : null;
@@ -98,9 +100,26 @@ record PfasMatchSignals(@NotNull PfasAnnotation annotation,
         rulePeaks.add(i);
       }
     }
-    // only full structures are stored as SMILES, building block annotations get no substructures
-    final String smiles = annotation.get(SmilesStructureType.class);
     return PfasExplainedSignals.compute(mzs, intensities, precursorMz, ion, rulePeaks, settings,
-        () -> PfasSubstructureFragments.of(smiles));
+        targets -> fragments(annotation, targets));
+  }
+
+  /**
+   * @param annotation selected PFAS annotation supplying the rule peaks and parent structure
+   * @param targets candidate sub-formulas of peaks that the rules did not explain
+   * @return an index covering both rule peaks and sub-formula peaks for highlighting
+   */
+  private static @NotNull StructureFragments fragments(final @NotNull PfasAnnotation annotation,
+      final @NotNull Set<Map<String, Integer>> targets) {
+    final var formulas = new HashSet<>(targets);
+    for (final var peak : annotation.getMatchedPeaks()) {
+      final var formula = FormulaUtils.parse(peak.formula());
+      if (formula != null) {
+        formulas.add(StructureFragments.elementCounts(formula));
+      }
+    }
+    final String smiles = annotation.get(SmilesStructureType.class);
+    return StructureFragments.forTargets(StructureFragments.parse(smiles),
+        StructureFragmentOptions.PFAS, formulas, true);
   }
 }

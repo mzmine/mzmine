@@ -2,6 +2,9 @@ package io.github.mzmine.datamodel.features.compoundannotations.pfas;
 
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.util.FormulaUtils;
+import io.mzio.fragmenter.NeutralElimination;
+import io.mzio.fragmenter.StructureFragmentOptions;
+import io.mzio.fragmenter.StructureFragments;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -26,7 +29,8 @@ class PfasExplainedSignalsTest {
     final double[] intensities = {10, 5, 20, 100, 8, 500};
     final PfasExplainedSignals signals = PfasExplainedSignals.compute(mzs, intensities, 412.9664,
         FormulaUtils.parse("[C8F15O2]-"), Set.of(3), SETTINGS,
-        () -> PfasSubstructureFragments.of(PFOA));
+        targets -> StructureFragments.forTargets(StructureFragments.parse(PFOA),
+            StructureFragmentOptions.PFAS, targets, true));
     final List<PfasExplainedSignals.SubFormulaPeak> peaks = signals.subFormulaPeaks();
     Assertions.assertEquals(List.of(1, 2),
         peaks.stream().map(PfasExplainedSignals.SubFormulaPeak::peakIndex).toList());
@@ -37,7 +41,7 @@ class PfasExplainedSignalsTest {
     Assertions.assertEquals(-1, peaks.getFirst().charge());
     Assertions.assertFalse(peaks.getFirst().isSubstructure());
     // C3F7: the CF3-CF2-CF2 end, cut off by one bond
-    final PfasSubstructureFragments.Match c3f7 = peaks.get(1).substructure();
+    final StructureFragments.Match c3f7 = peaks.get(1).substructure();
     Assertions.assertNotNull(c3f7);
     Assertions.assertEquals(10, c3f7.atoms().size());
     Assertions.assertEquals(1, c3f7.cutBonds().size());
@@ -58,7 +62,7 @@ class PfasExplainedSignalsTest {
     final double[] intensities = {10, 5, 20, 100, 8, 500};
     final PfasExplainedSignals signals = PfasExplainedSignals.compute(mzs, intensities, 412.9664,
         FormulaUtils.parse("[C8F15O2]-"), Set.of(3), SETTINGS, PfasExplainedSignalsMode.RULES,
-        () -> {
+        targets -> {
           throw new AssertionError("rules-only mode must not search substructures");
         });
     Assertions.assertTrue(signals.subFormulaPeaks().isEmpty());
@@ -68,20 +72,20 @@ class PfasExplainedSignalsTest {
 
   @Test
   void hfEliminationOnlyAtFluorotelomerJunctions() {
-    final PfasSubstructureFragments pfoa = PfasSubstructureFragments.of(PFOA);
-    Assertions.assertTrue(pfoa.contains(Map.of("C", 3, "F", 7)));
+    final StructureFragments pfoa = StructureFragments.of(PFOA, StructureFragmentOptions.PFAS);
+    Assertions.assertNotNull(pfoa.find(Map.of("C", 3, "F", 7)));
     // no CH next to CF, so no HF elimination
-    Assertions.assertFalse(pfoa.contains(Map.of("C", 3, "F", 5)));
-    final PfasSubstructureFragments fts = PfasSubstructureFragments.of(
-        "OS(=O)(=O)CCC(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)F");
-    // C6F13CH2CH2 minus 4 HF
-    Assertions.assertEquals(4, fts.find(Map.of("C", 8, "F", 9)).hfLoss());
+    Assertions.assertNull(pfoa.find(Map.of("C", 3, "F", 5)));
+    final StructureFragments fts = StructureFragments.of(
+        "OS(=O)(=O)CCC(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)F", StructureFragmentOptions.PFAS);
+    // One retained CH–CF junction supports one HF elimination.
+    Assertions.assertNull(fts.find(Map.of("C", 8, "F", 9)));
     // [M-H-HF]- of the HF ladder: the intact molecule without a cut, minus HF and the acidic H
-    final PfasSubstructureFragments.Match ladder = fts.find(
+    final StructureFragments.Match ladder = fts.find(
         Map.of("C", 8, "H", 3, "F", 12, "O", 3, "S", 1));
     Assertions.assertNotNull(ladder);
     Assertions.assertTrue(ladder.cutBonds().isEmpty());
-    Assertions.assertEquals(1, ladder.hfLoss());
+    Assertions.assertEquals(1, ladder.eliminated().get(NeutralElimination.HF));
     Assertions.assertEquals(1, ladder.hydrogenShift());
     Assertions.assertFalse(ladder.isHydrogenRearrangement(-1));
     Assertions.assertTrue(ladder.isHydrogenRearrangement(1));
@@ -92,7 +96,7 @@ class PfasExplainedSignalsTest {
     final double[] mzs = {368.9766, 412.9664};
     final double[] intensities = {100, 500};
     PfasExplainedSignals.compute(mzs, intensities, 412.9664, FormulaUtils.parse("[C8F15O2]-"),
-        Set.of(0), SETTINGS, () -> {
+        Set.of(0), SETTINGS, targets -> {
           throw new AssertionError("no sub-formula, so no substructures needed");
         });
   }
