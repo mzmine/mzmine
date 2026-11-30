@@ -1,0 +1,113 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "io.mzio",
+    "module": "structure-fragmenter",
+    "version": "1.0.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 26,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "org.openscience.cdk",
+          "module": "cdk-interfaces",
+          "version": {
+            "requires": "2.12-SNAPSHOT"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "structure-fragmenter-1.0.0.jar",
+          "url": "structure-fragmenter-1.0.0.jar",
+          "size": 19703,
+          "sha512": "345e86420d0046b3a367c717592c2393e45f4a955a91e132f574fe1996081e0e36ef384f987290fdd8b92a09d0c9d5b6558036e1a741d37e5d87621fc91d8712",
+          "sha256": "ca84b2618cef6cb15aed8c8634565166f9571f34a46f23b135b1a9c52d968956",
+          "sha1": "0a48110cdd105c36ecda55837499502ded4a9d80",
+          "md5": "a84c11c67d2eb3d7ac9f5a43c883f3da"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 26,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains",
+          "module": "annotations",
+          "version": {
+            "requires": "22.0.0"
+          }
+        },
+        {
+          "group": "org.openscience.cdk",
+          "module": "cdk-formula",
+          "version": {
+            "requires": "2.12-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.openscience.cdk",
+          "module": "cdk-silent",
+          "version": {
+            "requires": "2.12-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.openscience.cdk",
+          "module": "cdk-smiles",
+          "version": {
+            "requires": "2.12-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.openscience.cdk",
+          "module": "cdk-standard",
+          "version": {
+            "requires": "2.12-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.openscience.cdk",
+          "module": "cdk-interfaces",
+          "version": {
+            "requires": "2.12-SNAPSHOT"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "structure-fragmenter-1.0.0.jar",
+          "url": "structure-fragmenter-1.0.0.jar",
+          "size": 19703,
+          "sha512": "345e86420d0046b3a367c717592c2393e45f4a955a91e132f574fe1996081e0e36ef384f987290fdd8b92a09d0c9d5b6558036e1a741d37e5d87621fc91d8712",
+          "sha256": "ca84b2618cef6cb15aed8c8634565166f9571f34a46f23b135b1a9c52d968956",
+          "sha1": "0a48110cdd105c36ecda55837499502ded4a9d80",
+          "md5": "a84c11c67d2eb3d7ac9f5a43c883f3da"
+        }
+      ]
+    }
+  ]
+}
