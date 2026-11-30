@@ -13,6 +13,7 @@ import io.github.mzmine.modules.visualization.featurelisttable_modular.FeatureTa
 import io.github.mzmine.util.FeatureUtils;
 import io.github.mzmine.util.javafx.WeakAdapter;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javafx.beans.property.ObjectProperty;
 import javafx.scene.layout.Region;
 import org.jetbrains.annotations.NotNull;
@@ -92,6 +93,18 @@ public final class PfasAnnotationMatchController extends
     // decision: the list shows every annotation in its own card, so this card shows only one
     controller.model.getAnnotations().setAll(annotation);
     controller.model.selectedAnnotationProperty().set(annotation);
+    // list cards are dropped without notice: stop the computation when the card leaves the scene,
+    // restart it if the card is shown again before its signals were set
+    final AtomicBoolean cancelled = new AtomicBoolean(false);
+    view.sceneProperty().subscribe((previous, scene) -> {
+      if (scene == null && previous != null) {
+        controller.cancelTasks();
+        cancelled.set(true);
+      } else if (scene != null && cancelled.getAndSet(false)
+          && controller.model.signalsProperty().get() == null) {
+        controller.computeSignals();
+      }
+    });
     return view;
   }
 

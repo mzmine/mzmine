@@ -198,7 +198,7 @@ final class PfasAnnotationMatchViewBuilder extends FxViewBuilder<PfasAnnotationM
     bindShown(structurePane, annotation.map(a -> a.getStructure() != null).orElse(false));
     // caption with the origin of the structure, hidden for building blocks without structure
     final Label structureCaption = FxLabels.bindVisibleToText(
-        FxLabels.newItalicLabel(annotation.map(
+        FxLabels.newBoldLabel(annotation.map(
             a -> a.getStructure() == null ? null : a.isInSourceFragment() ? "Parent structure"
                 : a.isProposedStructure() ? "Proposed structure" : "Catalogued structure")),
         true);

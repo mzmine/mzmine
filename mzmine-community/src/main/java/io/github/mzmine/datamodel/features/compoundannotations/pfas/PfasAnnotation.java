@@ -36,7 +36,6 @@ import io.github.mzmine.datamodel.identities.iontype.IonTypeParser;
 import io.github.mzmine.datamodel.features.types.DataType;
 import io.github.mzmine.datamodel.features.types.DataTypes;
 import io.github.mzmine.datamodel.features.types.annotations.CommentType;
-import io.github.mzmine.datamodel.features.types.annotations.CompoundNameType;
 import io.github.mzmine.datamodel.features.types.annotations.iin.IonTypeType;
 import io.github.mzmine.datamodel.features.types.annotations.pfas.PfasBuildingBlocksType;
 import io.github.mzmine.datamodel.features.types.annotations.pfas.PfasCandidateSourceType;
@@ -71,7 +70,7 @@ import org.jetbrains.annotations.Nullable;
 public class PfasAnnotation extends SimpleCompoundDBAnnotation {
 
   public static final String XML_ATTR = "pfas_annotation";
-  public static final String DATABASE_NAME = "mzmine PFAS rules";
+  public static final String DATABASE_NAME = "PFAS rule based annotation";
   public static final String PROPOSED_STRUCTURE_NOTE = "proposed structure assembled from building blocks (linear isomer)";
   private static final String XML_PEAK = "pfas_matched_peak";
   private static final String XML_IN_SOURCE_FORM = "pfas_in_source_form";
@@ -143,9 +142,11 @@ public class PfasAnnotation extends SimpleCompoundDBAnnotation {
     }
     annotation.put(PrecursorMZType.class, form.mz());
     annotation.put(MzPpmDifferenceType.class, (float) ((observedMz - form.mz()) / form.mz() * 1e6));
+    // keep the proposed structure note, isProposedStructure reads it from the comment
     annotation.put(CommentType.class,
-        "In-source fragment (-%s, %s) of row %d (%s)".formatted(form.lossFormula(), form.ruleId(),
-            parentRowId, evidence));
+        "In-source fragment (-%s, %s) of row %d (%s)%s".formatted(form.lossFormula(),
+            form.ruleId(), parentRowId, evidence,
+            parent.isProposedStructure() ? "; " + PROPOSED_STRUCTURE_NOTE : ""));
     return annotation;
   }
 
@@ -266,6 +267,16 @@ public class PfasAnnotation extends SimpleCompoundDBAnnotation {
    */
   public @NotNull List<Integer> getEtherPositions() {
     return etherPositions;
+  }
+
+  /**
+   * Candidates of different classes can share a formula (e.g. PFECA and HFPO-CA), so the class,
+   * chain lengths and ether positions identify the compound.
+   *
+   * @return key of the candidate compound, null for substructures without a class
+   */
+  public @Nullable String getDereplicationCompoundKey() {
+    return classId == null ? null : "P:" + classId + getChainLengths() + getEtherPositions();
   }
 
   /**

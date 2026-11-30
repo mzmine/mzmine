@@ -55,7 +55,10 @@ public enum MsiAnnotationLevel {
     return LABEL;
   }
 
-  public String description() {
+  /**
+   * @return short description of the level after Sumner et al. 2007
+   */
+  public @NotNull String description() {
     return switch (this) {
       case LEVEL_1 -> "Identified compound - 2 orthogonal methods";
       case LEVEL_2 -> "Putatively annotated compound - Spectral similarity";

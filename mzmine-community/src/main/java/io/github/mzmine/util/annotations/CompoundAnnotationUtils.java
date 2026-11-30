@@ -62,6 +62,7 @@ import io.github.mzmine.datamodel.identities.iontype.IonType;
 import io.github.mzmine.datamodel.identities.iontype.IonTypeParser;
 import io.github.mzmine.datamodel.structures.MolecularStructure;
 import io.github.mzmine.modules.dataprocessing.id_formulaprediction.ResultFormula;
+import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasAnnotation;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.matched_levels.MatchedLipid;
 import io.github.mzmine.modules.tools.molecular_similarity.tanimoto.TanimotoSimilarity;
 import io.github.mzmine.util.StringUtils;
@@ -628,8 +629,8 @@ public class CompoundAnnotationUtils {
   }
 
   /// Key used by {@link #getUniqueAnnotations(List)}: InChIKey first block, then the lipid
-  /// annotation name for lipids, then molecular formula, then name, and object identity when all
-  /// are missing.
+  /// annotation name for lipids, the class, chain lengths and ether positions for PFAS, then
+  /// molecular formula, then name, and object identity when all are missing.
   ///
   /// @param annotation the annotation
   /// @return the key, annotations with equal keys describe the same compound
@@ -642,6 +643,10 @@ public class CompoundAnnotationUtils {
     // molecular species name if available, otherwise the species name
     if (annotation instanceof MatchedLipid lipid) {
       return "L:" + lipid.getLipidAnnotation().getAnnotation();
+    }
+    // PFAS candidates of different classes share formulas (e.g. PFECA and HFPO-CA)
+    if (annotation instanceof PfasAnnotation pfas && pfas.getDereplicationCompoundKey() != null) {
+      return pfas.getDereplicationCompoundKey();
     }
     final String formula = annotation.getFormula();
     if (formula != null && !formula.isBlank()) {

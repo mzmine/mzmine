@@ -87,10 +87,9 @@ class AnnotationGroupCard extends ToggleButton {
     this.annotations = annotations;
     final AnnotationSummary best = annotations.stream().min(sorter).orElseThrow();
 
-    // best match score of the group, e.g., spectral similarity
-    final String bestScore = annotations.stream().map(AnnotationSummary::annotation)
-        .filter(Objects::nonNull).map(FeatureAnnotation::getScore).filter(Objects::nonNull)
-        .max(Float::compare).map(ConfigService.getGuiFormats()::score).orElse("-");
+    // score of the best annotation, scores of different annotation types are not comparable
+    final Float score = best.annotation() == null ? null : best.annotation().getScore();
+    final String bestScore = score == null ? "-" : ConfigService.getGuiFormats().score(score);
     final int n = annotations.size();
     // no wrap: a wrapping label makes the card ~85 px taller in a toggle button
     final HBox header = FxLayout.newHBox(Pos.CENTER, Insets.EMPTY, 0,
