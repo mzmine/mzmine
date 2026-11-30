@@ -181,9 +181,15 @@ final class SpectralMatchPeakSelection {
       return;
     }
     final long request = selection;
-    final String side =
-        plot == library ? "Library" : hit.isAnalogMatch() ? "Query (library analog)" : "Query";
-    final String prefix = side + " m/z " + ConfigService.getGuiFormats().mz(mz) + " · ";
+    final String prefix =
+        (plot == library ? "Library" : "Query") + " m/z " + ConfigService.getGuiFormats().mz(mz)
+            + " · ";
+    // decision: the library formula cannot explain the mass-shifted fragments of an analog query.
+    if (plot == query && hit.isAnalogMatch()) {
+      info.setText(
+          prefix + "Fragment lookup is only available for the library spectrum of analog matches");
+      return;
+    }
     final var result = results.computeIfAbsent(plot, this::explain);
     final int index = offsets.get(peak.getDataset()) + peak.getValueIndex();
     info.setText(prefix + "Finding fragment…");
@@ -281,7 +287,8 @@ final class SpectralMatchPeakSelection {
       return SubstructureExplanation.compute(mzs, intensities, FormulaUtils.calculateMzRatio(ion),
           ion, Set.of(), FRAGMENT_TOLERANCE, FILTER,
           targets -> StructureFragments.forTargets(parent, FRAGMENT_OPTIONS, targets, true));
-    }, TaskService.getController().getExecutor());
+      // decision: high priority pool so a click does not queue behind running batch tasks.
+    }, TaskService.getController().getHighPriorityExecutor());
   }
 
   /**

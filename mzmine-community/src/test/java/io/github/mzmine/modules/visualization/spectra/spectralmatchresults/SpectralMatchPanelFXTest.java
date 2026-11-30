@@ -27,6 +27,9 @@ package io.github.mzmine.modules.visualization.spectra.spectralmatchresults;
 
 import io.github.mzmine.datamodel.DataPoint;
 import io.github.mzmine.datamodel.Scan;
+import io.github.mzmine.datamodel.features.types.DataType;
+import io.github.mzmine.datamodel.features.types.annotations.AnalogSpectralLibraryMatchesType;
+import io.github.mzmine.datamodel.features.types.annotations.SpectralLibraryMatchesType;
 import io.github.mzmine.datamodel.impl.SimpleDataPoint;
 import io.github.mzmine.javafx.concurrent.threading.FxThread;
 import io.github.mzmine.javafx.util.FxColorUtil;
@@ -178,6 +181,28 @@ class SpectralMatchPanelFXTest {
   }
 
   @Test
+  void analogMatchesOnlyExplainTheLibrarySpectrum() throws Exception {
+    FxThread.initJavaFx();
+    final var panel = onFx(() -> {
+      final var fragment = new SimpleDataPoint(90.054993, 999);
+      final DataPoint[] peaks = {fragment, new SimpleDataPoint(220.117826, 735)};
+      final var entry = SpectralLibraryEntryFactory.create(null, new HashMap<>(
+          Map.of(DBEntryField.NAME, "Pantothenic acid", DBEntryField.FORMULA, "C9H17NO5",
+              DBEntryField.SMILES, "CC(C)(CO)C(C(=O)NCCC(=O)O)O", DBEntryField.POLARITY, "+",
+              DBEntryField.PRECURSOR_MZ, 220.117975)), peaks);
+      return createPanel(entry, peaks, fragment, AnalogSpectralLibraryMatchesType.class);
+    });
+    final var label = onFx(() -> (Label) panel.lookup("#peak-info"));
+    final var view = onFx(() -> (Structure2DComponent) panel.lookup("Structure2DComponent"));
+    final var parent = onFx(view::getContainer);
+    final String queryText = select(panel, label, 0, 91, 90.054993);
+    Assertions.assertTrue(queryText.contains("only available for the library spectrum"), queryText);
+    Assertions.assertSame(parent, onFx(view::getContainer));
+    final String libraryText = select(panel, label, 1, 91, 90.054993);
+    Assertions.assertTrue(libraryText.contains("Substructure C3H8NO2"), libraryText);
+  }
+
+  @Test
   void neutralLossNoteBelowStructureFollowsThePeakSelection() throws Exception {
     FxThread.initJavaFx();
     final var panel = onFx(() -> {
@@ -242,13 +267,26 @@ class SpectralMatchPanelFXTest {
   private static @NotNull SpectralMatchPanelFX createPanel(
       final @NotNull SpectralLibraryEntry entry, final DataPoint @NotNull [] query,
       final @NotNull DataPoint common) {
+    return createPanel(entry, query, common, SpectralLibraryMatchesType.class);
+  }
+
+  /**
+   * @param entry     library spectrum and compound metadata
+   * @param query     query peaks
+   * @param common    aligned peak shared by the two spectra
+   * @param matchType regular or analog library match type
+   * @return a laid-out panel with a rendered mirror plot
+   */
+  private static @NotNull SpectralMatchPanelFX createPanel(
+      final @NotNull SpectralLibraryEntry entry, final DataPoint @NotNull [] query,
+      final @NotNull DataPoint common, final @NotNull Class<? extends DataType> matchType) {
     final var scan = Mockito.mock(Scan.class, Mockito.RETURNS_DEEP_STUBS);
     Mockito.when(scan.getDataFile().getName()).thenReturn("query");
     Mockito.when(scan.getMassList().getDataPoints()).thenReturn(query);
     final var similarity = new SpectralSimilarity("cosine", 0.9, 1, entry.getDataPoints(), query,
         List.<DataPoint[]>of(new DataPoint[]{common, common}));
     final var panel = new SpectralMatchPanelFX(
-        new SpectralDBAnnotation(entry, similarity, scan, null, null, null, null));
+        new SpectralDBAnnotation(entry, similarity, scan, null, null, null, null, matchType));
     new Scene(panel, 1200, 550);
     panel.applyCss();
     panel.layout();
