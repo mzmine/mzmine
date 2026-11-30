@@ -8,46 +8,46 @@
   <!-- is to indicate to Gradle or any Gradle module metadata file consumer  -->
   <!-- that they should prefer consuming it instead. -->
   <!-- do_not_remove: published-with-gradle-metadata -->
-  <artifactId>structure-fragmenter</artifactId>
   <dependencies>
     <dependency>
+      <groupId>org.openscience.cdk</groupId>
       <artifactId>cdk-interfaces</artifactId>
-      <groupId>org.openscience.cdk</groupId>
+      <version>2.12-SNAPSHOT</version>
       <scope>compile</scope>
-      <version>2.12-SNAPSHOT</version>
     </dependency>
     <dependency>
-      <artifactId>annotations</artifactId>
       <groupId>org.jetbrains</groupId>
-      <scope>runtime</scope>
+      <artifactId>annotations</artifactId>
       <version>22.0.0</version>
+      <scope>runtime</scope>
     </dependency>
     <dependency>
+      <groupId>org.openscience.cdk</groupId>
       <artifactId>cdk-formula</artifactId>
-      <groupId>org.openscience.cdk</groupId>
-      <scope>runtime</scope>
       <version>2.12-SNAPSHOT</version>
+      <scope>runtime</scope>
     </dependency>
     <dependency>
+      <groupId>org.openscience.cdk</groupId>
       <artifactId>cdk-silent</artifactId>
-      <groupId>org.openscience.cdk</groupId>
-      <scope>runtime</scope>
       <version>2.12-SNAPSHOT</version>
+      <scope>runtime</scope>
     </dependency>
     <dependency>
+      <groupId>org.openscience.cdk</groupId>
       <artifactId>cdk-smiles</artifactId>
-      <groupId>org.openscience.cdk</groupId>
-      <scope>runtime</scope>
       <version>2.12-SNAPSHOT</version>
+      <scope>runtime</scope>
     </dependency>
     <dependency>
-      <artifactId>cdk-standard</artifactId>
       <groupId>org.openscience.cdk</groupId>
-      <scope>runtime</scope>
+      <artifactId>cdk-standard</artifactId>
       <version>2.12-SNAPSHOT</version>
+      <scope>runtime</scope>
     </dependency>
   </dependencies>
   <description>Spectrum-guided substructure matching</description>
+  <artifactId>structure-fragmenter</artifactId>
   <groupId>io.mzio</groupId>
   <modelVersion>4.0.0</modelVersion>
   <name>Structure fragmenter</name>
