@@ -76,6 +76,7 @@ public enum RawFileWarningType {
     return switch (this) {
       case EMPTY_SCANS -> "Empty scan warning";
       case ZERO_INTENSITY_CENTROIDS -> "Zero intensity centroids warning";
+      case INCOMPLETE_SCAN_INDEX -> "Incomplete scans";
     };
   }
 }

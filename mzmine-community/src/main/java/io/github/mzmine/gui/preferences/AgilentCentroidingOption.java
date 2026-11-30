@@ -65,17 +65,20 @@ public enum AgilentCentroidingOption implements UniqueIdSupplier {
   }
 
   /**
-   * The {@code centroidMode} value sent to the AgilentReader wire protocol when centroiding is
-   * requested.
+   * @return the {@code centroidMode} value sent to the AgilentReader wire protocol when centroiding
+   * is requested
    */
-  public String getWireCentroidMode() {
+  public @NotNull String getWireCentroidMode() {
     return switch (this) {
       case PREFER_STORED -> "stored";
       case PREFER_RECENTROIDED -> "recentroid";
     };
   }
 
-  public String getDescriptions() {
+  /**
+   * @return the user-facing description of this option
+   */
+  public @NotNull String getDescriptions() {
     return switch (this) {
       case PREFER_STORED -> """
           Use the vendor's stored centroids when present (fast); recentroid the profile only for
@@ -86,7 +89,10 @@ public enum AgilentCentroidingOption implements UniqueIdSupplier {
     };
   }
 
-  public static String getTooltip() {
+  /**
+   * @return the descriptions of all options and how profile data is centroided
+   */
+  public static @NotNull String getTooltip() {
     return Arrays.stream(values()).map(opt -> opt.toString() + ": " + opt.getDescriptions())
         .collect(Collectors.joining("\n")) + """
 

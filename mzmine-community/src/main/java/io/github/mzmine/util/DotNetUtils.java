@@ -29,6 +29,7 @@ import java.util.OptionalInt;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Detects installed Microsoft .NET runtimes. Shared by vendor data importers whose native bridges
@@ -60,11 +61,13 @@ public class DotNetUtils {
   }
 
   /**
-   * The installed .NET Framework {@code Release} key, read from the 64-bit registry view, or empty
-   * if it cannot be read (not Windows, key absent, or output unparsable). Compare against the
-   * {@code NET_FRAMEWORK_*_RELEASE_KEY} constants to test for a minimum version.
+   * Compare the result against the {@code NET_FRAMEWORK_*_RELEASE_KEY} constants to test for a
+   * minimum version.
+   *
+   * @return the installed .NET Framework {@code Release} key, read from the 64-bit registry view,
+   * or empty if it cannot be read (not Windows, key absent, or output unparsable)
    */
-  public static OptionalInt windowsFrameworkReleaseKey() {
+  public static @NotNull OptionalInt windowsFrameworkReleaseKey() {
     // decision: query the 64-bit registry view because the bundled vendor bridges are x64.
     final String output = ShellUtils.runGetOutput("reg", "query",
         WINDOWS_DOT_NET_RELEASE_REGISTRY_PATH, "/v", "Release", "/reg:64");
@@ -84,19 +87,24 @@ public class DotNetUtils {
   }
 
   /**
-   * Whether a .NET Framework with at least {@code minReleaseKey} is installed. Windows only; always
-   * false on other platforms (the registry query yields no output).
+   * Windows only; always false on other platforms (the registry query yields no output).
+   *
+   * @param minReleaseKey minimum {@code Release} key, e.g. {@link #NET_FRAMEWORK_48_RELEASE_KEY}
+   * @return true if a .NET Framework with at least {@code minReleaseKey} is installed
    */
-  public static boolean isWindowsFrameworkInstalled(int minReleaseKey) {
+  public static boolean isWindowsFrameworkInstalled(final int minReleaseKey) {
     final OptionalInt key = windowsFrameworkReleaseKey();
     return key.isPresent() && key.getAsInt() >= minReleaseKey;
   }
 
   /**
-   * Whether a .NET (Core) runtime with at least major version {@code minMajorVersion} is available
-   * on the PATH, via {@code dotnet --list-runtimes} (used on Linux).
+   * Checks via {@code dotnet --list-runtimes} on the PATH (used on Linux).
+   *
+   * @param minMajorVersion minimum major version of the .NET (Core) runtime
+   * @return true if a .NET (Core) runtime with at least major version {@code minMajorVersion} is
+   * available
    */
-  public static boolean isLinuxRuntimeInstalled(int minMajorVersion) {
+  public static boolean isLinuxRuntimeInstalled(final int minMajorVersion) {
     final String output = ShellUtils.runGetOutput("dotnet", "--list-runtimes");
     if (output == null || output.isBlank()) {
       return false;

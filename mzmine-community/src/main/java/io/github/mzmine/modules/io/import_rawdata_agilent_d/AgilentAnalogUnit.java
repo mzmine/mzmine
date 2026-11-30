@@ -54,10 +54,17 @@ enum AgilentAnalogUnit {
     this.type = type;
   }
 
+  /**
+   * @param device the device that recorded the signal
+   * @return the conversion to the unit of this enum, null if the values are already in that unit
+   */
   @Nullable
-  public DoubleUnaryOperator getMapper() {
+  public DoubleUnaryOperator getMapper(@NotNull AgilentAnalogDevice device) {
     return switch (this) {
-      case FLOW -> value -> value * 1000; // agilent flow is mL/min, Unit ontology is uL/min
+      // assumption: nano and capillary pumps already record uL/min (nano-pump fixture method
+      // flows of 0.4-0.6), the other pumps mL/min. Unit ontology is uL/min.
+      case FLOW -> device == AgilentAnalogDevice.NP || device == AgilentAnalogDevice.CP ? null
+          : value -> value * 1000;
       default -> null;
     };
   }

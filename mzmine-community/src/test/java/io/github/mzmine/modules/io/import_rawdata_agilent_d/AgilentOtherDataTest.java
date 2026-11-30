@@ -7,6 +7,7 @@ import io.github.mzmine.datamodel.otherdetectors.OtherTimeSeriesData;
 import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.project.impl.RawDataFileImpl;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import javafx.scene.paint.Color;
@@ -62,5 +63,25 @@ class AgilentOtherDataTest {
         .map(OtherTimeSeriesData::getRawTraces).flatMap(List::stream)
         .map(OtherFeature::getWavelength).toList();
     Assertions.assertEquals(List.of(220.0, 254.0, 272.0), wavelengths);
+  }
+
+  /**
+   * Nano pump flows are already in uL/min (e.g. 0.4 in the nano pump fixture
+   * pepmix-with-variable-transients.d) and are kept, binary pump flows are converted from mL/min.
+   */
+  @Test
+  void flowScaledPerDevice() {
+    final RawDataFileImpl file = new RawDataFileImpl("test.d", null, null, Color.BLACK);
+    AgilentOtherData.addAnalogChannels(file, null,
+        List.of(new AgilentAnalogTrace("NanoPump", "Flow", new float[]{0f}, new double[]{0.4}),
+            new AgilentAnalogTrace("BinaryPump", "Flow", new float[]{0f}, new double[]{0.4})));
+
+    final List<Double> flows = file.getOtherDataFiles().stream()
+        .sorted(Comparator.comparing(OtherDataFile::getDescription))
+        .map(OtherDataFile::getOtherTimeSeriesData).filter(Objects::nonNull)
+        .map(OtherTimeSeriesData::getRawTraces).flatMap(List::stream)
+        .map(f -> f.getFeatureData().getIntensity(0)).toList();
+    // sorted by description: "BinaryPump flow", "NanoPump flow"
+    Assertions.assertEquals(List.of(400d, 0.4), flows);
   }
 }

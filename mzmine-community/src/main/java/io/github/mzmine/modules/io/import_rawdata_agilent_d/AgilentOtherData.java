@@ -128,8 +128,8 @@ public final class AgilentOtherData {
           });
 
       double[] values = t.values();
-      if (unit.getMapper() != null) {
-        final DoubleUnaryOperator mapper = unit.getMapper();
+      final DoubleUnaryOperator mapper = unit.getMapper(device);
+      if (mapper != null) {
         values = Arrays.stream(values).map(mapper).toArray();
       }
       final SimpleOtherTimeSeries trace = new SimpleOtherTimeSeries(storage, t.rt(), values,

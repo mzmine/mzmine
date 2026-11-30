@@ -275,11 +275,9 @@ public class MSConvertImportTask extends AbstractTask implements RawDataImportTa
         // if waters mass lynx files are imported via the sdk, apply no remapping
         return file;
       }
-      // shortcut: uses the preference like Waters, a batch with a different saved Agilent reader is
-      // still remapped. Pass the vendor import parameters to fix both.
       if ((type == RawDataFileType.AGILENT_D || type == RawDataFileType.AGILENT_D_IMS)
-          && ConfigService.getPreference(MZminePreferences.agilentImportChoice).getSelectedOption()
-          != AgilentImportOptions.MSCONVERT) {
+          && vendorImportParameters.getValue(VendorImportParameters.agilentImportChoice)
+          .getSelectedOption() != AgilentImportOptions.MSCONVERT) {
         // agilent files imported by a native reader keep the .d path
         return file;
       }

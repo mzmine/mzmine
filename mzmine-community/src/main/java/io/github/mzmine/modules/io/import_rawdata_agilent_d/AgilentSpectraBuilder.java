@@ -103,8 +103,11 @@ public final class AgilentSpectraBuilder {
   /**
    * Checks the scan selection of the import before the data of a non-IMS scan is read. The
    * spectrum type is only known after reading and is checked by {@link #buildScan}.
+   * <p>
+   * decision: scan and frame ids are kept as in the raw data, so the scan number selection of the
+   * import uses them as well: scans are 0-based (MHDAC), frames 1-based (MIDAC).
    *
-   * @param id the scan id, also the scan number of the built scan
+   * @param id the 0-based scan id, also the scan number of the built scan
    * @return true if the scan selection excludes this scan; its data does not need to be read then
    */
   public boolean isScanFilteredOut(int id, int msLevel, @NotNull PolarityType polarity, float rt,
@@ -116,7 +119,7 @@ public final class AgilentSpectraBuilder {
    * Checks the scan selection of the import before the data of a frame is read. The spectrum type
    * is only known after reading and is checked by {@link #buildFrame}.
    *
-   * @param frameId    the frame id, also the scan number of the built frame
+   * @param frameId    the 1-based frame id, also the scan number of the built frame
    * @param driftTimes drift time per drift bin (ms), defines the mobility range of the frame
    * @return true if the scan selection excludes this frame; its data does not need to be read then
    */

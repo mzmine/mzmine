@@ -71,7 +71,10 @@ public enum AgilentImportOptions implements UniqueIdSupplier {
     return this == CUSTOM || this == AGILENT_READER_AUTO_CENTROID;
   }
 
-  public String getDescriptions() {
+  /**
+   * @return the user-facing description of this option
+   */
+  public @NotNull String getDescriptions() {
     return switch (this) {
       case CUSTOM -> """
           Import Agilent .d files with the custom reader, which reads the files directly on all
@@ -93,7 +96,10 @@ public enum AgilentImportOptions implements UniqueIdSupplier {
     };
   }
 
-  public static String getTooltip() {
+  /**
+   * @return the descriptions of all options
+   */
+  public static @NotNull String getTooltip() {
     return Arrays.stream(values()).map(opt -> opt.toString() + ": " + opt.getDescriptions())
         .collect(Collectors.joining("\n"));
   }
