@@ -73,7 +73,7 @@ public final class StructureHighlights {
     } catch (CloneNotSupportedException e) {
       return molecule;
     }
-    final Color glow = lighter(color);
+    final Color glow = glowColor(color);
     final Set<IAtom> atoms = new HashSet<>();
     for (final int index : match.atoms()) {
       final IAtom atom = copy.getAtom(index);
@@ -86,7 +86,7 @@ public final class StructureHighlights {
       }
     }
     for (final int index : match.cutBonds()) {
-      copy.getBond(index).setProperty(StandardGenerator.HIGHLIGHT_COLOR, lighter(CUT_BOND_COLOR));
+      copy.getBond(index).setProperty(StandardGenerator.HIGHLIGHT_COLOR, glowColor(CUT_BOND_COLOR));
     }
     return copy;
   }
@@ -96,7 +96,7 @@ public final class StructureHighlights {
    * @return the color blended with the white background. decision: no alpha, the glow shapes of
    * atoms and bonds overlap and would darken at every junction
    */
-  private static @NotNull Color lighter(final @NotNull Color color) {
+  public static @NotNull Color glowColor(final @NotNull Color color) {
     return new Color(blend(color.getRed()), blend(color.getGreen()), blend(color.getBlue()));
   }
 

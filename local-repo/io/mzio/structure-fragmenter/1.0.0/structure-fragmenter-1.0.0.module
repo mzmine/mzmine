@@ -36,11 +36,11 @@
         {
           "name": "structure-fragmenter-1.0.0.jar",
           "url": "structure-fragmenter-1.0.0.jar",
-          "size": 19885,
-          "sha512": "cb8f4ec73cc4105cdd2b482ea6642583725382f364288d93af88a1f8ad19bced3ade17660b50d077279602ed5d7e9d183c136b483f9b3c232297e777d6943ce9",
-          "sha256": "87f0dd8ba66394c2350055191a5c862f37cf56a2bea989e5eed160f1bc0dd195",
-          "sha1": "c038da07d72cf31cbbca7d5ed6fb5c7236ee0d5c",
-          "md5": "39388540211a0d01dea24df27712b0eb"
+          "size": 20170,
+          "sha512": "a5d442e26cc8b3577ce292fa134636446040816a744c79739b6b6375ecad795db24a532521141741956e66a778513b646e769f2a149cfcb0498e60987af0c058",
+          "sha256": "8b7a22cdf8d0e3a4ace78539c6090c2a1a1892bc6c975a5b720a90d9fa81cd93",
+          "sha1": "37ed3824841310b138fd8d236c67fc52728e8f3c",
+          "md5": "daeb0944e63af737175799e0e726cdb9"
         }
       ]
     },
@@ -101,11 +101,11 @@
         {
           "name": "structure-fragmenter-1.0.0.jar",
           "url": "structure-fragmenter-1.0.0.jar",
-          "size": 19885,
-          "sha512": "cb8f4ec73cc4105cdd2b482ea6642583725382f364288d93af88a1f8ad19bced3ade17660b50d077279602ed5d7e9d183c136b483f9b3c232297e777d6943ce9",
-          "sha256": "87f0dd8ba66394c2350055191a5c862f37cf56a2bea989e5eed160f1bc0dd195",
-          "sha1": "c038da07d72cf31cbbca7d5ed6fb5c7236ee0d5c",
-          "md5": "39388540211a0d01dea24df27712b0eb"
+          "size": 20170,
+          "sha512": "a5d442e26cc8b3577ce292fa134636446040816a744c79739b6b6375ecad795db24a532521141741956e66a778513b646e769f2a149cfcb0498e60987af0c058",
+          "sha256": "8b7a22cdf8d0e3a4ace78539c6090c2a1a1892bc6c975a5b720a90d9fa81cd93",
+          "sha1": "37ed3824841310b138fd8d236c67fc52728e8f3c",
+          "md5": "daeb0944e63af737175799e0e726cdb9"
         }
       ]
     }

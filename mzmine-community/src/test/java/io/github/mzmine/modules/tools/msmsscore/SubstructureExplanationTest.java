@@ -118,8 +118,9 @@ class SubstructureExplanationTest {
         Map.of(NeutralElimination.HF, 1), 2);
     final var twoLosses = new StructureFragments.Match(List.of(), List.of(),
         Map.of(NeutralElimination.H2O, 2), 0);
-    Assertions.assertTrue(farther.preferredTo(closer, oneLoss, twoLosses, 1));
-    Assertions.assertFalse(closer.preferredTo(farther, twoLosses, oneLoss, 1));
+    final var index = StructureFragments.of("C", StructureFragmentOptions.DEFAULT);
+    Assertions.assertTrue(farther.preferredTo(closer, oneLoss, twoLosses, 1, index));
+    Assertions.assertFalse(closer.preferredTo(farther, twoLosses, oneLoss, 1, index));
   }
 
   @Test
@@ -131,8 +132,29 @@ class SubstructureExplanationTest {
         FormulaUtils.parse("O"), .001);
     final var protonated = new StructureFragments.Match(List.of(), List.of(0, 1), Map.of(), -1);
     final var unshifted = new StructureFragments.Match(List.of(), List.of(0), Map.of(), 0);
-    Assertions.assertTrue(closer.preferredTo(farther, protonated, unshifted, 1));
-    Assertions.assertFalse(farther.preferredTo(closer, unshifted, protonated, 1));
+    final var index = StructureFragments.of("CCC", StructureFragmentOptions.DEFAULT);
+    Assertions.assertTrue(closer.preferredTo(farther, protonated, unshifted, 1, index));
+    Assertions.assertFalse(farther.preferredTo(closer, unshifted, protonated, 1, index));
+  }
+
+  @Test
+  void equalMassErrorAndCutCountPreferIntactRing() {
+    final var parent = StructureFragments.parse("C1CCCCC1OC");
+    final var ringFormula = Map.of("C", 1, "H", 2);
+    final var chainFormula = Map.of("O", 1);
+    final var index = StructureFragments.forTargets(parent, StructureFragmentOptions.DEFAULT,
+        Set.of(ringFormula, chainFormula), true);
+    final var ring = index.find(ringFormula);
+    final var chain = index.find(chainFormula);
+    Assertions.assertNotNull(ring);
+    Assertions.assertNotNull(chain);
+    Assertions.assertEquals(ring.cutBonds().size(), chain.cutBonds().size());
+    final var ringCandidate = new SubstructureExplanation.Candidate(ringFormula,
+        FormulaUtils.parse("CH2"), FormulaUtils.parse("CH4"), 0);
+    final var chainCandidate = new SubstructureExplanation.Candidate(chainFormula,
+        FormulaUtils.parse("O"), FormulaUtils.parse("O2"), 0);
+    Assertions.assertTrue(chainCandidate.preferredTo(ringCandidate, chain, ring, 1, index));
+    Assertions.assertFalse(ringCandidate.preferredTo(chainCandidate, ring, chain, 1, index));
   }
 
   @Test

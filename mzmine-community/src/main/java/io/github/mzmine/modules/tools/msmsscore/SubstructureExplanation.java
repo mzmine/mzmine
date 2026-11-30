@@ -120,7 +120,7 @@ public record SubstructureExplanation(@NotNull List<Signal> signals, int charge,
         for (int i = 1; i < peak.candidates.size(); i++) {
           final Candidate candidate = peak.candidates.get(i);
           final StructureFragments.Match alternative = index.find(candidate.counts, charge);
-          if (candidate.preferredTo(chosen, alternative, match, charge)) {
+          if (candidate.preferredTo(chosen, alternative, match, charge, index)) {
             chosen = candidate;
             match = alternative;
           }
@@ -276,11 +276,13 @@ public record SubstructureExplanation(@NotNull List<Signal> signals, int charge,
      * @param match      structural evidence for this formula
      * @param otherMatch structural evidence for the competing formula
      * @param charge     signed precursor charge
+     * @param index      parent structure used to compare the matched bond cuts
      * @return whether this formula is preferred within the peak's mass tolerance
      */
     boolean preferredTo(final @NotNull Candidate other,
         final StructureFragments.@Nullable Match match,
-        final StructureFragments.@Nullable Match otherMatch, final int charge) {
+        final StructureFragments.@Nullable Match otherMatch, final int charge,
+        final @NotNull StructureFragments index) {
       if ((match == null) != (otherMatch == null)) {
         return match != null;
       }
@@ -299,9 +301,11 @@ public record SubstructureExplanation(@NotNull List<Signal> signals, int charge,
       if (error != 0) {
         return error < 0;
       }
-      if (match != null && otherMatch != null && match.cutBonds().size() != otherMatch.cutBonds()
-          .size()) {
-        return match.cutBonds().size() < otherMatch.cutBonds().size();
+      if (match != null && otherMatch != null) {
+        final int cuts = index.compareCuts(match, otherMatch);
+        if (cuts != 0) {
+          return cuts < 0;
+        }
       }
       return FormulaUtils.getFormulaString(loss, false)
           .compareTo(FormulaUtils.getFormulaString(other.loss, false)) < 0;
