@@ -69,4 +69,13 @@ public enum RawFileWarningType {
   public @NotNull String getDescription() {
     return description;
   }
+
+
+  @Override
+  public String toString() {
+    return switch (this) {
+      case EMPTY_SCANS -> "Empty scan warning";
+      case ZERO_INTENSITY_CENTROIDS -> "Zero intensity centroids warning";
+    };
+  }
 }
