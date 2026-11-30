@@ -29,5 +29,25 @@ package io.github.mzmine.modules.tools.msmsscore;
  * Select the evidence contributing to an explained intensity fraction.
  */
 public enum ExplainedSignalsMode {
-  PRE_EXPLAINED, PRE_EXPLAINED_AND_SUBSTRUCTURES, ALL
+  PRE_EXPLAINED, PRE_EXPLAINED_AND_SUBSTRUCTURES, ALL;
+
+  /**
+   * @param preExplainedIntensity intensity already explained by the caller
+   * @param substructureIntensity additional intensity explained by substructures
+   * @param formulaIntensity      additional intensity explained by formulas alone
+   * @param totalIntensity        intensity of all counted peaks
+   * @return fraction explained by this mode, or zero when the total is zero
+   */
+  public double explainedFraction(final double preExplainedIntensity,
+      final double substructureIntensity, final double formulaIntensity,
+      final double totalIntensity) {
+    if (totalIntensity == 0) {
+      return 0;
+    }
+    return switch (this) {
+      case PRE_EXPLAINED -> preExplainedIntensity;
+      case PRE_EXPLAINED_AND_SUBSTRUCTURES -> preExplainedIntensity + substructureIntensity;
+      case ALL -> preExplainedIntensity + substructureIntensity + formulaIntensity;
+    } / totalIntensity;
+  }
 }

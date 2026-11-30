@@ -208,14 +208,8 @@ public record SubstructureExplanation(@NotNull List<Signal> signals, int charge,
    * @return fraction of counted intensity covered by the selected evidence, or zero if the total is zero
    */
   public double explained(final @NotNull ExplainedSignalsMode mode) {
-    if (totalIntensity == 0) {
-      return 0;
-    }
-    return switch (mode) {
-      case PRE_EXPLAINED -> preExplainedIntensity;
-      case PRE_EXPLAINED_AND_SUBSTRUCTURES -> preExplainedIntensity + substructureIntensity;
-      case ALL -> preExplainedIntensity + substructureIntensity + formulaIntensity;
-    } / totalIntensity;
+    return mode.explainedFraction(preExplainedIntensity, substructureIntensity, formulaIntensity,
+        totalIntensity);
   }
 
   public enum Evidence {PRE_EXPLAINED, SUBSTRUCTURE, SUB_FORMULA}

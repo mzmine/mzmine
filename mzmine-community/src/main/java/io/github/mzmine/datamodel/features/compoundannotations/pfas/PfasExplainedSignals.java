@@ -1,5 +1,31 @@
+/*
+ * Copyright (c) 2004-2026 The mzmine Development Team
+ *
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
+ */
+
 package io.github.mzmine.datamodel.features.compoundannotations.pfas;
 
+import io.github.mzmine.modules.tools.msmsscore.ExplainedSignalsMode;
 import io.github.mzmine.modules.tools.msmsscore.SignalFilter;
 import io.github.mzmine.modules.tools.msmsscore.SubstructureExplanation;
 import io.github.mzmine.util.FormulaUtils;
@@ -66,16 +92,14 @@ public record PfasExplainedSignals(@NotNull List<SubFormulaPeak> subFormulaPeaks
    * @param mode signals that count as explained
    * @return explained fraction of the total intensity
    */
-  public double explained(@NotNull PfasExplainedSignalsMode mode) {
-    if (totalIntensity <= 0) {
-      return 0d;
-    }
-    final double explained = switch (mode) {
-      case RULES -> ruleIntensity;
-      case RULES_AND_SUBSTRUCTURES -> ruleIntensity + substructureIntensity;
-      case ALL -> ruleIntensity + substructureIntensity + formulaIntensity;
+  public double explained(final @NotNull PfasExplainedSignalsMode mode) {
+    final ExplainedSignalsMode sharedMode = switch (mode) {
+      case RULES -> ExplainedSignalsMode.PRE_EXPLAINED;
+      case RULES_AND_SUBSTRUCTURES -> ExplainedSignalsMode.PRE_EXPLAINED_AND_SUBSTRUCTURES;
+      case ALL -> ExplainedSignalsMode.ALL;
     };
-    return explained / totalIntensity;
+    return sharedMode.explainedFraction(ruleIntensity, substructureIntensity, formulaIntensity,
+        Math.max(0, totalIntensity));
   }
 
   /**
