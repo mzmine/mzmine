@@ -101,6 +101,32 @@ public record PfasExplainedSignals(@NotNull List<SubFormulaPeak> subFormulaPeaks
       final @NotNull IMolecularFormula ionFormula, final @NotNull Set<Integer> rulePeaks,
       final @NotNull PfasMatchSettings settings,
       final @NotNull Supplier<PfasSubstructureFragments> fragments) {
+    return compute(mzs, intensities, precursorMz, ionFormula, rulePeaks, settings,
+        PfasExplainedSignalsMode.ALL, fragments);
+  }
+
+  /**
+   * @param mzs         observed m/z values
+   * @param intensities observed intensities
+   * @param precursorMz calculated precursor m/z
+   * @param ionFormula  precursor ion formula with charge
+   * @param rulePeaks   indices of peaks matched by rules
+   * @param settings    matching settings of the annotation run
+   * @param mode        signals that are needed; {@link PfasExplainedSignalsMode#RULES} skips the
+   *                    sub-formula and substructure search, only the rule share is computed
+   * @param fragments   substructures of the structure, only requested if a peak has a sub-formula
+   * @return explained intensity of rules and, unless only rules are needed, substructures and
+   * sub-formulas
+   */
+  public static @NotNull PfasExplainedSignals compute(final double @NotNull [] mzs,
+      final double @NotNull [] intensities, final double precursorMz,
+      final @NotNull IMolecularFormula ionFormula, final @NotNull Set<Integer> rulePeaks,
+      final @NotNull PfasMatchSettings settings, final @NotNull PfasExplainedSignalsMode mode,
+      final @NotNull Supplier<PfasSubstructureFragments> fragments) {
+    final boolean subFormulasNeeded = switch (mode) {
+      case RULES -> false;
+      case RULES_AND_SUBSTRUCTURES, ALL -> true;
+    };
     double total = 0;
     double basePeak = 0;
     final boolean[] valid = new boolean[mzs.length];
@@ -139,7 +165,8 @@ public record PfasExplainedSignals(@NotNull List<SubFormulaPeak> subFormulaPeaks
         ruleIntensity += intensities[i];
         continue;
       }
-      if (intensities[i] < minIntensity) {
+      // same peak exclusions and denominator, but no formula enumeration for unmatched peaks
+      if (!subFormulasNeeded || intensities[i] < minIntensity) {
         continue;
       }
       // assumption: singly charged precursor and fragment, so the m/z difference is the loss mass

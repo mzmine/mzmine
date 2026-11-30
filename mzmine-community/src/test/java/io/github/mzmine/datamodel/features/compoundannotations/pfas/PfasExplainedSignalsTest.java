@@ -48,6 +48,24 @@ class PfasExplainedSignalsTest {
     Assertions.assertEquals(125d / 135, signals.explained(PfasExplainedSignalsMode.ALL), 1e-9);
   }
 
+  /**
+   * Rules-only mode uses the same peak exclusions and total intensity but never enumerates
+   * formulas or builds the substructure index.
+   */
+  @Test
+  void rulesOnlyModeSkipsTheSubFormulaSearch() {
+    final double[] mzs = {91.7220, 134.9875, 168.9894, 368.9766, 369.9800, 412.9664};
+    final double[] intensities = {10, 5, 20, 100, 8, 500};
+    final PfasExplainedSignals signals = PfasExplainedSignals.compute(mzs, intensities, 412.9664,
+        FormulaUtils.parse("[C8F15O2]-"), Set.of(3), SETTINGS, PfasExplainedSignalsMode.RULES,
+        () -> {
+          throw new AssertionError("rules-only mode must not search substructures");
+        });
+    Assertions.assertTrue(signals.subFormulaPeaks().isEmpty());
+    Assertions.assertEquals(135, signals.totalIntensity());
+    Assertions.assertEquals(100d / 135, signals.explained(PfasExplainedSignalsMode.RULES), 1e-9);
+  }
+
   @Test
   void hfEliminationOnlyAtFluorotelomerJunctions() {
     final PfasSubstructureFragments pfoa = PfasSubstructureFragments.of(PFOA);
