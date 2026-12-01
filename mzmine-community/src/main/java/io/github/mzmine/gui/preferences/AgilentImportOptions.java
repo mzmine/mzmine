@@ -52,7 +52,7 @@ public enum AgilentImportOptions implements UniqueIdSupplier {
   @Override
   public String toString() {
     return switch (this) {
-      case CUSTOM -> "Native (custom reader, all platforms)";
+      case CUSTOM -> "Native (default, custom reader, all platforms)";
       case AGILENT_READER -> "Native (AgilentReader)";
       case AGILENT_READER_AUTO_CENTROID -> "Native (AgilentReader, auto-centroid IMS)";
       case MSCONVERT -> "MSConvert";
