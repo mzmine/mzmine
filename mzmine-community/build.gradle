@@ -194,6 +194,13 @@ ext {
     sciexWinUrl = providers.gradleProperty("sciex.win.url").orNull
             ?: System.getenv("SCIEX_WIN_URL")
             ?: "https://github.com/mzio-public/raw-data-apis/releases/download/sciex_v1.0/Server-win10-x64.zip"
+
+    // Agilent MassHunter reader (AgilentReader.exe + MHDAC/MIDAC). Windows only.
+    // Configure in gradle.properties or via env vars to override the default below if needed:
+    // agilent.win.url=...
+    agilentWinUrl = providers.gradleProperty("agilent.win.url").orNull
+            ?: System.getenv("AGILENT_WIN_URL")
+            ?: "https://github.com/mzio-public/raw-data-apis/releases/download/agilent_v1.0/agilent_wrapper.zip"
 }
 
 dependencies {
@@ -889,12 +896,41 @@ tasks.register('fetchSciexWiff2Server') {
     }
 }
 
+// Windows only: fetch the Agilent reader (AgilentReader.exe, MHDAC/MIDAC, VC++ 2013 runtime) into
+// external_tools/agilent_bridge - runs before processing resources.
+tasks.register('fetchAgilentReader') {
+    final def destDir = new File(layout.projectDirectory.asFile, "../external_tools/agilent_bridge")
+    // the folder is git-ignored and only holds the downloaded files
+    outputs.dir(destDir)
+    // re-download when the release URL changes
+    inputs.property("agilentUrl", agilentWinUrl ?: "")
+    onlyIf { OperatingSystem.current().isWindows() }
+    doLast {
+        final def url = agilentWinUrl
+        if (url == null || url.isBlank()) {
+            logger.lifecycle("Agilent URL not configured; skipping download (will use repo external_tools if present)")
+            return
+        }
+
+        final def tmpDir = new File(layout.buildDirectory.get().asFile, "tmp/agilent_bridge")
+        tmpDir.mkdirs()
+        final def zipFile = new File(tmpDir, "agilent_wrapper.zip")
+        new URL(url).withInputStream { i -> zipFile.withOutputStream { it << i } }
+
+        project.delete(destDir) // delete old files
+        destDir.mkdirs()
+        // assumption: the release zip is flat (AgilentReader.exe at its root)
+        copy { from zipTree(zipFile); into destDir }
+    }
+}
+
 // download extra resources before processing resources so that they are available to all gradle tasks
 // like test, run, jpackage
 // running in intellij will not download the resources so one manual gradle task call is needed
 tasks.named('processResources') {
     dependsOn(tasks.named('fetchThermoRawFileParser'))
     dependsOn(tasks.named('fetchSciexWiff2Server'))
+    dependsOn(tasks.named('fetchAgilentReader'))
 }
 
 /*
