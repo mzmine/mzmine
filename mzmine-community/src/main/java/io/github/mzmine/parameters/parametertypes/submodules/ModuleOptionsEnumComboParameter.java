@@ -119,9 +119,15 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
     this.alwaysOpen = alwaysOpen;
   }
 
-  public void setValue(final EnumType value, ParameterSet parameters) {
+  /**
+   * Selects an option and sets its parameters
+   *
+   * @param value      the option to select
+   * @param parameters the parameters of this option, values are copied
+   */
+  public void setValue(@NotNull final EnumType value, @NotNull final ParameterSet parameters) {
     setValue(value);
-    setEmbeddedParameters(parameters);
+    setEmbeddedParameters(value, parameters);
   }
 
 
@@ -134,10 +140,31 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
     return getEmbeddedParameters(selectedValue);
   }
 
-  public void setEmbeddedParameters(ParameterSet params) {
-    var embeddedParameters = getEmbeddedParameters();
+  /**
+   * Sets the parameters of the currently selected option. Requires a selected option, use
+   * {@link #setValue(Enum, ParameterSet)} to select an option and set its parameters at once.
+   *
+   * @param params the parameters of the selected option, values are copied
+   * @throws IllegalStateException if no option is selected, e.g., after loading a removed option
+   */
+  public void setEmbeddedParameters(@NotNull final ParameterSet params) {
+    if (selectedValue == null) {
+      throw new IllegalStateException(
+          "Cannot set embedded parameters of parameter '%s' as no option is selected".formatted(
+              name));
+    }
+    setEmbeddedParameters(selectedValue, params);
+  }
+
+  /**
+   * @param option the option to set the parameters for
+   * @param params the parameters of this option, values are copied
+   */
+  private void setEmbeddedParameters(@NotNull final EnumType option,
+      @NotNull final ParameterSet params) {
+    final ParameterSet embeddedParameters = getEmbeddedParameters(option);
     if (embeddedParameters == null) {
-      parametersMap.put(selectedValue, params);
+      parametersMap.put(option, params);
     } else {
       // copy parameters over. Just in case if there is already a component showing those parameters
       ParameterUtils.copyParameters(params, embeddedParameters);
@@ -224,12 +251,13 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
     }
 
     getOptionByName(selectedAttr).ifPresentOrElse(this::setValue, () -> {
-      // removed options (e.g., an old mass detector) fall back to the current default
-      if (!selectedAttr.isBlank()) {
-        logger.warning(
-            "Option '%s' of parameter '%s' is not available anymore. Using '%s' instead.".formatted(
-                selectedAttr, name, selectedValue));
-      }
+      // removed options (e.g., an old mass detector) the value is set to null so that
+      // the user has to select an option. checkValue prohibits a batch start
+      // ParameterSet implementations may set a replacement in handleLoadedParameters
+      logger.warning(
+          "Option '%s' of parameter '%s' is not available anymore. Please select another option.".formatted(
+              selectedAttr, name));
+      setValue(null);
     });
   }
 
@@ -240,7 +268,9 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
 
   @Override
   public void saveValueToXML(Element xmlElement) {
-    xmlElement.setAttribute(SELECTED_ATTRIBUTE, selectedValue.getStableId());
+    if (selectedValue != null) {
+      xmlElement.setAttribute(SELECTED_ATTRIBUTE, selectedValue.getStableId());
+    }
 
     var document = xmlElement.getOwnerDocument();
 
@@ -257,6 +287,9 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
   @Override
   public boolean checkValue(Collection<String> errorMessages) {
     if (selectedValue == null) {
+      errorMessages.add(
+          "No option selected for parameter '%s'. Please select one of: %s".formatted(name,
+              parametersMap.keySet()));
       return false;
     }
     return checkEmbeddedValues(errorMessages);

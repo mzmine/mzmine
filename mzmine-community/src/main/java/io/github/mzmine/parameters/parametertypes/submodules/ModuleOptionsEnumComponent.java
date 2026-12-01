@@ -89,12 +89,13 @@ public class ModuleOptionsEnumComponent<EnumType extends Enum<EnumType> & Module
    * @param description   description of the parameter, shown as tooltip together with the
    *                      descriptions of all options that implement {@link DescriptionProvider}
    * @param parametersMap the options and their parameters
-   * @param startValue    the initially selected option
+   * @param startValue    the initially selected option, null if no option is selected (e.g.,
+   *                      after loading a removed option)
    * @param alwaysOpen    if the parameters of the selected option are always shown
    */
   public ModuleOptionsEnumComponent(@NotNull final String name, @Nullable final String description,
       @NotNull final EnumMap<EnumType, ParameterSet> parametersMap,
-      @NotNull final EnumType startValue, final boolean alwaysOpen) {
+      @Nullable final EnumType startValue, final boolean alwaysOpen) {
     super();
     this.selectedValue.set(startValue);
     combo = FxComboBox.createComboBox(null, parametersMap.keySet(), this.selectedValue);
@@ -207,8 +208,17 @@ public class ModuleOptionsEnumComponent<EnumType extends Enum<EnumType> & Module
     return selectedValue.getValue();
   }
 
-  public void setSelectedValue(EnumType selected, ParameterSet embedded) {
-    paramPanesMap.get(selected).setParameterValuesToComponents(embedded);
+  /**
+   * @param selected the selected option, null if no option is selected (e.g., after loading a
+   *                 removed option)
+   * @param embedded the parameters of the selected option
+   */
+  public void setSelectedValue(@Nullable final EnumType selected,
+      @Nullable final ParameterSet embedded) {
+    final ParameterSetupPane pane = paramPanesMap.get(selected);
+    if (pane != null && embedded != null) {
+      pane.setParameterValuesToComponents(embedded);
+    }
     selectedValue.setValue(selected);
   }
 
