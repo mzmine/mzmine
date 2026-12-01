@@ -29,36 +29,58 @@ import io.github.mzmine.datamodel.utils.UniqueIdSupplier;
 import io.github.mzmine.parameters.parametertypes.ComboParameter;
 import java.util.Collection;
 import javafx.collections.ObservableList;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * A {@link ComboWithInputParameter} whose embedded input is itself a {@link ComboParameter}: a main
  * combo selects an {@link EnumType} option, and a second combo (of {@link EmbeddedType}) is shown
  * only while the selected option is one of the input triggers. The displayed parameter name is the
- * embedded combo's name (see {@link io.github.mzmine.parameters.parametertypes.EmbeddedParameter}).
+ * embedded combo's name (see
+ * {@link io.github.mzmine.parameters.parametertypes.EmbeddedParameter}).
  */
 public class ComboWithComboInputParameter<EnumType extends UniqueIdSupplier, EmbeddedType> extends
     ComboWithInputParameter<EnumType, ComboWithComboInputValue<EnumType, EmbeddedType>, ComboParameter<EmbeddedType>> {
 
-  public ComboWithComboInputParameter(ComboParameter<EmbeddedType> embeddedParameter,
-      EnumType[] values, Collection<EnumType> inputTriggers,
-      ComboWithComboInputValue<EnumType, EmbeddedType> defaultValue) {
+  /**
+   * @param embeddedParameter the embedded combo, its name is the displayed parameter name
+   * @param values            the options of the main combo
+   * @param inputTriggers     the options that show the embedded combo
+   * @param defaultValue      the default selection of both combos
+   */
+  public ComboWithComboInputParameter(@NotNull ComboParameter<EmbeddedType> embeddedParameter,
+      EnumType @NotNull [] values, @NotNull Collection<EnumType> inputTriggers,
+      @NotNull ComboWithComboInputValue<EnumType, EmbeddedType> defaultValue) {
     super(embeddedParameter, values, inputTriggers, defaultValue);
   }
 
-  public ComboWithComboInputParameter(ComboParameter<EmbeddedType> embeddedParameter,
-      ObservableList<EnumType> values, Collection<EnumType> inputTriggers,
-      ComboWithComboInputValue<EnumType, EmbeddedType> defaultValue) {
+  /**
+   * @param embeddedParameter the embedded combo, its name is the displayed parameter name
+   * @param values            the options of the main combo
+   * @param inputTriggers     the options that show the embedded combo
+   * @param defaultValue      the default selection of both combos
+   */
+  public ComboWithComboInputParameter(@NotNull ComboParameter<EmbeddedType> embeddedParameter,
+      @NotNull ObservableList<EnumType> values, @NotNull Collection<EnumType> inputTriggers,
+      @NotNull ComboWithComboInputValue<EnumType, EmbeddedType> defaultValue) {
     super(embeddedParameter, values, inputTriggers, defaultValue);
   }
 
+  /**
+   * @param option            the selected option of the main combo
+   * @param embeddedParameter the embedded combo that provides the embedded value
+   * @return the value of both combos
+   */
   @Override
-  public ComboWithComboInputValue<EnumType, EmbeddedType> createValue(EnumType option,
-      ComboParameter<EmbeddedType> embeddedParameter) {
+  public @NotNull ComboWithComboInputValue<EnumType, EmbeddedType> createValue(
+      @NotNull EnumType option, @NotNull ComboParameter<EmbeddedType> embeddedParameter) {
     return new ComboWithComboInputValue<>(option, embeddedParameter.getValue());
   }
 
+  /**
+   * @return a deep copy with a cloned embedded combo and the current value
+   */
   @Override
-  public ComboWithComboInputParameter<EnumType, EmbeddedType> cloneParameter() {
+  public @NotNull ComboWithComboInputParameter<EnumType, EmbeddedType> cloneParameter() {
     final ComboParameter<EmbeddedType> embeddedClone = embeddedParameter.cloneParameter();
     final ComboWithComboInputValue<EnumType, EmbeddedType> clonedValue = new ComboWithComboInputValue<>(
         value.getSelectedOption(), value.getEmbeddedValue());

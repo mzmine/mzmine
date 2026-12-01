@@ -45,6 +45,7 @@ import io.github.mzmine.parameters.dialogs.GroupedParameterSetupPane.ParameterGr
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import io.github.mzmine.parameters.parametertypes.BooleanParameter;
 import io.github.mzmine.parameters.parametertypes.ComboParameter;
+import io.github.mzmine.parameters.parametertypes.combowithinput.ComboWithComboInputParameter;
 import io.github.mzmine.parameters.parametertypes.FontSpecs;
 import io.github.mzmine.parameters.parametertypes.HiddenParameter;
 import io.github.mzmine.parameters.parametertypes.OptOutParameter;
@@ -71,6 +72,7 @@ import io.github.mzmine.util.web.ProxyUtils;
 import io.github.mzmine.util.web.proxy.FullProxyConfig;
 import io.github.mzmine.util.web.proxy.ManualProxyConfig;
 import io.github.mzmine.util.web.proxy.ProxyConfigOption;
+import io.mzio.users.gui.fx.LoginBrowserOption;
 import io.mzio.users.gui.fx.UsersController;
 import java.io.File;
 import java.text.DecimalFormat;
@@ -137,6 +139,12 @@ public class MZminePreferences extends SimpleParameterSet {
       Default is true (checked).""", true);
 
   public static final ProxyConfigParameter proxyConfig = new ProxyConfigParameter();
+  public static final ComboParameter<LoginBrowserOption> loginBrowser = new ComboParameter<>(
+      "User login in", """
+      Where the user sign in page opens.
+      mzmine: internal browser, continues in the system browser if the page cannot be loaded or shows an error.
+      System browser: always the default system browser.""", LoginBrowserOption.values(),
+      LoginBrowserOption.MZMINE);
   public static final WindowSettingsParameter windowSettings = new WindowSettingsParameter();
 
   //  public static final BooleanParameter sendStatistics = new BooleanParameter(
@@ -248,6 +256,8 @@ public class MZminePreferences extends SimpleParameterSet {
       .cloneParameter();
   public static final ComboParameter<MassLynxImportOptions> massLynxImportChoice = VendorImportParameters.massLynxImportChoice.getEmbeddedParameter()
       .cloneParameter();
+  public static final ComboWithComboInputParameter<AgilentImportOptions, AgilentCentroidingOption> agilentImportChoice = VendorImportParameters.agilentImportChoice.getEmbeddedParameter()
+      .cloneParameter();
   public static final BooleanParameter excludeThermoExceptionMasses = VendorImportParameters.excludeThermoExceptionMasses.getEmbeddedParameter()
       .cloneParameter();
   public static final ComboParameter<TdfPressureCompensation> brukerPressureComp = VendorImportParameters.applyTimsPressureCompensation.getEmbeddedParameter()
@@ -294,7 +304,7 @@ public class MZminePreferences extends SimpleParameterSet {
   public MZminePreferences() {
     super(// start with performance
         new Parameter[]{numOfThreads, memoryOption, imsOptimization, tempDirectory,
-            runGCafterBatchStep, deleteTempFiles, proxyConfig,
+            runGCafterBatchStep, deleteTempFiles, proxyConfig, loginBrowser,
             /*applyTimsPressureCompensation,*/
             // visuals
             // number formats
@@ -310,8 +320,8 @@ public class MZminePreferences extends SimpleParameterSet {
             showTempFolderAlert, username, showQuickStart, siriusCountWarningOptOut,
             otherOptOutWarnings,
             // conversion, data handling
-            applyVendorCentroiding, watersLockmass, massLynxImportChoice, msConvertPath,
-            keepConvertedFile, thermoRawFileParserPath, excludeThermoExceptionMasses,
+            applyVendorCentroiding, watersLockmass, massLynxImportChoice, agilentImportChoice,
+            msConvertPath, keepConvertedFile, thermoRawFileParserPath, excludeThermoExceptionMasses,
             brukerPressureComp},
         "https://mzmine.github.io/mzmine_documentation/performance.html#preferences");
 
@@ -339,7 +349,7 @@ public class MZminePreferences extends SimpleParameterSet {
 
     final List<ParameterGroup> groups = List.of( //
         new ParameterGroup("General", numOfThreads, memoryOption, imsOptimization, tempDirectory,
-            runGCafterBatchStep, deleteTempFiles, proxyConfig
+            runGCafterBatchStep, deleteTempFiles, proxyConfig, loginBrowser
             /*, applyTimsPressureCompensation*/), //
         new ParameterGroup("Formats", mzFormat, rtFormat, mobilityFormat, ccsFormat,
             intensityFormat, ppmFormat, scoreFormat, percentFormat, unitFormat), //
@@ -347,8 +357,8 @@ public class MZminePreferences extends SimpleParameterSet {
             chartParam, themeStyle, themeColors, presentationMode, showPrecursorWindow,
             imageTransformation, imageNormalization, windowSettings), //
         new ParameterGroup("MS data import", applyVendorCentroiding, massLynxImportChoice,
-            watersLockmass, msConvertPath, keepConvertedFile, thermoRawFileParserPath,
-            excludeThermoExceptionMasses, brukerPressureComp) //
+            agilentImportChoice, watersLockmass, msConvertPath, keepConvertedFile,
+            thermoRawFileParserPath, excludeThermoExceptionMasses, brukerPressureComp) //
     );
     // imsModuleWarnings, showTempFolderAlert, showQuickStart  are hidden parameters
 
@@ -379,6 +389,7 @@ public class MZminePreferences extends SimpleParameterSet {
   public void applyConfig(final @Nullable Themes previousTheme) {
     // Update proxy settings
     updateSystemProxySettings();
+    UsersController.setLoginBrowser(getValue(MZminePreferences.loginBrowser));
 
     // enforce memory option (only applies to new data)
     final KeepInMemory keepInMemory = getValue(MZminePreferences.memoryOption);
@@ -541,6 +552,8 @@ public class MZminePreferences extends SimpleParameterSet {
   public void handleLoadedParameters(final Map<String, Parameter<?>> loadedParams,
       final int loadedVersion) {
     updateSystemProxySettings();
+    // set before the stored user is loaded, which may start a sign-in
+    UsersController.setLoginBrowser(getValue(MZminePreferences.loginBrowser));
     updateGuiFormat();
     darkModeProperty.set(getThemeConfig().isDark());
     String username = ConfigService.getPreference(MZminePreferences.username);
