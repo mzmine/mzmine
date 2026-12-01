@@ -29,9 +29,9 @@ import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.parameters.parametertypes.row_type_filter.MatchingMode;
 import io.github.mzmine.parameters.parametertypes.row_type_filter.RowTypeFilterOption;
 import io.github.mzmine.util.annotations.CompoundAnnotationUtils;
+import java.util.Objects;
 import java.util.stream.Stream;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * Matches the comment and additional json column
@@ -44,10 +44,10 @@ class AnnotationCommentAndJsonRowTypeFilter extends AbstractStringRowTypeFilter 
   }
 
   @Override
-  protected @NotNull Stream<@Nullable Object> streamValues(@NotNull FeatureListRow row) {
+  protected @NotNull Stream<@NotNull Object> streamValues(@NotNull FeatureListRow row) {
     return row.streamAllFeatureAnnotations().flatMap(
         annotation -> Stream.of(annotation.getComment(),
-            CompoundAnnotationUtils.getAdditionalJson(annotation)));
+            CompoundAnnotationUtils.getAdditionalJson(annotation)).filter(Objects::nonNull));
   }
 
 }

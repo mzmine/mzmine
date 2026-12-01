@@ -54,7 +54,7 @@ abstract class AbstractStringRowTypeFilter extends AbstractRowTypeFilter {
    * @param row the row to extract the values from
    * @return all values of this row that are matched as strings. May contain null values.
    */
-  protected abstract @NotNull Stream<@Nullable Object> streamValues(@NotNull FeatureListRow row);
+  protected abstract @NotNull Stream<@NotNull Object> streamValues(@NotNull FeatureListRow row);
 
   /**
    * A row matches if any of its values matches. For {@link MatchingMode#NOT_CONTAINS}, a row only

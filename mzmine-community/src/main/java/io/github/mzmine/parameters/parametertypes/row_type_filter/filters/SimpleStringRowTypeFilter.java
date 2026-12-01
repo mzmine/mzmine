@@ -28,6 +28,7 @@ package io.github.mzmine.parameters.parametertypes.row_type_filter.filters;
 import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.parameters.parametertypes.row_type_filter.MatchingMode;
 import io.github.mzmine.parameters.parametertypes.row_type_filter.RowTypeFilterOption;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import org.jetbrains.annotations.NotNull;
@@ -45,8 +46,8 @@ class SimpleStringRowTypeFilter extends AbstractStringRowTypeFilter {
   }
 
   @Override
-  protected @NotNull Stream<@Nullable Object> streamValues(@NotNull FeatureListRow row) {
-    return Stream.of(valueFunction.apply(row));
+  protected @NotNull Stream<@NotNull Object> streamValues(@NotNull FeatureListRow row) {
+    return Stream.of(valueFunction.apply(row)).filter(Objects::nonNull);
   }
 
 }
