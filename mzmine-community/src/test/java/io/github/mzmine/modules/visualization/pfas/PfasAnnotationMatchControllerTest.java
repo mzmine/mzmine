@@ -31,16 +31,15 @@ import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasAnnotati
 import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasBlockEvidence;
 import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasCandidateSource;
 import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasCitation;
-import io.github.mzmine.datamodel.features.types.annotations.pfas.PfasCitationsType;
 import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasConfidenceLevel;
 import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasEvidenceLevel;
 import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasIonLabels;
 import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasMatchedPeak;
-import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.datamodel.features.types.annotations.CompoundNameType;
 import io.github.mzmine.datamodel.features.types.annotations.SmilesStructureType;
 import io.github.mzmine.datamodel.features.types.annotations.pfas.PfasBuildingBlocksType;
 import io.github.mzmine.datamodel.features.types.annotations.pfas.PfasCandidateSourceType;
+import io.github.mzmine.datamodel.features.types.annotations.pfas.PfasCitationsType;
 import io.github.mzmine.datamodel.features.types.annotations.pfas.PfasConfidenceLevelType;
 import io.github.mzmine.datamodel.features.types.annotations.pfas.PfasMatchListType;
 import io.github.mzmine.datamodel.features.types.numbers.MatchingSignalsType;
@@ -48,14 +47,16 @@ import io.github.mzmine.datamodel.features.types.numbers.PrecursorMZType;
 import io.github.mzmine.datamodel.features.types.numbers.scores.ExplainedIntensityPercentType;
 import io.github.mzmine.javafx.components.LabeledProgressBar;
 import io.github.mzmine.javafx.concurrent.threading.FxThread;
+import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.project.impl.RawDataFileImpl;
 import io.github.mzmine.util.FeatureListTestUtils;
-import io.mzio.fragmenter.StructureFragments;
 import io.mzio.fragmenter.NeutralElimination;
+import io.mzio.fragmenter.StructureFragments;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -67,16 +68,19 @@ import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
-import java.util.stream.Collectors;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 /**
  * Smoke test of the PFAS match viewer on the FX thread. The annotations are built by hand, the
  * annotation logic that creates them lives in mzmine pro.
  */
+@DisabledOnOs(value = {OS.LINUX,
+    OS.MAC}, disabledReason = "JavaFX needs a display; Linux and macOS CI are headless.")
 class PfasAnnotationMatchControllerTest {
 
   private static final double PRECURSOR_MZ = 650.0123;
@@ -118,8 +122,8 @@ class PfasAnnotationMatchControllerTest {
             "Sulfonic acid was reported in"),
         new PfasCitation("BACKE13", "Backe et al. 2013", null, null, null),
         new PfasCitation("BACKE13", "Backe et al. 2013", null, "sulfonate.so3", null),
-        new PfasCitation("K20", "Koelmel et al. 2020", "https://doi.org/10.1021/y",
-            "sulfonate.so3", null)));
+        new PfasCitation("K20", "Koelmel et al. 2020", "https://doi.org/10.1021/y", "sulfonate.so3",
+            null)));
     return annotation;
   }
 
@@ -127,7 +131,8 @@ class PfasAnnotationMatchControllerTest {
    * @param annotations PFAS annotations of the row, best first
    * @return row with these annotations
    */
-  private static @NotNull ModularFeatureListRow row(final @NotNull List<PfasAnnotation> annotations) {
+  private static @NotNull ModularFeatureListRow row(
+      final @NotNull List<PfasAnnotation> annotations) {
     final var file = new RawDataFileImpl("sample", null, null);
     final var featureList = new ModularFeatureList("PFAS", null, file);
     final ModularFeatureListRow row = FeatureListTestUtils.addRow(featureList, 1, List.of(file),
@@ -183,9 +188,10 @@ class PfasAnnotationMatchControllerTest {
       Assertions.assertEquals("sulfonate.so3 [3] [4]", flowText(scene.getRoot(), "sulfonate.so3"));
       final Hyperlink first = find(scene.getRoot(), Hyperlink.class);
       Assertions.assertEquals("[1]", first.getText());
-      Assertions.assertTrue(first.getTooltip().getText().startsWith("PFAS confidence levels: "
-          + "Charbonnet et al.") && first.getTooltip().getText()
-          .endsWith("https://doi.org/10.1021/acs.estlett.2c00206"));
+      Assertions.assertTrue(
+          first.getTooltip().getText().startsWith("PFAS confidence levels: " + "Charbonnet et al.")
+              && first.getTooltip().getText()
+              .endsWith("https://doi.org/10.1021/acs.estlett.2c00206"));
 
       // metadata follows the selected annotation
       controller.selectedAnnotationProperty().set(second);
@@ -197,8 +203,7 @@ class PfasAnnotationMatchControllerTest {
       Assertions.assertFalse(explained.isVisible());
 
       // the pane of the annotation list shows only its own annotation, without selection
-      final Scene single = new Scene(
-          (Parent) second.createAnnotationPane(row), 1100, 350);
+      final Scene single = new Scene((Parent) second.createAnnotationPane(row), 1100, 350);
       single.getRoot().applyCss();
       single.getRoot().layout();
       Assertions.assertFalse(find(single.getRoot(), ComboBox.class).isVisible());
@@ -245,9 +250,11 @@ class PfasAnnotationMatchControllerTest {
     Assertions.assertNull(model.highlightColorProperty().get());
 
     Assertions.assertEquals("HF loss", PfasAnnotationMatchInteractor.note(
-        new StructureFragments.Match(List.of(), List.of(), Map.of(NeutralElimination.HF, 1), 1), -1));
+        new StructureFragments.Match(List.of(), List.of(), Map.of(NeutralElimination.HF, 1), 1),
+        -1));
     Assertions.assertEquals("3 HF loss, H rearrangement", PfasAnnotationMatchInteractor.note(
-        new StructureFragments.Match(List.of(), List.of(), Map.of(NeutralElimination.HF, 3), -1), -1));
+        new StructureFragments.Match(List.of(), List.of(), Map.of(NeutralElimination.HF, 3), -1),
+        -1));
     Assertions.assertNull(PfasAnnotationMatchInteractor.note(
         new StructureFragments.Match(List.of(), List.of(), Map.of(), 0), -1));
 
