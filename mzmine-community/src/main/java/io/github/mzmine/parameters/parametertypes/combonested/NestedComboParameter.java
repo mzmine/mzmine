@@ -29,8 +29,10 @@ import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.UserParameter;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Map;
 import java.util.TreeMap;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -69,6 +71,20 @@ public class NestedComboParameter implements UserParameter<NestedCombo, NestedCo
   public NestedComboParameter(String name, String description,
                               TreeMap<String, ParameterSet> choices, String defaultChoice) {
     this(name, description, choices, defaultChoice, true, null);
+  }
+
+  /**
+   * @return the configured branches, including branches of an untouched parameter
+   */
+  public @NotNull Map<String, ParameterSet> getChoices() {
+    return Collections.unmodifiableMap(value == null ? choices : value.getChoices());
+  }
+
+  /**
+   * @return the initial branch or the selection currently being edited
+   */
+  public @NotNull String getSelectedChoice() {
+    return value == null ? defaultChoice : value.getCurrentChoice();
   }
 
   @Override
