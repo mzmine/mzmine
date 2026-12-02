@@ -45,11 +45,16 @@ import io.github.mzmine.modules.batchmode.timing.StepTimeMeasurement;
 import io.github.mzmine.modules.io.import_rawdata_all.AllSpectralDataImportParameters;
 import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.ParameterSet;
+import io.github.mzmine.parameters.parametertypes.AdvancedParametersParameter;
 import io.github.mzmine.parameters.parametertypes.EmbeddedParameterSet;
+import io.github.mzmine.parameters.parametertypes.OptionalParameter;
+import io.github.mzmine.parameters.parametertypes.combonested.NestedComboParameter;
+import io.github.mzmine.parameters.parametertypes.combowithinput.ComboWithInputParameter;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsParameter;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesParameter;
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesSelection;
+import io.github.mzmine.parameters.parametertypes.submodules.OptionalModuleParameter;
 import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.taskcontrol.AbstractTask;
 import io.github.mzmine.taskcontrol.Task;
@@ -72,14 +77,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Stream;
 import javafx.scene.control.Alert.AlertType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -116,12 +121,12 @@ public class BatchTask extends AbstractTask {
    * this is not advanced after a step, so error messages logged after the batch stopped still name
    * the step that actually failed.
    */
-  private int currentStepNumber = 0;
+  private volatile int currentStepNumber = 0;
   private @Nullable List<File> subDirectories;
-  private List<RawDataFile> createdDataFiles;
-  private List<RawDataFile> previousCreatedDataFiles;
-  private List<FeatureList> createdFeatureLists;
-  private List<FeatureList> previousCreatedFeatureLists;
+  private List<RawDataFile> batchDataFiles;
+  private boolean hasProducedDataFiles;
+  private List<FeatureList> batchFeatureLists;
+  private List<FeatureList> lastProducedFeatureLists;
   private boolean skipOnError = false;
   private Boolean searchSubdirs;
   private Boolean createResultsDir;
@@ -161,10 +166,9 @@ public class BatchTask extends AbstractTask {
     }
     stepsPerDataset = queue.size();
     totalSteps = stepsPerDataset * datasets;
-    createdDataFiles = new ArrayList<>();
-    createdFeatureLists = new ArrayList<>();
-    previousCreatedDataFiles = new ArrayList<>();
-    previousCreatedFeatureLists = new ArrayList<>();
+    batchDataFiles = List.of();
+    batchFeatureLists = List.of();
+    lastProducedFeatureLists = List.of();
   }
 
   /**
@@ -286,6 +290,10 @@ public class BatchTask extends AbstractTask {
       if (useAdvanced && currentStep() == 0 && subDirectories != null) {
         // clear the old project
         ProjectService.getProjectManager().clearProject();
+        batchDataFiles = List.of();
+        batchFeatureLists = List.of();
+        hasProducedDataFiles = false;
+        lastProducedFeatureLists = List.of();
         currentDataset++;
 
         // print and reset per-dataset step measurements (timing + temp file usage)
@@ -508,7 +516,12 @@ public class BatchTask extends AbstractTask {
     return processedSteps % stepsPerDataset;
   }
 
-  private void processQueueStep(int stepNumber) {
+  /** @return one-based running or last attempted step in this dataset, or zero before launch */
+  public int getCurrentStepNumber() {
+    return currentStepNumber;
+  }
+
+  private void processQueueStep(final int stepNumber) {
     logger.info("Starting step # " + (stepNumber + 1));
 
     // Run next step of the batch
@@ -519,33 +532,24 @@ public class BatchTask extends AbstractTask {
     final List<FeatureList> beforeFeatureLists = getProject().getCurrentFeatureLists();
     final List<RawDataFile> beforeDataFiles = getProject().getCurrentRawDataFiles();
 
-    // If the last step did not produce any data files or feature lists, use
-    // the ones from the previous step
-    if (createdDataFiles.isEmpty()) {
-      createdDataFiles = previousCreatedDataFiles;
-    }
-    if (createdFeatureLists.isEmpty()) {
-      createdFeatureLists = previousCreatedFeatureLists;
-    }
-
-    // Update the RawDataFilesParameter parameters to reflect the current
-    // state of the batch
-    for (Parameter<?> p : batchStepParameters.getParameters()) {
-      if (p instanceof RawDataFilesParameter rdp) {
-        RawDataFile[] createdFiles = createdDataFiles.toArray(new RawDataFile[0]);
-        final RawDataFilesSelection selectedFiles = rdp.getValue();
-        if (selectedFiles == null) {
-          setStatus(TaskStatus.ERROR);
-          setErrorMessage("Invalid parameter settings for module " + method.getName() + ": "
-              + "Missing parameter value for " + p.getName());
+    final var inputs = Arrays.stream(batchStepParameters.getParameters())
+        .flatMap(BatchTask::activeParameters).toList();
+    final List<RawDataFilesSelection> rawSelectors = new ArrayList<>();
+    final List<FeatureListsSelection> listSelectors = new ArrayList<>();
+    for (final Parameter<?> p : inputs) {
+      if (p instanceof RawDataFilesParameter || p instanceof FeatureListsParameter) {
+        if (p.getValue() == null) {
+          error("Missing " + p.getName() + " selection for " + method.getName());
           return;
         }
-        selectedFiles.setBatchLastFiles(createdFiles);
+        if (p instanceof RawDataFilesParameter raw) {
+          raw.getValue().setBatchLastFiles(batchDataFiles.toArray(RawDataFile[]::new));
+          rawSelectors.add(raw.getValue());
+        } else if (p instanceof FeatureListsParameter lists) {
+          lists.getValue().setBatchLastFeatureLists(batchFeatureLists.toArray(FeatureList[]::new));
+          listSelectors.add(lists.getValue());
+        }
       }
-    }
-
-    if (!setBatchlastFeatureListsToParamSet(method, batchStepParameters)) {
-      return;
     }
 
     // Check if the parameter settings are valid
@@ -557,6 +561,17 @@ public class BatchTask extends AbstractTask {
           "Invalid parameter settings for module " + method.getName() + ": " + Arrays.toString(
               messages.toArray()));
       return;
+    }
+
+    // decision: until a step produces this type, carry the exact inputs it actually selected.
+    // Resolve them before the module can add or remove project items.
+    if (!hasProducedDataFiles && !rawSelectors.isEmpty()) {
+      batchDataFiles = rawSelectors.stream().flatMap(v -> Arrays.stream(v.getMatchingRawDataFiles()))
+          .distinct().toList();
+    }
+    if (lastProducedFeatureLists.isEmpty() && !listSelectors.isEmpty()) {
+      batchFeatureLists = listSelectors.stream().flatMap(v -> Arrays.<FeatureList>stream(v.getMatchingFeatureLists()))
+          .distinct().toList();
     }
 
     List<Task> currentStepTasks = new ArrayList<>();
@@ -574,52 +589,32 @@ public class BatchTask extends AbstractTask {
       return;
     }
 
-    // If current step didn't produce any tasks, continue with next step
-    if (currentStepTasks.isEmpty()) {
-      // this might be the case for AllSpectralDataImportModule if all files are already loaded
-      // special option to skip already imported files in the AllSpectralDataImportParameters
-      // add skipped files
-      setLastFilesIfAllDataImportStep(batchStepParameters);
-      if (getStatus() == TaskStatus.ERROR) {
+    if (!currentStepTasks.isEmpty()) {
+      final TaskStatus status = currentStepTasks.size() > 1 ? runInTaskPool(method, currentStepTasks)
+          : runTasksIndividually(currentStepTasks);
+      if (status != TaskStatus.FINISHED) {
         return;
       }
-      return;
     }
 
-    // submit as ThreadPoolTask
-    final TaskStatus status;
-    // create ThreadPool
-    if (currentStepTasks.size() > 1) {
-      status = runInTaskPool(method, currentStepTasks);
-    } else {
-      // Submit the tasks to the task controller for processing
-      status = runTasksIndividually(currentStepTasks);
+    final var producedFiles = new LinkedHashSet<>(getProject().getCurrentRawDataFiles());
+    producedFiles.removeAll(beforeDataFiles);
+    if (AllSpectralDataImportParameters.isParameterSetClass(batchStepParameters)) {
+      // An import that skips already loaded files can complete without creating a task.
+      producedFiles.addAll(AllSpectralDataImportParameters.getLoadedRawDataFiles(getProject(),
+          (AllSpectralDataImportParameters) batchStepParameters));
+    }
+    if (!producedFiles.isEmpty()) {
+      hasProducedDataFiles = true;
+      batchDataFiles = List.copyOf(producedFiles);
     }
 
-    if (status != TaskStatus.FINISHED) {
-      return;
-    }
-
-    createdDataFiles = new ArrayList<>(getProject().getCurrentRawDataFiles());
-    createdFeatureLists = new ArrayList<>(getProject().getCurrentFeatureLists());
-    createdDataFiles.removeAll(beforeDataFiles);
-    createdFeatureLists.removeAll(beforeFeatureLists);
-    createdFeatureLists.removeIf(FeatureList::isExcludedFromBatchLastSelection);
-
-    // special option to skip already imported files in the AllSpectralDataImportParameters
-    // add skipped files
-    setLastFilesIfAllDataImportStep(batchStepParameters);
-    if (getStatus() == TaskStatus.ERROR) {
-      return;
-    }
-
-    // Clear the saved data files and feature lists. Save them to the
-    // "previous" lists, in case the next step does not produce any new data
-    if (!createdDataFiles.isEmpty()) {
-      previousCreatedDataFiles = createdDataFiles;
-    }
-    if (!createdFeatureLists.isEmpty()) {
-      previousCreatedFeatureLists = createdFeatureLists;
+    final var producedLists = new ArrayList<>(getProject().getCurrentFeatureLists());
+    producedLists.removeAll(beforeFeatureLists);
+    producedLists.removeIf(FeatureList::isExcludedFromBatchLastSelection);
+    if (!producedLists.isEmpty()) {
+      lastProducedFeatureLists = producedLists;
+      batchFeatureLists = producedLists;
     }
   }
 
@@ -661,58 +656,34 @@ public class BatchTask extends AbstractTask {
     return result;
   }
 
-  private void setLastFilesIfAllDataImportStep(final ParameterSet batchStepParameters) {
-    if (AllSpectralDataImportParameters.isParameterSetClass(batchStepParameters)) {
-      var loadedRawDataFiles = AllSpectralDataImportParameters.getLoadedRawDataFiles(getProject(),
-          (AllSpectralDataImportParameters) batchStepParameters);
-
-      // because of concurrency - the project may not have all the new raw data files - but all newly created files are in createdDataFiles
-      Set<RawDataFile> files = new HashSet<>(loadedRawDataFiles);
-      files.addAll(createdDataFiles);
-      loadedRawDataFiles = new ArrayList<>(files);
-
-      // loaded should always be >= created as we are at most skipping files
-      if (loadedRawDataFiles.size() >= createdDataFiles.size()) {
-        createdDataFiles = loadedRawDataFiles;
-        previousCreatedDataFiles = createdDataFiles;
-      } else {
-        setStatus(TaskStatus.ERROR);
-        setErrorMessage(
-            "Wanted to set the last batch files from raw data import but failed because less data files were imported than expected.\n"
-                + "expected %d  but loaded %d".formatted(loadedRawDataFiles.size(),
-                createdDataFiles.size()));
-      }
-    }
-  }
-
   /**
-   * Recursively sets the last feature lists to the parameters since there might be embedded
-   * parameters.
-   *
-   * @return false on error
+   * @param parameter batch step input or parameter container
+   * @return the parameters in its active branch, including nested input selectors
    */
-  private boolean setBatchlastFeatureListsToParamSet(MZmineProcessingModule method,
-      ParameterSet batchStepParameters) {
-    // Update the FeatureListsParameter parameters to reflect the current
-    // state of the batch
-    for (Parameter<?> p : batchStepParameters.getParameters()) {
-      if (p instanceof FeatureListsParameter featureListsParameter) {
-        FeatureList[] createdFlists = createdFeatureLists.toArray(new FeatureList[0]);
-        final FeatureListsSelection selectedFeatureLists = featureListsParameter.getValue();
-        if (selectedFeatureLists == null) {
-          setStatus(TaskStatus.ERROR);
-          setErrorMessage("Invalid parameter settings for module " + method.getName() + ": "
-              + "Missing parameter value for " + p.getName());
-          return false;
-        }
-        selectedFeatureLists.setBatchLastFeatureLists(createdFlists);
-      } else if (p instanceof EmbeddedParameterSet embedded) {
-        if (!setBatchlastFeatureListsToParamSet(method, embedded.getEmbeddedParameters())) {
-          return false;
-        }
+  private static @NotNull Stream<Parameter<?>> activeParameters(final @NotNull Parameter<?> parameter) {
+    if (parameter instanceof OptionalParameter<?> optional) {
+      return Boolean.TRUE.equals(optional.getValue()) ? activeParameters(optional.getEmbeddedParameter())
+          : Stream.empty();
+    }
+    if (parameter instanceof ComboWithInputParameter<?, ?, ?> combo) {
+      final var value = combo.getValue();
+      return value != null && combo.getInputTriggers().contains(value.getSelectedOption())
+          ? activeParameters(combo.getEmbeddedParameter()) : Stream.empty();
+    }
+    if (parameter instanceof EmbeddedParameterSet<?, ?> group) {
+      if ((group instanceof OptionalModuleParameter<?> || group instanceof AdvancedParametersParameter<?>)
+          && Boolean.FALSE.equals(group.getValue())) {
+        return Stream.empty();
+      }
+      return Arrays.stream(group.getEmbeddedParameters().getParameters()).flatMap(BatchTask::activeParameters);
+    }
+    if (parameter instanceof NestedComboParameter combo) {
+      final var selected = combo.getChoices().get(combo.getSelectedChoice());
+      if (selected != null) {
+        return Arrays.stream(selected.getParameters()).flatMap(BatchTask::activeParameters);
       }
     }
-    return true;
+    return Stream.of(parameter);
   }
 
   @Override
@@ -807,11 +778,8 @@ public class BatchTask extends AbstractTask {
     return ProjectService.getProject();
   }
 
-  @Nullable
-  public List<FeatureList> getLatestCreatedFeatureLists() {
-    if(createdFeatureLists != null && !createdFeatureLists.isEmpty()) {
-      return createdFeatureLists;
-    }
-    return previousCreatedFeatureLists;
+  /** @return the most recently produced feature lists, or an empty list until a step creates any */
+  public @NotNull List<FeatureList> getLatestCreatedFeatureLists() {
+    return lastProducedFeatureLists;
   }
 }
