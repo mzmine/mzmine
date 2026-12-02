@@ -585,7 +585,7 @@ public final class MZmineCore {
   public static @NotNull List<Task> runMZmineModule(
       final @NotNull Class<? extends MZmineRunnableModule> moduleClass,
       final @NotNull ParameterSet parameters) {
-    return runMZmineModule(moduleClass, parameters, null).tasks();
+    return new ArrayList<>(runMZmineModule(moduleClass, parameters, null).tasks());
   }
 
   /**
@@ -617,7 +617,7 @@ public final class MZmineCore {
         handles == null ? List.of() : List.of(handles));
     if (completion != null) {
       if (submission.scheduled()) {
-        completion.thenRun(() -> onComplete.accept(TaskStatus.findWorstStatus(tasks)));
+        completion.thenRun(() -> onComplete.accept(TaskStatus.findWorstStatus(submission.tasks())));
       } else {
         submission.handles().forEach(WrappedTask::cancel);
       }

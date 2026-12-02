@@ -14,6 +14,12 @@ import org.jetbrains.annotations.NotNull;
 public record ModuleSubmission(@NotNull ExitCode exitCode, @NotNull List<Task> tasks,
                                @NotNull List<WrappedTask> handles) {
 
+  /** Freeze the group before a caller can inspect it or the completion callback can use it. */
+  public ModuleSubmission {
+    tasks = List.copyOf(tasks);
+    handles = List.copyOf(handles);
+  }
+
   /**
    * @return true when the module launched and the controller accepted every created task
    */
