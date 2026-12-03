@@ -30,6 +30,11 @@ class FileDownloadTaskZenodoTest {
   private String baseUrl;
   private final CountDownLatch releaseSlow = new CountDownLatch(1);
 
+  /**
+   * Starts the local HTTP server that serves the fake zenodo record and its files.
+   *
+   * @throws IOException if the server cannot be started
+   */
   @BeforeEach
   void startServer() throws IOException {
     server = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0);
@@ -60,12 +65,21 @@ class FileDownloadTaskZenodoTest {
     baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
   }
 
+  /**
+   * Releases the slow endpoint and stops the local HTTP server.
+   */
   @AfterEach
   void stopServer() {
     releaseSlow.countDown();
     server.stop(0);
   }
 
+  /**
+   * Downloads a record without links.archive and verifies that every file is fetched individually.
+   *
+   * @param tmpDir temporary target directory for the downloaded files
+   * @throws IOException if reading a downloaded file fails
+   */
   @Test
   void downloadsAllFilesIndividuallyWithoutArchiveLink(@TempDir @NotNull Path tmpDir) throws IOException {
     final String json = """
@@ -91,6 +105,12 @@ class FileDownloadTaskZenodoTest {
     Assertions.assertEquals("content of settings.json", Files.readString(tmpDir.resolve("settings.json")));
   }
 
+  /**
+   * Verifies that a failing file download sets the task status to error and leaves no partial file.
+   *
+   * @param tmpDir temporary target directory for the downloaded files
+   * @throws IOException if file access fails
+   */
   @Test
   void failedFileDownloadIsReportedAsError(@TempDir @NotNull Path tmpDir) throws IOException {
     final String json = """
@@ -113,6 +133,12 @@ class FileDownloadTaskZenodoTest {
     Assertions.assertFalse(Files.exists(tmpDir.resolve("broken.bin")));
   }
 
+  /**
+   * Verifies that canceling during a later file download removes the files already completed.
+   *
+   * @param tmpDir temporary target directory for the downloaded files
+   * @throws Exception if the test setup or task execution fails
+   */
   @Test
   void cancelDuringLaterDownloadRemovesCompletedFiles(@TempDir @NotNull Path tmpDir)
       throws Exception {
