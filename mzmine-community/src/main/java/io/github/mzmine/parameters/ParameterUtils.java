@@ -26,23 +26,30 @@
 package io.github.mzmine.parameters;
 
 import io.github.mzmine.datamodel.RawDataFile;
-import io.github.mzmine.datamodel.features.FeatureList;
 import io.github.mzmine.datamodel.features.FeatureList.FeatureListAppliedMethod;
+import io.github.mzmine.datamodel.features.FeatureList;
 import io.github.mzmine.modules.MZmineModule;
 import io.github.mzmine.modules.MZmineModuleCategory;
 import io.github.mzmine.modules.MZmineProcessingModule;
 import io.github.mzmine.modules.MZmineProcessingStep;
+import io.github.mzmine.modules.batchmode.BatchQueueParameter;
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import io.github.mzmine.parameters.parametertypes.EmbeddedParameter;
 import io.github.mzmine.parameters.parametertypes.EmbeddedParameterSet;
 import io.github.mzmine.parameters.parametertypes.EncryptionKeyParameter;
 import io.github.mzmine.parameters.parametertypes.HiddenParameter;
+import io.github.mzmine.parameters.parametertypes.OptionalParameter;
 import io.github.mzmine.parameters.parametertypes.OptionalParameterComponent;
+import io.github.mzmine.parameters.parametertypes.combonested.NestedComboParameter;
+import io.github.mzmine.parameters.parametertypes.combowithinput.ComboWithInputParameter;
 import io.github.mzmine.parameters.parametertypes.filenames.FileNameSuffixExportParameter;
 import io.github.mzmine.parameters.parametertypes.filenames.FileNamesParameter;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsParameter;
+import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesParameter;
+import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelectionParameter;
+import io.github.mzmine.parameters.parametertypes.submodules.ModuleOptionsEnumComboParameter;
 import io.github.mzmine.parameters.parametertypes.submodules.OptionalModuleComponent;
 import io.github.mzmine.util.XMLUtils;
 import io.github.mzmine.util.concurrent.CloseableReentrantReadWriteLock;
@@ -53,6 +60,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -60,6 +69,7 @@ import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javafx.beans.property.BooleanProperty;
 import javafx.scene.Node;
@@ -80,6 +90,166 @@ public class ParameterUtils {
 
   private static final CloseableReentrantReadWriteLock parameterEditLock = new CloseableReentrantReadWriteLock();
 
+
+  /**
+   * @param before original parameter set, or null for a newly added set
+   * @param after reviewed parameter set
+   * @param nested compare active settings individually, including steps in a batch queue
+   * @return changed values in display order, followed by removed settings
+   */
+  public static @NotNull List<ParameterChange> diff(final @Nullable ParameterSet before,
+      final @NotNull ParameterSet after, final boolean nested) {
+    final var original = before == null ? Map.<List<String>, ParameterValue>of()
+        : parameterValues(before, nested);
+    final var updated = parameterValues(after, nested);
+    final var paths = new LinkedHashSet<>(updated.keySet());
+    paths.addAll(original.keySet());
+    final List<ParameterChange> changes = new ArrayList<>();
+    for (final var path : paths) {
+      final var oldValue = original.get(path);
+      final var newValue = updated.get(path);
+      if (newValue == null || oldValue == null || !sameValue(newValue, oldValue, nested)) {
+        changes.add(new ParameterChange(path, oldValue, newValue));
+      }
+    }
+    return List.copyOf(changes);
+  }
+
+  /**
+   * @param updated new setting at this path
+   * @param original prior setting at this path
+   * @param nested compare effective input rules independently of their evaluation caches
+   * @return whether the setting kept its value
+   */
+  private static boolean sameValue(final @NotNull ParameterValue updated,
+      final @NotNull ParameterValue original, final boolean nested) {
+    if (updated.choice() != null || original.choice() != null) {
+      return Objects.equals(updated.choice(), original.choice());
+    }
+    final var after = updated.parameter();
+    final var before = original.parameter();
+    if (nested && after.getValue() instanceof RawDataFilesSelection a
+        && before.getValue() instanceof RawDataFilesSelection b) {
+      return a.getSelectionType() == b.getSelectionType() && switch (a.getSelectionType()) {
+        case SPECIFIC_FILES -> {
+          final var left = a.getSpecificFilesPlaceholders();
+          final var right = b.getSpecificFilesPlaceholders();
+          // A native editor can resolve a name-only placeholder into the same project file.
+          yield Arrays.equals(left, right) || left != null && right != null && left.length == right.length
+              && IntStream.range(0, left.length).allMatch(i ->
+                  Objects.equals(left[i], right[i]) || left[i] != null && right[i] != null
+                      && left[i].matches(right[i].getMatchingFile()));
+        }
+        case NAME_PATTERN -> Objects.equals(a.getNamePattern(), b.getNamePattern());
+        case BY_METADATA -> Objects.equals(a.getIncludeMetadataSelection(), b.getIncludeMetadataSelection())
+            && Objects.equals(a.getExcludeMetadataSelection(), b.getExcludeMetadataSelection());
+        case ALL_FILES, GUI_SELECTED_FILES, BATCH_LAST_FILES -> true;
+      };
+    }
+    if (nested && after.getValue() instanceof FeatureListsSelection a
+        && before.getValue() instanceof FeatureListsSelection b) {
+      return a.getSelectionType() == b.getSelectionType() && switch (a.getSelectionType()) {
+        case SPECIFIC_FEATURELISTS -> Arrays.equals(a.getSpecificFeatureLists(), b.getSpecificFeatureLists());
+        case NAME_PATTERN -> Objects.equals(a.getNamePattern(), b.getNamePattern());
+        case ALL_FEATURELISTS, GUI_SELECTED_FEATURELISTS, BATCH_LAST_FEATURELISTS -> true;
+      };
+    }
+    return after.valueEquals(before);
+  }
+
+  /**
+   * @param set source of the values
+   * @param nested expand enabled settings and selected algorithms into qualified paths
+   * @return ordered values referencing the supplied parameter set
+   */
+  public static @NotNull Map<List<String>, ParameterValue> parameterValues(
+      final @NotNull ParameterSet set, final boolean nested) {
+    final Map<List<String>, ParameterValue> result = new LinkedHashMap<>();
+    for (final var parameter : set.getParameters()) {
+      final var path = List.of(parameter.getName());
+      if (nested) collectValue(result, path, parameter);
+      else result.put(path, new ParameterValue(parameter, null));
+    }
+    return result;
+  }
+
+  /**
+   * @param result receives leaves and choices in native display order
+   * @param path qualified name of this setting
+   * @param parameter active native setting
+   */
+  private static void collectValue(final @NotNull Map<List<String>, ParameterValue> result,
+      final @NotNull List<String> path, final @NotNull Parameter<?> parameter) {
+    if (parameter.isSensitive() || parameter instanceof HiddenParameter<?>) {
+      result.put(path, new ParameterValue(parameter, null));
+      return;
+    }
+    if (parameter instanceof BatchQueueParameter batch && batch.getValue() != null) {
+      int index = 0;
+      for (final var step : batch.getValue()) {
+        final var stepPath = appendPath(path, "Step " + ++index);
+        result.put(stepPath, new ParameterValue(parameter, step.getModule().getClass().getName()));
+        collectSet(result, appendPath(stepPath, step.getModule().getName()), step.getParameterSet());
+      }
+      return;
+    }
+    if (parameter instanceof OptionalParameter<?> optional) {
+      final boolean enabled = Boolean.TRUE.equals(optional.getValue());
+      result.put(path, new ParameterValue(parameter, Boolean.toString(enabled)));
+      if (enabled) collectValue(result, appendPath(path, optional.getEmbeddedParameter().getName()),
+          optional.getEmbeddedParameter());
+      return;
+    }
+    if (parameter instanceof ComboWithInputParameter<?, ?, ?> combo && combo.getValue() != null) {
+      final String choice = combo.getValue().getSelectedOption().getUniqueID();
+      result.put(path, new ParameterValue(parameter, choice));
+      if (combo.useEmbeddedParameter()) collectValue(result, appendPath(path, choice), combo.getEmbeddedParameter());
+      return;
+    }
+    if (parameter instanceof NestedComboParameter combo) {
+      final String choice = combo.getSelectedChoice();
+      result.put(path, new ParameterValue(parameter, choice));
+      final var selected = combo.getChoices().get(choice);
+      if (selected != null) collectSet(result, appendPath(path, choice), selected);
+      return;
+    }
+    if (parameter instanceof EmbeddedParameterSet<?, ?> group) {
+      final String choice = switch (parameter) {
+        case ModuleOptionsEnumComboParameter<?> combo when combo.getValue() != null -> combo.getValue().getStableId();
+        case ScanSelectionParameter scan -> Boolean.toString(scan.isActive());
+        default -> parameter.getValue() instanceof Boolean flag ? flag.toString() : null;
+      };
+      if (choice != null) result.put(path, new ParameterValue(parameter, choice));
+      if (!"false".equals(choice) && group.getEmbeddedParameters() != null) {
+        collectSet(result, parameter instanceof ModuleOptionsEnumComboParameter<?> && choice != null
+            ? appendPath(path, choice) : path, group.getEmbeddedParameters());
+      }
+      return;
+    }
+    result.put(path, new ParameterValue(parameter, null));
+  }
+
+  /**
+   * @param result ordered settings collected so far
+   * @param path parent setting or batch step
+   * @param set active branch
+   */
+  private static void collectSet(final @NotNull Map<List<String>, ParameterValue> result,
+      final @NotNull List<String> path, final @NotNull ParameterSet set) {
+    for (final var child : set.getParameters()) {
+      collectValue(result, appendPath(path, child.getName()), child);
+    }
+  }
+
+  /**
+   * @param path parent path
+   * @param name next parameter, option or step
+   * @return immutable qualified path
+   */
+  private static @NotNull List<String> appendPath(final @NotNull List<String> path,
+      final @NotNull String name) {
+    return Stream.concat(path.stream(), Stream.of(name)).toList();
+  }
 
   /**
    * Get the matching feature lists from {@link FeatureListsParameter}.

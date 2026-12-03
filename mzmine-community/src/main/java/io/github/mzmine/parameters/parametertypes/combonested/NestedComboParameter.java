@@ -104,14 +104,12 @@ public class NestedComboParameter implements UserParameter<NestedCombo, NestedCo
   }
 
   @Override
-  public NestedComboParameter cloneParameter() {
-    TreeMap<String, ParameterSet> clonedChoices = new TreeMap<>();
-    for (String choice : choices.keySet()) {
-      clonedChoices.put(choice, choices.get(choice).cloneParameterSet());
-    }
-    NestedComboParameter copy = new NestedComboParameter(name, description, clonedChoices, defaultChoice,
+  public @NotNull NestedComboParameter cloneParameter() {
+    final TreeMap<String, ParameterSet> clonedChoices = new TreeMap<>();
+    getChoices().forEach((choice, settings) -> clonedChoices.put(choice, settings.cloneParameterSet()));
+    final NestedComboParameter copy = new NestedComboParameter(name, description, clonedChoices, defaultChoice,
             showNestedParamsOnStart, prefWidth);
-    copy.setValue(this.getValue());
+    if (value != null) copy.setValue(new NestedCombo(clonedChoices, value.getCurrentChoice()));
     return copy;
   }
 
