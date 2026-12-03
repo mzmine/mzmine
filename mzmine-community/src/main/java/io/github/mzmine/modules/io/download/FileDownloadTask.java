@@ -173,70 +173,7 @@ public class FileDownloadTask extends AbstractTask implements DownloadProgressCa
 
   private List<File> downloadFromZenodoBlocking(final ZenodoDownloadAsset asset) {
     try {
-      List<File> resultingFiles = new ArrayList<>();
-      var record = ZenodoService.getWebRecord(asset);
-      if (!asset.isAllFiles()) {
-        record = record.applyNameFilter(asset.fileNameRegEx());
-        if (record.files().isEmpty()) {
-          logger.warning(
-              "No files in zenodo record %s matching pattern %s. Check out: %s".formatted(
-                  record.recid(), asset.fileNameRegEx(), record.links().selfHtml()));
-          return List.of();
-        }
-      }
-
-      // already downloaded files
-      List<File> existing = record.files().stream().map(f -> new File(localDirectory, f.name()))
-          .filter(File::exists).toList();
-      boolean skipExisting = false;
-      if (!existing.isEmpty()) {
-        var result = DownloadUtils.showUseExistingFilesDialog(existing);
-        skipExisting = result == HandleExistingFiles.USE_EXISTING;
-        if (!skipExisting) {
-          // download all again
-          existing = List.of();
-        }
-      }
-      if (skipExisting) {
-        if (existing.size() == record.files().size()) {
-          // all are existing
-          return existing;
-        }
-      }
-      setSkipFiles(existing);
-
-      // never download full archive if some files already exist
-      if (asset.isAllFiles() && existing.isEmpty()) {
-        resultingFiles.addAll(downloadZenodoArchive(record));
-      } else {
-        // download files individually after file filter
-        totalFiles = record.files().size();
-        int countMatchingFiles = 0;
-        for (final ZenFile file : record.files()) {
-          File destination = new File(localDirectory, file.name());
-          if (existing.contains(destination)) {
-            continue; // skip existing
-          }
-          countMatchingFiles++;
-          if (isCanceled()) {
-            return List.of();
-          }
-          fileDownloader = new FileDownloader(file.link(), localDirectory, this, file.name());
-          fileDownloader.downloadFileBlocking();
-          finishedFiles++;
-          progress = 0;
-          if (asset.requiresUnzip()) {
-            resultingFiles.addAll(unzipFile(fileDownloader.getLocalFile()));
-          } else {
-            resultingFiles.add(fileDownloader.getLocalFile());
-          }
-        }
-        if (countMatchingFiles == 0) {
-          logger.warning("No files in zenodo record %s downloaded".formatted(record.recid()));
-        }
-      }
-
-      return resultingFiles;
+      return downloadZenodoRecordFiles(asset, ZenodoService.getWebRecord(asset));
     } catch (IOException | InterruptedException | HttpResponseException e) {
       error("Error retrieving zendodo record: " + asset.recordId());
       return List.of();
@@ -244,18 +181,74 @@ public class FileDownloadTask extends AbstractTask implements DownloadProgressCa
   }
 
   /**
-   * Download whole archive and unzip
+   * Downloads the files of a zenodo record one by one via the link of each file. Zenodo does not
+   * provide a download-all archive link in the records API.
+   *
+   * @param asset  the asset, applies the file name filter if not all files are requested
+   * @param record the zenodo record to download from
+   * @return the downloaded or existing files
    */
-  private List<File> downloadZenodoArchive(final ZenodoRecord record) {
-    fileDownloader = new FileDownloader(record.getArchiveZipUrl(), localDirectory, this);
-    fileDownloader.downloadFileBlocking();
-    if (fileDownloader.getStatus() == DownloadStatus.SUCCESS) {
-      return unzipFile(fileDownloader.getLocalFile());
-    } else if (fileDownloader.getStatus() == DownloadStatus.ERROR_REMOVE) {
-      error("Error while downloading file " + localDirectory.getAbsolutePath() + " from "
-            + downloadUrl);
+  @NotNull
+  List<File> downloadZenodoRecordFiles(@NotNull final ZenodoDownloadAsset asset,
+      @NotNull ZenodoRecord record) {
+    List<File> resultingFiles = new ArrayList<>();
+    if (!asset.isAllFiles()) {
+      record = record.applyNameFilter(asset.fileNameRegEx());
+      if (record.files().isEmpty()) {
+        logger.warning(
+            "No files in zenodo record %s matching pattern %s. Check out: %s".formatted(
+                record.recid(), asset.fileNameRegEx(), record.links().selfHtml()));
+        return List.of();
+      }
     }
-    return List.of();
+
+    // already downloaded files
+    List<File> existing = record.files().stream().map(f -> new File(localDirectory, f.name()))
+        .filter(File::exists).toList();
+    boolean skipExisting = false;
+    if (!existing.isEmpty()) {
+      var result = DownloadUtils.showUseExistingFilesDialog(existing);
+      skipExisting = result == HandleExistingFiles.USE_EXISTING;
+      if (!skipExisting) {
+        // download all again
+        existing = List.of();
+      }
+    }
+    if (skipExisting) {
+      if (existing.size() == record.files().size()) {
+        // all are existing
+        return existing;
+      }
+    }
+    setSkipFiles(existing);
+
+    // download files individually after file filter
+    totalFiles = record.files().size();
+    int countMatchingFiles = 0;
+    for (final ZenFile file : record.files()) {
+      File destination = new File(localDirectory, file.name());
+      if (existing.contains(destination)) {
+        continue; // skip existing
+      }
+      countMatchingFiles++;
+      if (isCanceled()) {
+        return List.of();
+      }
+      fileDownloader = new FileDownloader(file.link(), localDirectory, this, file.name());
+      fileDownloader.downloadFileBlocking();
+      finishedFiles++;
+      progress = 0;
+      if (asset.requiresUnzip()) {
+        resultingFiles.addAll(unzipFile(fileDownloader.getLocalFile()));
+      } else {
+        resultingFiles.add(fileDownloader.getLocalFile());
+      }
+    }
+    if (countMatchingFiles == 0) {
+      logger.warning("No files in zenodo record %s downloaded".formatted(record.recid()));
+    }
+
+    return resultingFiles;
   }
 
   private List<File> unzipFile(final File fileName) {
