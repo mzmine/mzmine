@@ -12,7 +12,6 @@
  *
  * The above copyright notice and this permission notice shall be
  * included in all copies or substantial portions of the Software.
- *
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
  * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
  * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
@@ -70,11 +69,14 @@ public class IntraFeatureRowMs2SimilarityParameters extends SimpleParameterSet {
       "If selected, only scans of exactly the same collision energy are compared across rows. (Default = true)",
       true);
 
+  public static final BooleanParameter oneScanPerFeature = new BooleanParameter(
+      "Only best scan per feature", "", false);
+
   public IntraFeatureRowMs2SimilarityParameters() {
     super(
         "https://mzmine.github.io/mzmine_documentation/module_docs/feat_ms2_similarity_intra/intra_row_ms2_similarity.html",
         featureLists, filename, mzTol, minMatchedSignals, signalFilters,
-        splitByFragmentationEnergy);
+        splitByFragmentationEnergy, oneScanPerFeature);
   }
 
   @Override
