@@ -241,7 +241,7 @@ public class RawDataFileInfoPaneController {
     if (scans.size() > 5E6) {
       // it's not the computation that takes long, it's putting the data into the table.
       // This bricks the MZmine window
-      logger.info("Number of entries >500 000 for raw data file " + rawDataFile.getName() + " ("
+      logger.info("Number of entries >5 000 000 for raw data file " + rawDataFile.getName() + " ("
           + rawDataFile.getNumOfScans() + ")");
       logger.info("Will not compute table data.");
       return;
