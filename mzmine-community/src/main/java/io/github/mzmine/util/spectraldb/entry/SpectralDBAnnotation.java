@@ -325,7 +325,8 @@ public class SpectralDBAnnotation extends ModularDataModelMap implements Feature
       case MERGED, ALIGNED_MODIFIED -> new DataPoint[0];
       case UNALIGNED -> {
         var input = getLibraryDataPoints(DataPointsTag.FILTERED);
-        var aligned = Set.of(getLibraryDataPoints(DataPointsTag.ALIGNED));
+        // copyOf: a signal may be aligned in several pairs, which Set.of rejects
+        var aligned = Set.copyOf(Arrays.asList(getLibraryDataPoints(DataPointsTag.ALIGNED)));
         yield Arrays.stream(input).filter(dp -> !aligned.contains(dp)).toArray(DataPoint[]::new);
       }
     };
@@ -348,7 +349,7 @@ public class SpectralDBAnnotation extends ModularDataModelMap implements Feature
       case MERGED, ALIGNED_MODIFIED -> new DataPoint[0];
       case UNALIGNED -> {
         var input = getQueryDataPoints(DataPointsTag.FILTERED);
-        var aligned = Set.of(getQueryDataPoints(DataPointsTag.ALIGNED));
+        var aligned = Set.copyOf(Arrays.asList(getQueryDataPoints(DataPointsTag.ALIGNED)));
         yield Arrays.stream(input).filter(dp -> !aligned.contains(dp)).toArray(DataPoint[]::new);
       }
     };

@@ -140,6 +140,43 @@ public class SpectralSimilarity {
   }
 
   /**
+   * The result of a similarity scored outside mzmine, such as by a search engine that reports the
+   * explained library intensity itself. Unlike
+   * {@link #SpectralSimilarity(String, double, int, DataPoint[], DataPoint[], List)}, this does not
+   * derive the explained intensity from the aligned data points, so a signal may appear in several
+   * pairs: a scorer that sums several query signals into one integer m/z pairs each of them with
+   * the same library signal.
+   *
+   * @param funcitonName              Similarity function name
+   * @param score                     similarity score
+   * @param overlap                   count of matched signals as the scorer reports it
+   * @param explainedLibraryIntensity ratio of explained lib intensity as the scorer reports it
+   * @param librarySpec               library spectrum which was matched to querySpec (may be
+   *                                  filtered)
+   * @param querySpec                 query spectrum which was matched to librarySpec (may be
+   *                                  filtered)
+   * @param alignedDP                 aligned data points (alignedDP.get(pair index)[library/query
+   *                                  spectrum])
+   */
+  public SpectralSimilarity(String funcitonName, double score, int overlap,
+      double explainedLibraryIntensity, @Nullable DataPoint[] librarySpec,
+      @Nullable DataPoint[] querySpec, @Nullable List<DataPoint[]> alignedDP) {
+    this(funcitonName, score, overlap, explainedLibraryIntensity);
+    this.library = librarySpec;
+    this.query = querySpec;
+    if (library != null) {
+      Arrays.sort(library, DataPointSorter.DEFAULT_MZ_ASCENDING);
+    }
+    if (query != null) {
+      Arrays.sort(query, DataPointSorter.DEFAULT_MZ_ASCENDING);
+    }
+    if (alignedDP != null) {
+      // keeps the pair order: aligned[0][i] is paired with aligned[1][i]
+      aligned = ScanAlignment.convertBackToMassLists(ScanAlignment.removeUnaligned(alignedDP));
+    }
+  }
+
+  /**
    * For now a workaround to show spectral library entries as matches against itself.
    */
   public static SpectralSimilarity ofMatchIdentity(final @NotNull SpectralLibraryEntry entry) {
