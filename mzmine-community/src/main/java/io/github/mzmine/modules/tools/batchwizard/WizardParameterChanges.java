@@ -65,11 +65,13 @@ public record WizardParameterChanges(@NotNull WizardParameterChanges.Source sour
       final WizardPart part = afterStep.getPart();
       final WizardStepParameters beforeStep = before.get(part).orElse(null);
 
-      for (final var change : ParameterUtils.diff(beforeStep, afterStep, false)) {
+      for (final var change : ParameterUtils.diff(beforeStep, afterStep)) {
         // Only top-level user parameters have wizard components that can be highlighted.
-        if (change.after() != null && change.after().parameter() instanceof UserParameter<?, ?> userParam) {
-          changes.add(new WizardParameterChange(part, userParam,
-              displayValue(change.before() == null ? null : change.before().parameter()), displayValue(userParam)));
+        if (change.parameter() instanceof UserParameter<?, ?> userParam && afterStep.hasParameter(userParam)) {
+          final Parameter<?> previous = beforeStep == null ? null
+              : beforeStep.tryGetParameter(change.parameter()).orElse(null);
+          changes.add(new WizardParameterChange(part, userParam, displayValue(previous),
+              displayValue(userParam)));
         }
       }
     }
@@ -111,7 +113,7 @@ public record WizardParameterChanges(@NotNull WizardParameterChanges.Source sour
   /**
    * Optional parameters only carry the selection state as value, show the embedded value instead.
    */
-  private static @Nullable Object displayValue(@Nullable Parameter<?> parameter) {
+  private static @Nullable Object displayValue(final @Nullable Parameter<?> parameter) {
     return switch (parameter) {
       case null -> null;
       case OptionalParameter<?> optional ->
