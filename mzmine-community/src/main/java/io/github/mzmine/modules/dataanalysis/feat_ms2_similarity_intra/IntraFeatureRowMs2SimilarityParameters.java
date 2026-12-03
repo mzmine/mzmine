@@ -70,7 +70,9 @@ public class IntraFeatureRowMs2SimilarityParameters extends SimpleParameterSet {
       true);
 
   public static final BooleanParameter oneScanPerFeature = new BooleanParameter(
-      "Only best scan per feature", "", false);
+      "Only best scan per feature",
+      "If selected, only the most intense fragment scan of each feature is compared instead of all fragment scans of the row. (Default = false)",
+      false);
 
   public IntraFeatureRowMs2SimilarityParameters() {
     super(
