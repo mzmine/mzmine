@@ -236,6 +236,13 @@ public class FileDownloadTask extends AbstractTask implements DownloadProgressCa
       }
       fileDownloader = new FileDownloader(file.link(), localDirectory, this, file.name());
       fileDownloader.downloadFileBlocking();
+      // the downloader catches errors and removes the file, so check the status first
+      if (fileDownloader.getStatus() != DownloadStatus.SUCCESS) {
+        if (!isCanceled()) {
+          error("Error while downloading file " + file.name() + " from " + file.link());
+        }
+        return List.of();
+      }
       finishedFiles++;
       progress = 0;
       if (asset.requiresUnzip()) {
