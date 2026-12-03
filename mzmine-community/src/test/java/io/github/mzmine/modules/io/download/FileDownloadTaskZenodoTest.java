@@ -11,6 +11,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,13 +28,14 @@ class FileDownloadTaskZenodoTest {
 
   private HttpServer server;
   private String baseUrl;
+  private final CountDownLatch releaseSlow = new CountDownLatch(1);
 
   @BeforeEach
   void startServer() throws IOException {
     server = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0);
-    for (String name : List.of("model.pt", "settings.json")) {
+    for (final String name : List.of("model.pt", "settings.json")) {
       server.createContext("/files/" + name, exchange -> {
-        byte[] content = ("content of " + name).getBytes(StandardCharsets.UTF_8);
+        final byte[] content = ("content of " + name).getBytes(StandardCharsets.UTF_8);
         exchange.sendResponseHeaders(200, content.length);
         exchange.getResponseBody().write(content);
         exchange.close();
@@ -41,18 +45,30 @@ class FileDownloadTaskZenodoTest {
       exchange.sendResponseHeaders(500, -1);
       exchange.close();
     });
+    server.createContext("/files/slow.bin", exchange -> {
+      // start the response and hold it open until the test releases it
+      exchange.sendResponseHeaders(200, 1000);
+      exchange.getResponseBody().write(new byte[10]);
+      exchange.getResponseBody().flush();
+      try {
+        releaseSlow.await(10, TimeUnit.SECONDS);
+      } catch (InterruptedException ignored) {
+      }
+      exchange.close();
+    });
     server.start();
     baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
   }
 
   @AfterEach
   void stopServer() {
+    releaseSlow.countDown();
     server.stop(0);
   }
 
   @Test
-  void downloadsAllFilesIndividuallyWithoutArchiveLink(@TempDir Path tmpDir) throws IOException {
-    String json = """
+  void downloadsAllFilesIndividuallyWithoutArchiveLink(@TempDir @NotNull Path tmpDir) throws IOException {
+    final String json = """
         {"recid": "1", "title": "test model", "revision": 1,
          "links": {"self": "%1$s/api/records/1", "self_html": "%1$s/records/1"},
          "files": [
@@ -61,14 +77,14 @@ class FileDownloadTaskZenodoTest {
            {"id": "b", "key": "settings.json", "size": 25, "checksum": "y",
             "links": {"self": "%1$s/files/settings.json"}}]}
         """.formatted(baseUrl);
-    ZenodoRecord record = ZenodoService.getJsonMapper().readValue(json, ZenodoRecord.class);
+    final ZenodoRecord record = ZenodoService.getJsonMapper().readValue(json, ZenodoRecord.class);
 
     // no file name pattern means all files, this was the archive download path
     var asset = Builder.ofZenodo(AssetGroup.MS2DEEPSCORE, "12628368").create();
     Assertions.assertTrue(asset.isAllFiles());
 
     var task = new FileDownloadTask(asset, tmpDir.toFile());
-    List<File> files = task.downloadZenodoRecordFiles(asset, record);
+    final List<File> files = task.downloadZenodoRecordFiles(asset, record);
 
     Assertions.assertEquals(2, files.size());
     Assertions.assertEquals("content of model.pt", Files.readString(tmpDir.resolve("model.pt")));
@@ -76,8 +92,8 @@ class FileDownloadTaskZenodoTest {
   }
 
   @Test
-  void failedFileDownloadIsReportedAsError(@TempDir Path tmpDir) throws IOException {
-    String json = """
+  void failedFileDownloadIsReportedAsError(@TempDir @NotNull Path tmpDir) throws IOException {
+    final String json = """
         {"recid": "1", "title": "test model", "revision": 1,
          "links": {"self": "%1$s/api/records/1", "self_html": "%1$s/records/1"},
          "files": [
@@ -86,14 +102,47 @@ class FileDownloadTaskZenodoTest {
            {"id": "b", "key": "settings.json", "size": 25, "checksum": "y",
             "links": {"self": "%1$s/files/settings.json"}}]}
         """.formatted(baseUrl);
-    ZenodoRecord record = ZenodoService.getJsonMapper().readValue(json, ZenodoRecord.class);
+    final ZenodoRecord record = ZenodoService.getJsonMapper().readValue(json, ZenodoRecord.class);
     var asset = Builder.ofZenodo(AssetGroup.MS2DEEPSCORE, "12628368").create();
 
     var task = new FileDownloadTask(asset, tmpDir.toFile());
-    List<File> files = task.downloadZenodoRecordFiles(asset, record);
+    final List<File> files = task.downloadZenodoRecordFiles(asset, record);
 
     Assertions.assertTrue(files.isEmpty());
     Assertions.assertEquals(TaskStatus.ERROR, task.getStatus());
     Assertions.assertFalse(Files.exists(tmpDir.resolve("broken.bin")));
+  }
+
+  @Test
+  void cancelDuringLaterDownloadRemovesCompletedFiles(@TempDir @NotNull Path tmpDir)
+      throws Exception {
+    final String json = """
+        {"recid": "1", "title": "test model", "revision": 1,
+         "links": {"self": "%1$s/api/records/1", "self_html": "%1$s/records/1"},
+         "files": [
+           {"id": "a", "key": "model.pt", "size": 20, "checksum": "x",
+            "links": {"self": "%1$s/files/model.pt"}},
+           {"id": "b", "key": "slow.bin", "size": 1000, "checksum": "y",
+            "links": {"self": "%1$s/files/slow.bin"}}]}
+        """.formatted(baseUrl);
+    final ZenodoRecord record = ZenodoService.getJsonMapper().readValue(json, ZenodoRecord.class);
+    final var asset = Builder.ofZenodo(AssetGroup.MS2DEEPSCORE, "12628368").create();
+    final var task = new FileDownloadTask(asset, tmpDir.toFile());
+
+    final Thread worker = new Thread(() -> task.downloadZenodoRecordFiles(asset, record));
+    worker.start();
+    // wait until the second file is in flight
+    final long deadline = System.currentTimeMillis() + 10_000;
+    while (!Files.exists(tmpDir.resolve("slow.bin")) && System.currentTimeMillis() < deadline) {
+      Thread.sleep(20);
+    }
+    Assertions.assertTrue(Files.exists(tmpDir.resolve("model.pt")));
+
+    task.cancelDownloadAndRemoveFile();
+    releaseSlow.countDown();
+    worker.join(10_000);
+
+    Assertions.assertFalse(Files.exists(tmpDir.resolve("model.pt")));
+    Assertions.assertFalse(Files.exists(tmpDir.resolve("slow.bin")));
   }
 }

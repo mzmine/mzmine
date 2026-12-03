@@ -39,6 +39,7 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -67,6 +68,8 @@ public class FileDownloadTask extends AbstractTask implements DownloadProgressCa
 
   // resulting file after download and optional unzip
   private List<File> downloadedFiles;
+  // files completed during a multi-file download, removed on cancel. Reused files are not tracked
+  private final List<File> completedFiles = new CopyOnWriteArrayList<>();
   // skip files
   private List<File> skipFiles = List.of();
 
@@ -121,6 +124,12 @@ public class FileDownloadTask extends AbstractTask implements DownloadProgressCa
           file.delete();
         } catch (Exception ex) {
         }
+      }
+    }
+    for (final File file : completedFiles) {
+      try {
+        file.delete();
+      } catch (Exception ex) {
       }
     }
   }
@@ -246,8 +255,11 @@ public class FileDownloadTask extends AbstractTask implements DownloadProgressCa
       finishedFiles++;
       progress = 0;
       if (asset.requiresUnzip()) {
-        resultingFiles.addAll(unzipFile(fileDownloader.getLocalFile()));
+        final List<File> unzipped = unzipFile(fileDownloader.getLocalFile());
+        completedFiles.addAll(unzipped);
+        resultingFiles.addAll(unzipped);
       } else {
+        completedFiles.add(fileDownloader.getLocalFile());
         resultingFiles.add(fileDownloader.getLocalFile());
       }
     }
