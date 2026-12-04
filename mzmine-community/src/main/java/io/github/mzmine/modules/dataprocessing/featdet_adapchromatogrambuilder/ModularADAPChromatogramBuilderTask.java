@@ -45,6 +45,7 @@ import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.datamodel.features.ModularFeatureListRow;
 import io.github.mzmine.datamodel.features.SimpleFeatureListAppliedMethod;
 import io.github.mzmine.datamodel.features.types.FeatureShapeType;
+import io.github.mzmine.datamodel.msms.DDAMsMsInfo;
 import io.github.mzmine.gui.DesktopService;
 import io.github.mzmine.modules.MZmineModule;
 import io.github.mzmine.modules.dataprocessing.featdet_imagebuilder.ImageBuilderModule;
@@ -348,6 +349,9 @@ public class ModularADAPChromatogramBuilderTask extends AbstractTask {
     // ensure that the default columns are available
     DataTypeUtils.addDefaultChromatographicTypeColumns(newFeatureList);
 
+    final boolean fileHasDdaData = dataFile.getScanNumbers(2).stream()
+        .filter(s -> s.getMsMsInfo() instanceof DDAMsMsInfo).findAny().isPresent();
+
     int newFeatureID = 1;
     // add chromatograms that match criteria
     for (ADAPChromatogram chromatogram : finalRangeMap.values()) {
@@ -369,7 +373,7 @@ public class ModularADAPChromatogramBuilderTask extends AbstractTask {
 
         // add to list
         ModularFeature modular = FeatureConvertors.ADAPChromatogramToModularFeature(newFeatureList,
-            dataFile, chromatogram, mzTolerance);
+            dataFile, chromatogram, mzTolerance, fileHasDdaData);
         ModularFeatureListRow newRow = new ModularFeatureListRow(newFeatureList, newFeatureID,
             modular);
         newFeatureList.addRow(newRow);
