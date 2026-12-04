@@ -453,7 +453,12 @@ public class MainWindowController {
     // Add mouse clicked event handler
     rawDataList.getTreeView().setOnMouseClicked(event -> {
       if (event.getClickCount() == 2) {
-        RawDataFile clickedFile = MZmineGUI.getSelectedRawDataFiles().get(0);
+        // a double click on empty space or a group row selects no file
+        final List<RawDataFile> selectedFiles = MZmineGUI.getSelectedRawDataFiles();
+        if (selectedFiles.isEmpty()) {
+          return;
+        }
+        final RawDataFile clickedFile = selectedFiles.getFirst();
         if (clickedFile instanceof IMSRawDataFile) {
           if (clickedFile instanceof ImagingRawDataFile) {
             if (!DialogLoggerUtil.showDialogYesNo(AlertType.WARNING, "Warning!", """
