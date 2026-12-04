@@ -50,6 +50,7 @@ import io.github.mzmine.datamodel.features.types.annotations.SpectralLibraryMatc
 import io.github.mzmine.datamodel.features.types.annotations.compounddb.DatabaseNameType;
 import io.github.mzmine.datamodel.features.types.annotations.formula.FormulaType;
 import io.github.mzmine.datamodel.features.types.annotations.iin.IonTypeType;
+import io.github.mzmine.datamodel.features.types.annotations.pfas.PfasMatchListType;
 import io.github.mzmine.datamodel.features.types.numbers.CCSType;
 import io.github.mzmine.datamodel.features.types.numbers.ChargeType;
 import io.github.mzmine.datamodel.features.types.numbers.MZType;
@@ -61,6 +62,7 @@ import io.github.mzmine.datamodel.identities.iontype.IonType;
 import io.github.mzmine.datamodel.identities.iontype.IonTypeParser;
 import io.github.mzmine.datamodel.structures.MolecularStructure;
 import io.github.mzmine.modules.dataprocessing.id_formulaprediction.ResultFormula;
+import io.github.mzmine.datamodel.features.compoundannotations.pfas.PfasAnnotation;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.matched_levels.MatchedLipid;
 import io.github.mzmine.modules.tools.molecular_similarity.tanimoto.TanimotoSimilarity;
 import io.github.mzmine.util.StringUtils;
@@ -97,7 +99,7 @@ public class CompoundAnnotationUtils {
    */
   public static final List<DataType> annotationTypePriority = DataTypes.getAll(
       CompoundDatabaseMatchesType.class, AnalogSpectralLibraryMatchesType.class,
-      LipidMatchListType.class, SpectralLibraryMatchesType.class);
+      PfasMatchListType.class, LipidMatchListType.class, SpectralLibraryMatchesType.class);
 
   private static final Logger logger = Logger.getLogger(CompoundAnnotationUtils.class.getName());
 
@@ -621,26 +623,41 @@ public class CompoundAnnotationUtils {
       @NotNull List<@NotNull FeatureAnnotation> annotations) {
     final Map<String, FeatureAnnotation> keys = new HashMap<>();
     for (final FeatureAnnotation a : annotations) {
-      final String firstBlock = inchiKeyFirstBlock(a.getInChIKey());
-      if (firstBlock != null) {
-        keys.put("K:" + firstBlock, a);
-        continue;
-      }
-      final String formula = a.getFormula();
-      if (formula != null && !formula.isBlank()) {
-        keys.put("F:" + formula.trim(), a);
-        continue;
-      }
-      final String name = a.getCompoundName();
-      if (name != null && !name.isBlank()) {
-        keys.put("N:" + name.trim(), a);
-        continue;
-      }
-
-      // last resort — keep distinct by identity so two unidentified annotations do not collapse
-      keys.put("id:" + System.identityHashCode(a), a);
+      keys.put(uniqueAnnotationKey(a), a);
     }
     return keys.values();
+  }
+
+  /// Key used by {@link #getUniqueAnnotations(List)}: InChIKey first block, then the lipid
+  /// annotation name for lipids, the class, chain lengths and ether positions for PFAS, then
+  /// molecular formula, then name, and object identity when all are missing.
+  ///
+  /// @param annotation the annotation
+  /// @return the key, annotations with equal keys describe the same compound
+  public static @NotNull String uniqueAnnotationKey(@NotNull FeatureAnnotation annotation) {
+    final String firstBlock = inchiKeyFirstBlock(annotation.getInChIKey());
+    if (firstBlock != null) {
+      return "K:" + firstBlock;
+    }
+    // lipid isomers share a formula (e.g. PG 40:5 and BMP 40:5). The annotation name is the
+    // molecular species name if available, otherwise the species name
+    if (annotation instanceof MatchedLipid lipid) {
+      return "L:" + lipid.getLipidAnnotation().getAnnotation();
+    }
+    // PFAS candidates of different classes share formulas (e.g. PFECA and HFPO-CA)
+    if (annotation instanceof PfasAnnotation pfas && pfas.getDereplicationCompoundKey() != null) {
+      return pfas.getDereplicationCompoundKey();
+    }
+    final String formula = annotation.getFormula();
+    if (formula != null && !formula.isBlank()) {
+      return "F:" + formula.trim();
+    }
+    final String name = annotation.getCompoundName();
+    if (name != null && !name.isBlank()) {
+      return "N:" + name.trim();
+    }
+    // last resort — keep distinct by identity so two unidentified annotations do not collapse
+    return "id:" + System.identityHashCode(annotation);
   }
 
   /// Count distinct annotations keyed by InChIKey first block; fall back to the molecular formula
