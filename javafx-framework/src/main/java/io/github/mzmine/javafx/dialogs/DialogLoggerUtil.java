@@ -36,7 +36,9 @@ import io.github.mzmine.javafx.properties.PropertyUtils;
 import io.github.mzmine.javafx.util.FxTextUtils;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 import javafx.animation.PauseTransition;
@@ -72,6 +74,24 @@ import org.jetbrains.annotations.Nullable;
 public class DialogLoggerUtil {
 
   private static final Logger logger = Logger.getLogger(DialogLoggerUtil.class.getName());
+
+  private static final ScopedValue<AtomicBoolean> confirmationRequested = ScopedValue.newInstance();
+
+  /**
+   * @param validation synchronous native parameter validation that may normally ask for approval
+   * @return the result of validation with confirmation prompts declined
+   */
+  public static boolean checkWithoutConfirmation(final @NotNull BooleanSupplier validation) {
+    final var requested = new AtomicBoolean();
+    return ScopedValue.where(confirmationRequested, requested).call(validation::getAsBoolean) && !requested.get();
+  }
+
+  /** @return whether the current synchronous validation must defer this dialog to native review */
+  private static boolean deferConfirmation() {
+    if (!confirmationRequested.isBound()) return false;
+    confirmationRequested.get().set(true);
+    return true;
+  }
 
   public static void showErrorDialog(String title, String message) {
     showErrorDialog(null, title, message);
@@ -280,6 +300,7 @@ public class DialogLoggerUtil {
    */
   public static Optional<ButtonType> showDialog(AlertType type, final @Nullable Window owner,
       String title, String message, boolean blockingModal, @Nullable ButtonType... buttons) {
+    if (blockingModal && deferConfirmation()) return Optional.empty();
     if (DesktopService.isHeadLess()) {
       logger.info(title + ": " + message);
       return Optional.empty();
@@ -593,6 +614,7 @@ public class DialogLoggerUtil {
 
   public static ButtonType createAlertWithOptOutBlocking(String title, String headerText,
       TextFlow message, String optOutMessage, Consumer<Boolean> optOutAction) {
+    if (deferConfirmation()) return ButtonType.NO;
     // Credits: https://stackoverflow.com/questions/36949595/how-do-i-create-a-javafx-alert-with-a-check-box-for-do-not-ask-again
 
     final AtomicReference<ButtonType> result = new AtomicReference<>(ButtonType.NO);

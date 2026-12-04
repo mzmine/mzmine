@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2004-2026 The mzmine Development Team
+ *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
  * files (the "Software"), to deal in the Software without
@@ -122,13 +123,14 @@ public class AdvancedParametersParameter<T extends ParameterSet> implements
     this.value = Objects.requireNonNullElse(value, false);
   }
 
+  /**
+   * @return an independent copy retaining the checkbox state even when a child is incomplete
+   */
   @Override
-  public AdvancedParametersParameter<T> cloneParameter() {
-    final T embeddedParametersClone = (T) embeddedParameters.cloneParameterSet();
-    final AdvancedParametersParameter<T> copy = new AdvancedParametersParameter<>(name, description,
-        embeddedParametersClone);
-    copy.setValue(this.getValue());
-    return copy;
+  public @NotNull AdvancedParametersParameter<T> cloneParameter() {
+    // getValue() also checks the children and can return null for a checked group.
+    return new AdvancedParametersParameter<>(name, description,
+        (T) embeddedParameters.cloneParameterSet(), Boolean.TRUE.equals(value));
   }
 
   @Override

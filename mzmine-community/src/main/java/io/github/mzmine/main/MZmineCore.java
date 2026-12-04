@@ -55,6 +55,8 @@ import io.github.mzmine.taskcontrol.AllTasksFinishedListener;
 import io.github.mzmine.taskcontrol.Task;
 import io.github.mzmine.taskcontrol.TaskController;
 import io.github.mzmine.taskcontrol.TaskService;
+import io.github.mzmine.taskcontrol.TaskStatus;
+import io.github.mzmine.taskcontrol.impl.WrappedTask;
 import io.github.mzmine.util.ExitCode;
 import io.github.mzmine.util.MemoryMapStorage;
 import io.github.mzmine.util.io.SemverVersionReader;
@@ -87,6 +89,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javafx.application.Platform;
@@ -578,25 +582,65 @@ public final class MZmineCore {
    * @param parameters  the parameter set
    * @return a list of created tasks that were added to the controller
    */
-  public static List<Task> runMZmineModule(
-      @NotNull Class<? extends MZmineRunnableModule> moduleClass,
-      @NotNull ParameterSet parameters) {
+  public static @NotNull List<Task> runMZmineModule(
+      final @NotNull Class<? extends MZmineRunnableModule> moduleClass,
+      final @NotNull ParameterSet parameters) {
+    return new ArrayList<>(runMZmineModule(moduleClass, parameters, null).tasks());
+  }
 
-    MZmineRunnableModule module = getModuleInstance(moduleClass);
+  /**
+   * Invokes a module on the calling thread and schedules its tasks with their native priorities.
+   *
+   * @param moduleClass registered module to invoke
+   * @param parameters validated parameters owned by this invocation
+   * @param onComplete optional callback for a successfully scheduled, nonempty task group. It
+   *                   receives the worst terminal status once all tasks are terminal and may run
+   *                   on a worker thread or before this method returns.
+   * @return launch result and scheduling handles, without waiting for processing to finish
+   */
+  public static @NotNull ModuleSubmission runMZmineModule(
+      final @NotNull Class<? extends MZmineRunnableModule> moduleClass,
+      final @NotNull ParameterSet parameters, final @Nullable Consumer<TaskStatus> onComplete) {
+    final MZmineRunnableModule module = getModuleInstance(moduleClass);
+    final List<Task> tasks = new ArrayList<>();
+    final ExitCode launch = module.runModule(ProjectService.getProject(), parameters, tasks,
+        Instant.now());
+    if (tasks.isEmpty() || (onComplete != null && launch != ExitCode.OK)) {
+      return new ModuleSubmission(launch, tasks, List.of());
+    }
 
-    // Run the module
-    final List<Task> newTasks = new ArrayList<>();
-    final MZmineProject currentProject = ProjectService.getProject();
-    final Instant date = Instant.now();
-    logger.finest(() -> "Module " + module.getName() + " called at " + date.toString());
-    module.runModule(currentProject, parameters, newTasks, date);
-    TaskService.getController().addTasks(newTasks.toArray(new Task[0]));
+    // decision: observe before scheduling so an immediately finished task cannot be missed.
+    final var completion = onComplete == null ? null : CompletableFuture.allOf(tasks.stream()
+        .map(MZmineCore::terminalStatus).toArray(CompletableFuture<?>[]::new));
+    final WrappedTask[] handles = TaskService.getController().addTasks(tasks.toArray(Task[]::new));
+    final var submission = new ModuleSubmission(launch, tasks,
+        handles == null ? List.of() : List.of(handles));
+    if (completion != null) {
+      if (submission.scheduled()) {
+        completion.thenRun(() -> onComplete.accept(TaskStatus.findWorstStatus(submission.tasks())));
+      } else {
+        submission.handles().forEach(WrappedTask::cancel);
+      }
+    }
+    return submission;
+  }
 
-    return newTasks;
-    // Log module run in audit log
-    // AuditLogEntry auditLogEntry = new AuditLogEntry(module, parameters,
-    // newTasks);
-    // currentProject.logProcessingStep(auditLogEntry);
+  /**
+   * @param task a created task that has not been submitted to the controller yet
+   * @return a signal completed on the first terminal status
+   */
+  private static @NotNull CompletableFuture<TaskStatus> terminalStatus(final @NotNull Task task) {
+    final var done = new CompletableFuture<TaskStatus>();
+    task.addTaskStatusListener((_, status, _) -> {
+      if (status.isUnmodifiable()) {
+        done.complete(status);
+      }
+    });
+    final TaskStatus current = task.getStatus();
+    if (current.isUnmodifiable()) {
+      done.complete(current);
+    }
+    return done;
   }
 
   /**

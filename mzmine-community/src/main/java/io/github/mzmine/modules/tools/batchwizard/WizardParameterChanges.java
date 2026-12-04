@@ -28,6 +28,7 @@ package io.github.mzmine.modules.tools.batchwizard;
 import io.github.mzmine.javafx.util.FxIcons;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.WizardStepParameters;
 import io.github.mzmine.parameters.Parameter;
+import io.github.mzmine.parameters.ParameterUtils;
 import io.github.mzmine.parameters.UserParameter;
 import io.github.mzmine.parameters.parametertypes.OptionalParameter;
 import java.util.ArrayList;
@@ -64,19 +65,14 @@ public record WizardParameterChanges(@NotNull WizardParameterChanges.Source sour
       final WizardPart part = afterStep.getPart();
       final WizardStepParameters beforeStep = before.get(part).orElse(null);
 
-      for (final Parameter<?> afterParam : afterStep.getParameters()) {
-        // only user parameters have components that can be highlighted
-        if (!(afterParam instanceof UserParameter<?, ?> userParam)) {
-          continue;
+      for (final var change : ParameterUtils.diff(beforeStep, afterStep)) {
+        // Only top-level user parameters have wizard components that can be highlighted.
+        if (change.parameter() instanceof UserParameter<?, ?> userParam && afterStep.hasParameter(userParam)) {
+          final Parameter<?> previous = beforeStep == null ? null
+              : beforeStep.tryGetParameter(change.parameter()).orElse(null);
+          changes.add(new WizardParameterChange(part, userParam, displayValue(previous),
+              displayValue(userParam)));
         }
-        // decision: compare by parameter name even if the preset (factory) of the part changed
-        final Parameter<?> beforeParam =
-            beforeStep == null ? null : beforeStep.tryGetParameter(afterParam).orElse(null);
-        if (beforeParam != null && afterParam.valueEquals(beforeParam)) {
-          continue;
-        }
-        changes.add(new WizardParameterChange(part, userParam, displayValue(beforeParam),
-            displayValue(afterParam)));
       }
     }
     return new WizardParameterChanges(source, changes);
@@ -117,7 +113,7 @@ public record WizardParameterChanges(@NotNull WizardParameterChanges.Source sour
   /**
    * Optional parameters only carry the selection state as value, show the embedded value instead.
    */
-  private static @Nullable Object displayValue(@Nullable Parameter<?> parameter) {
+  private static @Nullable Object displayValue(final @Nullable Parameter<?> parameter) {
     return switch (parameter) {
       case null -> null;
       case OptionalParameter<?> optional ->
