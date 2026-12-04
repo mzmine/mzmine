@@ -225,9 +225,10 @@ public final class MZmineCore {
     logger.info("Starting mzmine %s libraries: %s".formatted(version,
         SemverVersionReader.getMZmineProVersion()));
     /*
-     * Dump the MZmine and JVM arguments for debugging purposes
+     * Dump the MZmine and JVM arguments for debugging purposes.
+     * Secrets like the CLI token are masked because this is written to the console and log file.
      */
-    final String mzmineArgsString = String.join(" ", args);
+    final String mzmineArgsString = CommandLineArgumentRedactor.redact(args);
     final List<String> jvmArgs = ManagementFactory.getRuntimeMXBean().getInputArguments();
     final String jvmArgsString = String.join(" ", jvmArgs);
     final String classPathString = System.getProperty("java.class.path");
