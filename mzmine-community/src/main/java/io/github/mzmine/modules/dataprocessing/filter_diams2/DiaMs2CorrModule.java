@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2025 The mzmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -12,6 +12,7 @@
  *
  * The above copyright notice and this permission notice shall be
  * included in all copies or substantial portions of the Software.
+ *
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
  * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
  * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
@@ -30,6 +31,8 @@ import io.github.mzmine.modules.MZmineModuleCategory;
 import io.github.mzmine.modules.MZmineProcessingModule;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.taskcontrol.Task;
+import io.github.mzmine.taskcontrol.TaskService;
+import io.github.mzmine.taskcontrol.threadpools.WorkSharing;
 import io.github.mzmine.util.ExitCode;
 import io.github.mzmine.util.MemoryMapStorage;
 import java.time.Instant;
@@ -61,9 +64,12 @@ public class DiaMs2CorrModule implements MZmineProcessingModule {
       @NotNull ParameterSet parameters, @NotNull Collection<Task> tasks,
       @NotNull Instant moduleCallDate) {
     final MemoryMapStorage storage = MemoryMapStorage.forFeatureList();
-    for (ModularFeatureList matchingFeatureList : parameters.getValue(DiaMs2CorrParameters.flists)
-        .getMatchingFeatureLists()) {
-      tasks.add(new DiaMs2CorrTask(storage, moduleCallDate, matchingFeatureList, parameters));
+    final ModularFeatureList[] samples = parameters.getValue(DiaMs2CorrParameters.flists)
+        .getMatchingFeatureLists();
+    final int threads = TaskService.getController().getNumberOfThreads();
+    for (int i = 0; i < samples.length; i++) {
+      final int workers = WorkSharing.workersForTask(threads, samples.length, i);
+      tasks.add(new DiaMs2CorrTask(storage, moduleCallDate, samples[i], parameters, workers));
     }
     return ExitCode.OK;
   }

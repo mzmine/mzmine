@@ -31,11 +31,11 @@ import com.google.common.collect.TreeRangeMap;
 import io.github.mzmine.datamodel.FeatureStatus;
 import io.github.mzmine.datamodel.Frame;
 import io.github.mzmine.datamodel.IMSRawDataFile;
+import io.github.mzmine.datamodel.MassSpectrumType;
 import io.github.mzmine.datamodel.MergedMassSpectrum;
 import io.github.mzmine.datamodel.MergedMassSpectrum.MergingType;
 import io.github.mzmine.datamodel.MobilityScan;
 import io.github.mzmine.datamodel.PseudoSpectrum;
-import io.github.mzmine.datamodel.PseudoSpectrumType;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.featuredata.FeatureDataUtils;
@@ -47,18 +47,19 @@ import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.datamodel.features.correlation.CorrelationData;
 import io.github.mzmine.datamodel.features.types.numbers.MobilityType;
-import io.github.mzmine.datamodel.impl.DDAMsMsInfoImpl;
 import io.github.mzmine.datamodel.impl.SimpleFrame;
 import io.github.mzmine.datamodel.impl.SimplePseudoSpectrum;
+import io.github.mzmine.datamodel.impl.SimpleScan;
 import io.github.mzmine.datamodel.impl.masslist.ScanPointerMassList;
 import io.github.mzmine.datamodel.msms.ActivationMethod;
-import io.github.mzmine.datamodel.msms.DDAMsMsInfo;
+import io.github.mzmine.datamodel.msms.DIAMsMsInfoImpl;
 import io.github.mzmine.datamodel.msms.IonMobilityMsMsInfo;
 import io.github.mzmine.datamodel.msms.MsMsInfo;
 import io.github.mzmine.modules.dataprocessing.featdet_adapchromatogrambuilder.ADAPChromatogramBuilderParameters;
 import io.github.mzmine.modules.dataprocessing.featdet_adapchromatogrambuilder.ModularADAPChromatogramBuilderTask;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaMs2CorrParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaMs2CorrTask;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.SlidingCycleGroups.WindowScans;
 import io.github.mzmine.modules.dataprocessing.group_metacorrelate.correlation.FeatureCorrelationUtil.DIA;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesSelection;
@@ -68,7 +69,10 @@ import io.github.mzmine.project.impl.IMSRawDataFileImpl;
 import io.github.mzmine.project.impl.MZmineProjectImpl;
 import io.github.mzmine.project.impl.RawDataFileImpl;
 import io.github.mzmine.taskcontrol.operations.AbstractTaskSubProcessor;
+import io.github.mzmine.taskcontrol.threadpools.WorkSharing;
 import io.github.mzmine.util.IonMobilityUtils;
+import io.github.mzmine.util.MathUtils;
+import io.github.mzmine.util.RangeUtils;
 import io.github.mzmine.util.collections.BinarySearch;
 import io.github.mzmine.util.collections.BinarySearch.DefaultTo;
 import io.github.mzmine.util.collections.IndexRange;
@@ -88,10 +92,15 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
+import org.apache.commons.math3.stat.regression.SimpleRegression;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
 
@@ -104,6 +113,8 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
   private final int minCorrPoints;
   private final MZTolerance mzTolerance;
   private final double minPearson;
+  private double rescueMinPearson;
+  private @Nullable BiConsumer<Feature, List<Scan>> rescueConsumer;
   private final double correlationThreshold;
 
   private final ParameterSet parameters;
@@ -111,12 +122,15 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
   private final int numRows;
   @NotNull
   private final DiaMs2CorrTask mainTask;
+  private final Integer minPointsPerEdge;
   private int currentRow = 0;
 
   private String description = "";
 
-  private double isolationWindowMergingProgress = 0d;
-  private double adapTaskProgess = 0d;
+  private final AtomicInteger completedMergeSteps = new AtomicInteger();
+  private volatile int totalMergeSteps;
+  private final AtomicInteger completedAdapWindows = new AtomicInteger();
+  private volatile int totalAdapWindows;
   private boolean discriminateByCE;
 
   protected DiaMs2RtCorrTask(ModularFeatureList flist, DiaMs2CorrParameters mainParam,
@@ -134,13 +148,16 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
     correlationThreshold = parameters.getParameter(DiaMs2RtCorrParameters.advanced)
         .getValueOrDefault(DiaMs2RtCorrAdvancedParameters.correlationThreshold,
             DiaMs2RtCorrAdvancedParameters.DEFAULT_CORR_THRESHOLD);
+    minPointsPerEdge = parameters.getParameter(DiaMs2RtCorrParameters.advanced)
+        .getEmbeddedParameters().getParameter(DiaMs2RtCorrAdvancedParameters.pointsPerEdge)
+        .resolveValue();
     numRows = flist.getNumberOfRows();
     this.mainTask = mainTask;
 
     final RawDataFilesSelection adapFiles = new RawDataFilesSelection(
         flist.getRawDataFiles().toArray(new RawDataFile[0]));
     adapParameters = ADAPChromatogramBuilderParameters.create(adapFiles, ms2ScanSelection,
-        minCorrPoints, mzTolerance, "chroms", minMs2Intensity / 5, minMs2Intensity, false);
+        minCorrPoints, mzTolerance, "chroms", minMs2Intensity / 10, minMs2Intensity, false);
   }
 
   /**
@@ -168,6 +185,18 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
     return isoWindowEicsMap;
   }
 
+  /**
+   * @param floor additional Pearson cutoff for Q1 rescue candidates
+   * @param consumer receives floor-qualified spectra after the usual isolation-window refinement
+   */
+  public void collectRescueCandidates(final double floor,
+      final @NotNull BiConsumer<Feature, List<Scan>> consumer) {
+    if (floor < minPearson) {
+      rescueMinPearson = floor;
+      rescueConsumer = consumer;
+    }
+  }
+
   @Override
   public String getTaskDescription() {
     return "DIA MS2 for feature list: " + flist.getName() + " - " + description;
@@ -175,7 +204,9 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
 
   @Override
   public double getFinishedPercentage() {
-    return isolationWindowMergingProgress * 0.25 + adapTaskProgess * 0.25
+    final double adapProgress = completedAdapWindows.get() / (double) Math.max(1, totalAdapWindows);
+    final double mergeProgress = completedMergeSteps.get() / (double) Math.max(1, totalMergeSteps);
+    return mergeProgress * 0.25 + adapProgress * 0.25
         + (currentRow / (double) numRows) * 0.5d;
   }
 
@@ -194,8 +225,25 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
     description = "Building isolation window files.";
     final Map<IsolationWindow, RawDataFile> isolationWindowFileMap = buildIsolationWindowFiles(
         isolationWindowScanMap);
+    if (isCanceled()) {
+      return;
+    }
     description = "Building isolation window chromatograms.";
     final Map<IsolationWindow, FeatureList> ms2Flists = buildChromatograms(isolationWindowFileMap);
+    if (!isCanceled()) {
+      assignChromatograms(ms2Flists, isolationWindowScanMap, discriminateByCE);
+    }
+  }
+
+  /**
+   * @param ms2Flists chromatogram builder outputs per isolation window
+   * @param isolationWindowScanMap ordered MS2 scans used for apex-scan eligibility
+   * @param separateEnergies whether to retain spectra separately by collision energy
+   */
+  public void assignChromatograms(final @NotNull Map<IsolationWindow, FeatureList> ms2Flists,
+      final @NotNull Map<IsolationWindow, List<Scan>> isolationWindowScanMap,
+      final boolean separateEnergies) {
+    final RawDataFile file = flist.getRawDataFile(0);
     final Map<IsolationWindow, RangeMap<Double, IonTimeSeries<?>>> isoWindowEicsMap = mapIsoWindowToEics(
         ms2Flists, mzTolerance);
     final Set<IsolationWindow> isolationWindows = isoWindowEicsMap.keySet();
@@ -214,19 +262,30 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
       }
 
       final List<IsolationWindow> matchingWindows = getIsolationWindows(feature, isolationWindows);
+      final List<PseudoSpectrum> rescueWindows = rescueConsumer == null ? null : new ArrayList<>();
       final List<@NotNull PseudoSpectrum> correlatedMs2s = processIsolationWindows(feature,
-          matchingWindows, isoWindowEicsMap, isolationWindowScanMap);
+          matchingWindows, isoWindowEicsMap, isolationWindowScanMap, rescueWindows);
 
-      if (!discriminateByCE) {
-        // we can only refine if we don't discriminate by CE, otherwise we compare spectra of different CEs
-        PseudoSpectrum reoccurringIons = refineMs2s(correlatedMs2s);
-        feature.setAllMS2FragmentScans(
-            reoccurringIons != null ? List.of(reoccurringIons) : List.of());
-      } else {
-        feature.setAllMS2FragmentScans((List<Scan>) (List<? extends Scan>) correlatedMs2s);
+      feature.setAllMS2FragmentScans(finalizeWindows(correlatedMs2s, separateEnergies));
+      if (rescueWindows != null) {
+        rescueConsumer.accept(feature, finalizeWindows(rescueWindows, separateEnergies));
       }
     }
 
+  }
+
+  /**
+   * @param windows spectra built with the same RT cutoff
+   * @param separateEnergies whether spectra from different collision energies must stay separate
+   * @return candidate spectra after isolation-window refinement
+   */
+  private @NotNull List<Scan> finalizeWindows(final @NotNull List<PseudoSpectrum> windows,
+      final boolean separateEnergies) {
+    if (separateEnergies) {
+      return List.copyOf(windows);
+    }
+    final PseudoSpectrum refined = refineMs2s(windows);
+    return refined == null ? List.of() : List.of(refined);
   }
 
   /**
@@ -291,10 +350,19 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
         mostIntense.getPseudoSpectrumType());
   }
 
-  private @NotNull List<@NotNull PseudoSpectrum> processIsolationWindows(Feature feature,
-      List<IsolationWindow> matchingWindows,
-      Map<IsolationWindow, RangeMap<Double, IonTimeSeries<?>>> isoWindowEicsMap,
-      Map<IsolationWindow, List<Scan>> isoWindowScansMap) {
+  /**
+   * @param feature precursor whose chromatograms are being correlated
+   * @param matchingWindows isolation windows containing the precursor
+   * @param isoWindowEicsMap fragment chromatograms indexed by window and m/z
+   * @param isoWindowScansMap scans available in each window
+   * @param rescueWindows destination for spectra at the rescue floor, or null when disabled
+   * @return spectra at the normal RT cutoff
+   */
+  private @NotNull List<@NotNull PseudoSpectrum> processIsolationWindows(final @NotNull Feature feature,
+      final @NotNull List<IsolationWindow> matchingWindows,
+      final @NotNull Map<IsolationWindow, RangeMap<Double, IonTimeSeries<?>>> isoWindowEicsMap,
+      final @NotNull Map<IsolationWindow, List<Scan>> isoWindowScansMap,
+      final @Nullable List<PseudoSpectrum> rescueWindows) {
     final IonTimeSeries<? extends Scan> ms1Eic = feature.getFeatureData();
     final double[][] shape = extractPointsAroundMaximum(feature.getHeight() * correlationThreshold,
         ms1Eic, feature.getRepresentativeScan());
@@ -327,9 +395,9 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
       }
 
       final PseudoSpectrum ms2 = extractCorrelatedMs2(feature,
-          () -> extractMergedMobilityScan(feature, closestMs2,
+          () -> !(closestMs2 instanceof Frame) ? null : extractMergedMobilityScan(feature, closestMs2,
               ms2Scans.stream().filter(s -> correlationRange.contains(s.getRetentionTime()))
-                  .toList()), correlationRange, eligibleEics, ms1Rts, ms1Intensities);
+              .toList()), correlationRange, eligibleEics, ms1Rts, ms1Intensities, rescueWindows);
 
       if (ms2 != null) {
         correlatedMs2s.add(ms2);
@@ -349,14 +417,16 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
    * @param ms1Rts                    The rt values of the ms1 feature during the correlation range
    * @param ms1Intensities            The intensity values of the ms1 feature during the correlation
    *                                  range
+   * @param rescueWindows             destination for spectra at the rescue floor, or null when disabled
    * @return A {@link PseudoSpectrum} or null.
    */
-  private @Nullable PseudoSpectrum extractCorrelatedMs2(Feature feature,
-      Supplier<MergedMassSpectrum> extractMergedMobilityScan, Range<Float> correlationRange,
-      List<IonTimeSeries<?>> eligibleEics, double[] ms1Rts, double[] ms1Intensities) {
-    DoubleArrayList ms2Mzs = new DoubleArrayList();
-    DoubleArrayList ms2Intensities = new DoubleArrayList();
-    DoubleArrayList collisionEnergies = new DoubleArrayList();
+  private @Nullable PseudoSpectrum extractCorrelatedMs2(final @NotNull Feature feature,
+      final @NotNull Supplier<MergedMassSpectrum> extractMergedMobilityScan,
+      final @NotNull Range<Float> correlationRange, final @NotNull List<IonTimeSeries<?>> eligibleEics,
+      final double @NotNull [] ms1Rts, final double @NotNull [] ms1Intensities,
+      final @Nullable List<PseudoSpectrum> rescueWindows) {
+    final CorrelatedFragments regular = new CorrelatedFragments();
+    final CorrelatedFragments rescue = rescueWindows == null ? null : new CorrelatedFragments();
     MergedMassSpectrum mergedMobilityScan = null; // lazy initialization
     ActivationMethod activationMethod = ActivationMethod.UNKNOWN;
 
@@ -379,9 +449,15 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
           .toArray(ValueLayout.JAVA_DOUBLE);
 
       final CorrelationData correlationData = DIA.corrFeatureShape(ms1Rts, ms1Intensities, rts,
-          ms2Intensity, minCorrPoints, 2, minMs2Intensity / 5);
-      if (correlationData == null || !correlationData.isValid()
-          || correlationData.getPearsonR() < minPearson) {
+          ms2Intensity, minCorrPoints, minPointsPerEdge, minMs2Intensity / 5);
+      if (correlationData == null || !correlationData.isValid()) {
+        continue;
+      }
+      final double pearson = correlationData.getPearsonR();
+      // Preserve the ordinary RT cutoff semantics, including previously accepted flat traces.
+      final boolean ordinaryPass = !(pearson < minPearson);
+      final boolean rescuePass = rescue != null && pearson >= rescueMinPearson;
+      if (!ordinaryPass && !rescuePass) {
         continue;
       }
 
@@ -415,27 +491,25 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
         continue; // dont add this mz
       }
 
-      ms2Mzs.add(mz);
-      ms2Intensities.add(maxIntensity);
-      ScanUtils.streamMsMsInfos(subSeries.getSpectra(), feature.getMZ())
+      final var energy = ScanUtils.streamMsMsInfos(subSeries.getSpectra(), feature.getMZ())
           .map(MsMsInfo::getActivationEnergy).filter(Objects::nonNull)
-          .mapToDouble(Float::doubleValue).average().ifPresent(collisionEnergies::add);
+          .mapToDouble(Float::doubleValue).average();
+      if (ordinaryPass) {
+        regular.add(mz, maxIntensity, energy);
+      }
+      if (rescuePass) {
+        rescue.add(mz, maxIntensity, energy);
+      }
     }
 
-    if (ms2Mzs.isEmpty()) {
-      return null;
+    final int level = Objects.requireNonNullElse(ms2ScanSelection.msLevel().getSingleMsLevelOrNull(), 2);
+    if (rescue != null) {
+      final PseudoSpectrum spectrum = rescue.spectrum(feature, activationMethod, level, rescueMinPearson);
+      if (spectrum != null) {
+        rescueWindows.add(spectrum);
+      }
     }
-
-    final DDAMsMsInfo info = new DDAMsMsInfoImpl(feature.getMZ(), feature.getCharge(),
-        collisionEnergies.isEmpty() ? null
-            : (float) collisionEnergies.doubleStream().average().getAsDouble(), null, null, 2,
-        activationMethod, null);
-
-    return new SimplePseudoSpectrum(feature.getRawDataFile(),
-        Objects.requireNonNullElse(ms2ScanSelection.msLevel().getSingleMsLevelOrNull(), 2),
-        feature.getRT(), info, ms2Mzs.toDoubleArray(), ms2Intensities.toDoubleArray(),
-        feature.getRepresentativeScan().getPolarity(),
-        String.format("Pseudo MS2 (R >= %.2f)", minPearson), PseudoSpectrumType.LC_DIA);
+    return regular.spectrum(feature, activationMethod, level, minPearson);
   }
 
   /**
@@ -515,27 +589,27 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
     return result.stream().distinct().toList();
   }
 
-  private boolean checkMs2ScanRequirements(float featureRt, List<Scan> ms2Scans,
-      Range<Float> correlationRange) {
-    final List<Scan> ms2sInRtRange = ms2Scans.stream()
-        .filter(scan -> correlationRange.contains(scan.getRetentionTime())).toList();
-    if (ms2sInRtRange.isEmpty()) {
-      return false;
-    }
-    Scan closestMs2 = getClosestMs2(featureRt, ms2sInRtRange);
-    if (closestMs2 == null || ms2sInRtRange.size() < minCorrPoints) {
-//      logger.fine(() -> "Could not find enough ms2s in rtRange %s".formatted(correlationRange));
-      return false;
-    }
-    return true;
+  /**
+   * @param featureRt precursor apex
+   * @param ms2Scans fragment scans in ascending RT order
+   * @param correlationRange closed RT range of the precursor shape
+   * @return whether enough scans in that range bracket the precursor apex
+   */
+  private boolean checkMs2ScanRequirements(final float featureRt, final @NotNull List<Scan> ms2Scans,
+      final @NotNull Range<Float> correlationRange) {
+    final List<Scan> ms2sInRtRange = BinarySearch.indexRange(correlationRange.lowerEndpoint(),
+        correlationRange.upperEndpoint(), ms2Scans, Scan::getRetentionTime).sublist(ms2Scans);
+    return !ms2sInRtRange.isEmpty() && ms2sInRtRange.size() >= minCorrPoints
+        && featureRt >= ms2sInRtRange.getFirst().getRetentionTime()
+        && featureRt <= ms2sInRtRange.getLast().getRetentionTime();
   }
 
   /**
-   * Builds one dummy file per isolation window. For {@link IMSRawDataFile}s, the mobility scans
-   * must be merged first, accounting for considerable processing time.
+   * @param isolationWindowScanMap scans per window, updated with synthetic scans for sliding DIA
+   * @return one synthetic raw file per window
    */
-  private Map<IsolationWindow, RawDataFile> buildIsolationWindowFiles(
-      Map<IsolationWindow, List<Scan>> isolationWindowScanMap) {
+  private @NotNull Map<IsolationWindow, RawDataFile> buildIsolationWindowFiles(
+      final @NotNull Map<IsolationWindow, List<Scan>> isolationWindowScanMap) {
 
     final Map<IsolationWindow, RawDataFile> result = new HashMap<>();
     final RawDataFile file = flist.getRawDataFile(0);
@@ -548,7 +622,7 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
 
       final long framesToMerge = isolationWindowScanMap.entrySet().stream()
           .mapToLong(e -> e.getValue().size()).sum();
-      long mergedFrames = 0;
+      totalMergeSteps = Math.toIntExact(framesToMerge);
 
       for (Entry<IsolationWindow, List<Scan>> entry : isolationWindowScanMap.entrySet()) {
         final IsolationWindow isolationWindow = entry.getKey();
@@ -593,7 +667,7 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
           newFrame.addMassList(new ScanPointerMassList(newFrame));
           windowFile.addScan(newFrame);
 
-          isolationWindowMergingProgress = (double) (++mergedFrames) / framesToMerge;
+          completedMergeSteps.incrementAndGet();
         }
 
         /*logger.finest(
@@ -604,18 +678,77 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
       }
 
     } else {
-      // just append to new file
-      for (Entry<IsolationWindow, List<Scan>> entry : isolationWindowScanMap.entrySet()) {
-        final RawDataFileImpl windowFile = new RawDataFileImpl(
-            file.getName() + " %s".formatted(entry.getKey().toString()), null,
-            mainTask.getMemoryMapStorage());
-        entry.getValue().forEach(windowFile::addScan);
-        result.put(entry.getKey(), windowFile);
-      }
-      isolationWindowMergingProgress = 1d; // nothing to calculate
-    }
 
+      if (isSlidingQuadWindow(file, ms2ScanSelection)) {
+        // depending on conversion, some windows have less scans.
+        final SlidingCycleGroups cycleGroups = new SlidingCycleGroups(file, isolationWindowScanMap);
+        final List<IsolationWindow> windows = List.copyOf(cycleGroups.getWindowsIndex());
+        final RawDataFile[] files = new RawDataFile[windows.size()];
+        totalMergeSteps = windows.size();
+        WorkSharing.forEach(windows.size(), mainTask.getWorkers(), index -> {
+          if (isCanceled()) {
+            return;
+          }
+          files[index] = mergeWindow(file, cycleGroups.getMs2sAroundIsolation(windows.get(index)),
+              index + 1);
+          completedMergeSteps.incrementAndGet();
+        });
+        if (isCanceled()) {
+          return result;
+        }
+        isolationWindowScanMap.clear();
+        for (int i = 0; i < windows.size(); i++) {
+          result.put(windows.get(i), files[i]);
+          isolationWindowScanMap.put(windows.get(i), files[i].getScans());
+        }
+      } else {
+        // just append to new file
+        for (Entry<IsolationWindow, List<Scan>> entry : isolationWindowScanMap.entrySet()) {
+          final RawDataFileImpl windowFile = new RawDataFileImpl(
+              file.getName() + " %s".formatted(entry.getKey().toString()), null,
+              mainTask.getMemoryMapStorage());
+          entry.getValue().forEach(windowFile::addScan);
+          result.put(entry.getKey(), windowFile);
+        }
+        // nothing to merge
+        totalMergeSteps = 1;
+        completedMergeSteps.set(1);
+      }
+    }
     return result;
+  }
+
+  /**
+   * @param source original sample
+   * @param window ordered scan packages belonging to this isolation window
+   * @param scanNumber scan number used by this synthetic window file
+   * @return the window file with its scans in acquisition order
+   */
+  private @NotNull RawDataFile mergeWindow(final @NotNull RawDataFile source,
+      final @NotNull WindowScans window, final int scanNumber) {
+    final IsolationWindow isolation = window.window();
+    final var file = new RawDataFileImpl(source.getName() + " " + isolation, null,
+        mainTask.getMemoryMapStorage());
+    for (final List<Scan> scans : window.scans()) {
+      if (isCanceled()) {
+        break;
+      }
+      if (scans.isEmpty()) {
+        continue;
+      }
+      final double[][] peaks = SpectraMerging.calculatedMergedMzsAndIntensities(
+          scans.stream().map(Scan::getMassList).toList(), mzTolerance, IntensityMergingType.SUMMED,
+          SpectraMerging.DEFAULT_CENTER_FUNCTION, null, null, 1);
+      final Scan first = scans.getFirst();
+      final var info = new DIAMsMsInfoImpl(isolation.collisionEnergy(), null, 2,
+          first.getMsMsInfo().getActivationMethod(), isolation.mzIsolation());
+      final float rt = (float) scans.stream().mapToDouble(Scan::getRetentionTime).average().orElseThrow();
+      final var scan = new SimpleScan(file, scanNumber, 2, rt, info, peaks[0], peaks[1],
+          MassSpectrumType.CENTROIDED, first.getPolarity(), null, null);
+      scan.addMassList(new ScanPointerMassList(scan));
+      file.addScan(scan);
+    }
+    return file;
   }
 
   private Scan getClosestMs2(float rt, List<Scan> ms2sInRtRange) {
@@ -629,34 +762,39 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
     return ms2sInRtRange.get(index);
   }
 
-  private Map<IsolationWindow, FeatureList> buildChromatograms(
-      Map<IsolationWindow, RawDataFile> isolationWindowFilesMap) {
-
-    final double totalAdapTasks = isolationWindowFilesMap.size();
-    double finishedAdapTasks = 0;
-
-    final Map<IsolationWindow, FeatureList> result = new HashMap<>();
-    for (Entry<IsolationWindow, RawDataFile> entry : isolationWindowFilesMap.entrySet()) {
-      final MZmineProjectImpl dummyProject = new MZmineProjectImpl();
-      dummyProject.addFile(entry.getValue());
-      // currently the consecutive scans are used
-      var adapTask = ModularADAPChromatogramBuilderTask.forChromatography(dummyProject,
-          entry.getValue(), adapParameters, mainTask.getMemoryMapStorage(),
-          mainTask.getModuleCallDate(), DiaMs2RtCorrModule.class);
-      adapTask.run();
-
-      if (dummyProject.getCurrentFeatureLists().isEmpty()) {
-        // file name includes isolation window for merged.
-        logger.warning("Cannot find ms2 feature list for file %s".formatted(entry.getValue()));
-        continue;
+  /**
+   * @param isolationWindowFilesMap synthetic files to process independently
+   * @return fragment feature lists in the original window iteration order
+   */
+  private @NotNull Map<IsolationWindow, FeatureList> buildChromatograms(
+      final @NotNull Map<IsolationWindow, RawDataFile> isolationWindowFilesMap) {
+    final var entries = List.copyOf(isolationWindowFilesMap.entrySet());
+    final FeatureList[] lists = new FeatureList[entries.size()];
+    totalAdapWindows = entries.size();
+    // decision: at most four simultaneous ADAP point arrays per sample to bound peak memory.
+    WorkSharing.forEach(entries.size(), Math.min(4, mainTask.getWorkers()), index -> {
+      if (isCanceled()) {
+        return;
       }
-      var ms2Flist = dummyProject.getCurrentFeatureLists().get(0);
-
-      adapTaskProgess = (++finishedAdapTasks) / totalAdapTasks;
-      logger.finest(
-          "Finished chromatogram building for file %s (%.0f/%.0f)".formatted(entry.getValue(),
-              finishedAdapTasks, totalAdapTasks));
-      result.put(entry.getKey(), ms2Flist);
+      final RawDataFile file = entries.get(index).getValue();
+      final var project = new MZmineProjectImpl();
+      project.addFile(file);
+      final var task = ModularADAPChromatogramBuilderTask.forChromatography(project, file,
+          adapParameters.cloneParameterSet(), mainTask.getMemoryMapStorage(),
+          mainTask.getModuleCallDate(), DiaMs2RtCorrModule.class);
+      task.run();
+      if (project.getCurrentFeatureLists().isEmpty()) {
+        logger.warning("Cannot find ms2 feature list for file " + file);
+      } else {
+        lists[index] = project.getCurrentFeatureLists().getFirst();
+      }
+      completedAdapWindows.incrementAndGet();
+    });
+    final Map<IsolationWindow, FeatureList> result = new HashMap<>();
+    for (int i = 0; i < lists.length; i++) {
+      if (lists[i] != null) {
+        result.put(entries.get(i).getKey(), lists[i]);
+      }
     }
     return result;
   }
@@ -720,6 +858,7 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
     if (numberOfCEs < 5 && !(file instanceof IMSRawDataFile)) {
       // if we can find multiple collision energies in a non ims file, the likelyhood is that there
       // were multiple CEs acquired and we must discriminate by CEs.
+      // but if there are too many CEs, it is likely that they were ramped.
       discriminateByCE = true;
     } else {
       discriminateByCE = false;
@@ -752,16 +891,19 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
       }
     }
 
-    if (windowScanMap.isEmpty()) {
-      // in case no isolation window was found, use one single isolation window that encloses everything
-      windowScanMap.put(new IsolationWindow(Range.closed(0d, Double.MAX_VALUE), null, null),
-          ms2ScanSelection.getMatchingScans(file.getScans()));
-    }
-
     logger.finest(() -> "%s: Extracted %d raw isolation windows.".formatted(file.getName(),
         windowScanMap.size()));
 
-    // now merge some isolation windows, if they are largely overlapping (e.g. MSConvert converted Agilent AllIons files.)
+    return mergeAllIonsIsolationWindows(file, windowScanMap);
+  }
+
+  /**
+   * Agilent AllIons files converted by msconvert report the observed ion mz values as isolation
+   * windows. We need to merge those together to a single isolation window.
+   *
+   */
+  private static @NotNull Map<IsolationWindow, List<Scan>> mergeAllIonsIsolationWindows(
+      @NonNull RawDataFile file, Map<IsolationWindow, List<Scan>> windowScanMap) {
     final List<Entry<IsolationWindow, List<Scan>>> sortedWindowEntries = new ArrayList<>(
         windowScanMap.entrySet().stream().sorted(Comparator.comparingDouble(
             iw -> Objects.requireNonNullElse(iw.getKey().mzIsolation(), Range.singleton(0d))
@@ -786,14 +928,9 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
       }
     }
 
-    logger.finest(
-        () -> "%s: %d isolation windows remained after merging. (%s)".formatted(file.getName(),
-            mergingWindows.size(), mergingWindows.toString()));
-    windowScanMap.clear();
-    mergingWindows.forEach(mw -> windowScanMap.put(mw.window(),
-        mw.scans().stream().sorted(Comparator.comparingDouble(Scan::getRetentionTime)).toList()));
-
-    return windowScanMap;
+    return mergingWindows.stream().collect(Collectors.toMap(mw -> mw.window(),
+        mw -> mw.scans().stream().sorted(Comparator.comparingDouble(Scan::getRetentionTime))
+            .toList()));
   }
 
   private @Nullable List<IsolationWindow> getIsolationWindows(Feature feature,
@@ -805,5 +942,64 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
       }
     }
     return result;
+  }
+
+  public static boolean isSlidingQuadWindow(@NotNull final RawDataFile file,
+      @Nullable ScanSelection ms2ScanSelection) {
+    ms2ScanSelection = Objects.requireNonNullElse(ms2ScanSelection, new ScanSelection(2));
+    Range<Float> dataRTRange = file.getDataRTRange(1);
+    if (dataRTRange.isEmpty()) {
+      return false;
+    }
+    final float center = RangeUtils.rangeCenter(dataRTRange);
+    final List<Scan> ms1Scans = new ScanSelection(1).getMatchingScans(file.getScans());
+    final int startIndex = BinarySearch.binarySearch(center, DefaultTo.CLOSEST_VALUE,
+        ms1Scans.size(), i -> ms1Scans.get(i).getRetentionTime());
+    final int endIndex = startIndex + 1;
+    final List<Scan> ms2Scans = ms2ScanSelection.getMatchingScans(file.getScans());
+    final IndexRange ms2CycleRange = BinarySearch.indexRange(
+        ms1Scans.get(startIndex).getRetentionTime(), ms1Scans.get(endIndex).getRetentionTime(),
+        ms2Scans, Scan::getRetentionTime);
+    final List<Scan> ms2Cycle = ms2CycleRange.sublist(ms2Scans);
+
+    if (ms2Cycle.size() < 30) {
+      return false;
+    }
+
+    final DoubleArrayList gaps = new DoubleArrayList();
+    final SimpleRegression centers = new SimpleRegression(true);
+    for (int i = 0; i < ms2Cycle.size() - 1; i++) {
+      final Scan thisScan = ms2Cycle.get(i);
+      final Scan nextScan = ms2Cycle.get(i + 1);
+
+      final MsMsInfo thisInfo = thisScan.getMsMsInfo();
+      final MsMsInfo nextInfo = nextScan.getMsMsInfo();
+
+      if (thisInfo == null || nextInfo == null) {
+        continue;
+      }
+
+      Range<Double> thisWindow = thisInfo.getIsolationWindow();
+      Range<Double> nextWindow = nextInfo.getIsolationWindow();
+      if (nextWindow == null || thisWindow == null) {
+        continue;
+      }
+      gaps.add(nextWindow.lowerEndpoint() - thisWindow.upperEndpoint());
+      centers.addData(i, RangeUtils.rangeCenter(thisWindow));
+    }
+
+    if (gaps.size() < 30) {
+      return false;
+    }
+    double gapMedian = MathUtils.calcMedian(gaps.toDoubleArray());
+    if (gapMedian > 0.5) {
+      return false;
+    }
+    if (Math.abs(centers.getSlope()) > 15 || centers.getRSquare() < 0.9) {
+      // since we plotted against index we can use this to look at the average change between two scans
+      return false;
+    }
+
+    return true;
   }
 }

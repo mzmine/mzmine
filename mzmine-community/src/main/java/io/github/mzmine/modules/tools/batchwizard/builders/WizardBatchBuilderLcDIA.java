@@ -49,12 +49,12 @@ import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelectio
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesSelectionType;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
-import io.github.mzmine.parameters.parametertypes.submodules.ModuleOptionsEnumComboParameter;
 import io.github.mzmine.parameters.parametertypes.tolerances.RTTolerance;
 import io.github.mzmine.util.maths.Weighting;
 import io.github.mzmine.util.scans.SpectraMerging.IntensityMergingType;
 import java.io.File;
 import java.util.Optional;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class WizardBatchBuilderLcDIA extends BaseWizardBatchBuilder {
@@ -165,30 +165,20 @@ public class WizardBatchBuilderLcDIA extends BaseWizardBatchBuilder {
     return q;
   }
 
-  private void makeAndAddDiaMs2GroupingStep(BatchQueue q) {
-    final var param = MZmineCore.getConfiguration().getModuleParameters(DiaMs2CorrModule.class)
-        .cloneParameterSet();
-
-    param.setParameter(DiaMs2CorrParameters.ms2ScanSelection,
-        new ScanSelection(MsLevelFilter.of(2)));
-
-    param.setParameter(DiaMs2CorrParameters.flists,
-        new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS));
-    param.setParameter(DiaMs2CorrParameters.algorithm, DiaCorrelationOptions.RT_CORRELATION);
-
-    ModuleOptionsEnumComboParameter<DiaCorrelationOptions> algorithmParameter = param.getParameter(
-        DiaMs2CorrParameters.algorithm);
-
-    final ParameterSet ms2RtParam = new DiaMs2RtCorrParameters().cloneParameterSet();
-    ms2RtParam.setParameter(DiaMs2RtCorrParameters.ms2ScanToScanAccuracy, mzTolScans);
-    ms2RtParam.setParameter(DiaMs2RtCorrParameters.minMs1Intensity, minFeatureHeight);
-    ms2RtParam.setParameter(DiaMs2RtCorrParameters.minMs2Intensity,
-        Math.max(minFeatureHeight * 0.1, massDetectorOption.getMs1NoiseLevel()));
-    ms2RtParam.setParameter(DiaMs2RtCorrParameters.minPearson, minPearson);
-    ms2RtParam.setParameter(DiaMs2RtCorrParameters.numCorrPoints, minCorrelatedPoints);
-    ms2RtParam.setParameter(DiaMs2RtCorrParameters.advanced, false);
-
-    algorithmParameter.setEmbeddedParameters(ms2RtParam);
+  /**
+   * Adds the DIA pseudo MS2 builder with the auto option, which selects sliding m/z window or RT
+   * correlation per file. The RT correlation values are used for RT correlation, the sliding route
+   * only uses the intensities and m/z tolerance.
+   *
+   * @param q the batch queue
+   */
+  private void makeAndAddDiaMs2GroupingStep(@NotNull final BatchQueue q) {
+    final DiaMs2RtCorrParameters rtParameters = DiaMs2RtCorrParameters.create(minFeatureHeight,
+        Math.max(minFeatureHeight * 0.1, massDetectorOption.getMs1NoiseLevel()),
+        minCorrelatedPoints, minPearson, mzTolScans, null);
+    final DiaMs2CorrParameters param = DiaMs2CorrParameters.create(
+        new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS),
+        new ScanSelection(MsLevelFilter.of(2)), DiaCorrelationOptions.AUTO, rtParameters);
 
     q.add(new MZmineProcessingStepImpl<>(MZmineCore.getModuleInstance(DiaMs2CorrModule.class),
         param));
