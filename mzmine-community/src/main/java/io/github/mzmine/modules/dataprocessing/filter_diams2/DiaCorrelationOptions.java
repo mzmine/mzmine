@@ -27,6 +27,7 @@ package io.github.mzmine.modules.dataprocessing.filter_diams2;
 
 import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.main.MZmineCore;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.auto.DiaAutoModule;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.no_corr.DiaMs2NoCorrModule;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrModule;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.DiaSlidingMzModule;
@@ -38,7 +39,7 @@ import java.util.stream.Collectors;
 import org.jetbrains.annotations.NotNull;
 
 public enum DiaCorrelationOptions implements ModuleOptionsEnum<DiaCorrelationModule> {
-  RT_CORRELATION, NO_CORRELATION, SLIDING_MZ;
+  RT_CORRELATION, NO_CORRELATION, SLIDING_MZ, AUTO;
 
   public static String getDescriptions() {
     return Arrays.stream(values()).map(v -> "- " + v.toString() + ": " + v.getDescription())
@@ -51,6 +52,7 @@ public enum DiaCorrelationOptions implements ModuleOptionsEnum<DiaCorrelationMod
       case NO_CORRELATION -> DiaMs2NoCorrModule.class;
       case RT_CORRELATION -> DiaMs2RtCorrModule.class;
       case SLIDING_MZ -> DiaSlidingMzModule.class;
+      case AUTO -> DiaAutoModule.class;
     };
   }
 
@@ -60,6 +62,7 @@ public enum DiaCorrelationOptions implements ModuleOptionsEnum<DiaCorrelationMod
       case NO_CORRELATION -> "no_corr";
       case RT_CORRELATION -> "rt_corr";
       case SLIDING_MZ -> "mz_corr";
+      case AUTO -> "auto";
     };
   }
 
@@ -78,6 +81,8 @@ public enum DiaCorrelationOptions implements ModuleOptionsEnum<DiaCorrelationMod
           "Correlates feature shapes of potential fragments in RT dimension and filters by ion mobility dimension, if available. (Quadrupole aware)";
       case SLIDING_MZ ->
           "For sliding quads only (ZT Scan DIA, requires mzmine pro): Checks for intensity correlation of fragment and precursor ions.";
+      case AUTO ->
+          "Selects the algorithm per file: sliding m/z window for SCIEX data with sliding quadrupole windows (if mzmine pro is available), otherwise RT correlation with these parameters.";
     };
   }
 
@@ -87,6 +92,7 @@ public enum DiaCorrelationOptions implements ModuleOptionsEnum<DiaCorrelationMod
       case NO_CORRELATION -> "No correlation";
       case RT_CORRELATION -> "RT correlation";
       case SLIDING_MZ -> "Sliding m/z window";
+      case AUTO -> "Auto";
     };
   }
 }

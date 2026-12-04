@@ -56,6 +56,21 @@ public class DiaSlidingMzParameters extends SimpleParameterSet {
     super(pregrouping);
   }
 
+  /**
+   * Sets every parameter with RT correlation pre-grouping, add new parameters here so all callers
+   * set them.
+   *
+   * @param rtPregrouping the RT correlation pre-grouping
+   * @return parameters with all values set
+   */
+  public static @NotNull DiaSlidingMzParameters create(
+      @NotNull final SlidingRtPregroupingParameters rtPregrouping) {
+    final DiaSlidingMzParameters params = (DiaSlidingMzParameters) new DiaSlidingMzParameters().cloneParameterSet();
+    params.getParameter(DiaSlidingMzParameters.pregrouping)
+        .setValue(DiaCorrelationOptions.RT_CORRELATION, rtPregrouping);
+    return params;
+  }
+
   /** {@inheritDoc} */
   @Override
   public boolean checkParameterValues(final @NotNull Collection<String> errorMessages,
