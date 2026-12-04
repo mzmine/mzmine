@@ -30,6 +30,7 @@ import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.LipidAnnotationLevel;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.LipidFragment;
 import io.github.mzmine.modules.visualization.spectra.simplespectra.SpectraPlot;
+import io.github.mzmine.util.MathUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -167,8 +168,7 @@ public class MatchedLipidLabelGenerator implements XYItemLabelGenerator {
           .append("\n");
       // accuracy
       if (showAccuracy) {
-        float ppm = (float) ((lipidFragment.getMzExact() - lipidFragment.getDataPoint().getMZ())
-            / lipidFragment.getMzExact()) * 1000000;
+        final float ppm = getFragmentPpmDiff(lipidFragment);
         sb.append("Δ ").append(ConfigService.getConfiguration().getPPMFormat().format(ppm))
             .append("ppm\n");
       }
@@ -182,8 +182,7 @@ public class MatchedLipidLabelGenerator implements XYItemLabelGenerator {
       sb.append(ConfigService.getConfiguration().getMZFormat().format(lipidFragment.getMzExact()));
       // accuracy
       if (showAccuracy) {
-        float ppm = (float) ((lipidFragment.getMzExact() - lipidFragment.getDataPoint().getMZ())
-            / lipidFragment.getMzExact()) * 1000000;
+        final float ppm = getFragmentPpmDiff(lipidFragment);
         sb.append("Δ ").append(ConfigService.getConfiguration().getPPMFormat().format(ppm))
             .append("ppm\n");
       }
@@ -199,5 +198,16 @@ public class MatchedLipidLabelGenerator implements XYItemLabelGenerator {
 
     final @Nullable String formula = lipidFragment.getOriginatingRuleFormula();
     return formula == null || formula.isBlank() ? null : formula;
+  }
+
+  /**
+   * Mass error of a matched fragment, using the same sign convention as other annotations.
+   *
+   * @param lipidFragment the matched fragment with its exact m/z and the measured data point
+   * @return (measured - exact) / exact in ppm
+   */
+  private static float getFragmentPpmDiff(final @NotNull LipidFragment lipidFragment) {
+    return (float) MathUtils.getPpmDiff(lipidFragment.getMzExact(),
+        lipidFragment.getDataPoint().getMZ());
   }
 }
