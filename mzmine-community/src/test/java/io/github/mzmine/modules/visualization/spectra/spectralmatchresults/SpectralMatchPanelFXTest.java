@@ -130,12 +130,16 @@ class SpectralMatchPanelFXTest {
       }
       return false;
     }));
-    final String libraryText = select(panel, label, 1, 150, 134.9875);
+    // the weak peak is closer in m/z, so it wins only when clicked near its own apex
+    final String libraryText = select(panel, label, 1, 150, 5, 134.9875);
     Assertions.assertTrue(libraryText.startsWith("Library"), libraryText);
     Assertions.assertTrue(libraryText.contains("Subformula [C2F5O]-"), libraryText);
     Assertions.assertSame(parent, onFx(view::getContainer));
+    Assertions.assertTrue(
+        select(panel, label, 1, 150, 95, 168.9894).contains("Substructure [C3F7]-"));
     Assertions.assertTrue(select(panel, label, 1, 161, 168.9894).contains("Substructure [C3F7]-"));
-    Assertions.assertTrue(select(panel, label, 0, 105, 91.722).contains("No fragment assignment"));
+    Assertions.assertTrue(
+        select(panel, label, 0, 105, 10, 91.722).contains("No fragment assignment"));
     Assertions.assertSame(parent, onFx(view::getContainer));
     onFx(() -> {
       final var chart = panel.getMirrorChart();
@@ -237,7 +241,7 @@ class SpectralMatchPanelFXTest {
           note.getBackground().getFills().getFirst().getFill());
       return true;
     });
-    select(panel, info, 1, 49, 49.044805);
+    select(panel, info, 1, 49, 20, 49.044805);
     Assertions.assertFalse(onFx(note::isVisible));
     Assertions.assertFalse(onFx(note::isManaged));
   }
@@ -296,16 +300,33 @@ class SpectralMatchPanelFXTest {
   }
 
   /**
+   * Clicks at 80% relative intensity.
+   *
    * @param panel      displayed match
    * @param label      selection status
    * @param side       subplot index
    * @param clickMz    m/z between peaks
-   * @param expectedMz nearest displayed peak in this subplot
+   * @param expectedMz peak apex closest to the click in this subplot
    * @return the completed assignment after the chart redraws and snaps its crosshair
    */
   private static @NotNull String select(final @NotNull SpectralMatchPanelFX panel,
       final @NotNull Label label, final int side, final double clickMz, final double expectedMz)
       throws Exception {
+    return select(panel, label, side, clickMz, 80, expectedMz);
+  }
+
+  /**
+   * @param panel          displayed match
+   * @param label          selection status
+   * @param side           subplot index
+   * @param clickMz        m/z between peaks
+   * @param clickIntensity relative intensity of the click position in %
+   * @param expectedMz     peak apex closest to the click in this subplot, in pixel distance
+   * @return the completed assignment after the chart redraws and snaps its crosshair
+   */
+  private static @NotNull String select(final @NotNull SpectralMatchPanelFX panel,
+      final @NotNull Label label, final int side, final double clickMz, final double clickIntensity,
+      final double expectedMz) throws Exception {
     final var completed = new CompletableFuture<String>();
     final var listener = onFx(() -> {
       final var chart = panel.getMirrorChart();
@@ -315,7 +336,8 @@ class SpectralMatchPanelFXTest {
       final var area = canvas.getRenderingInfo().getPlotInfo().getSubplotInfo(side).getDataArea();
       final double x = combined.getDomainAxis()
           .valueToJava2D(clickMz, area, combined.getDomainAxisEdge());
-      final double y = plot.getRangeAxis().valueToJava2D(80, area, plot.getRangeAxisEdge());
+      final double y = plot.getRangeAxis()
+          .valueToJava2D(clickIntensity, area, plot.getRangeAxisEdge());
       final var point = canvas.localToScene(x, y);
       final var subscription = label.textProperty().subscribe((old, text) -> {
         if (!text.endsWith("Finding fragment…")) {
