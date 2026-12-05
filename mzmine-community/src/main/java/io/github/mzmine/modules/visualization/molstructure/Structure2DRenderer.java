@@ -43,6 +43,7 @@ import javafx.scene.canvas.Canvas;
 import javax.vecmath.Point2d;
 import org.apache.batik.anim.dom.SVGDOMImplementation;
 import org.apache.batik.svggen.SVGGraphics2D;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.openscience.cdk.exception.CDKException;
 import org.openscience.cdk.interfaces.IAtom;
@@ -70,10 +71,20 @@ public class Structure2DRenderer extends AtomContainerRenderer {
   private static final Logger logger = Logger.getLogger(Structure2DRenderer.class.getName());
 
   public Structure2DRenderer(final Font font) {
+    this(font, List.of());
+  }
+
+  /**
+   * @param font     atom label font
+   * @param overlays generators drawn on top of the structure
+   */
+  public Structure2DRenderer(final @NotNull Font font,
+      final @NotNull List<IGenerator<IAtomContainer>> overlays) {
     // Generators make the image elements
     List<IGenerator<IAtomContainer>> generators = new ArrayList<>();
     generators.add(new BasicSceneGenerator());
     generators.add(new StandardGenerator(font));
+    generators.addAll(overlays);
 
     // Renderer needs to have a toolkit-specific font manager
     super(generators, new AWTFontManager());

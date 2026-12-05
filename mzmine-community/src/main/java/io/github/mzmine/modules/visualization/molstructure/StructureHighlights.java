@@ -28,6 +28,7 @@ package io.github.mzmine.modules.visualization.molstructure;
 import io.mzio.fragmenter.StructureFragments;
 import java.awt.Color;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 import org.openscience.cdk.interfaces.IAtom;
@@ -47,11 +48,12 @@ public final class StructureHighlights {
   }
 
   /**
-   * @return an independent outer-glow renderer for a Structure2DComponent
+   * @return an independent renderer for a Structure2DComponent that draws highlights as outer
+   * glow and cut bonds as cleavage marks
    */
   public static @NotNull Structure2DRenderer createGlowRenderer() {
-    final Structure2DRenderer renderer = StructureRenderService.createRenderer(
-        StructureRenderService.FONT);
+    final Structure2DRenderer renderer = new Structure2DRenderer(StructureRenderService.FONT,
+        List.of(new CleavageMarkGenerator(StructureRenderService.FONT, CUT_BOND_COLOR)));
     renderer.getRenderer2DModel()
         .set(StandardGenerator.Highlighting.class, StandardGenerator.HighlightStyle.OuterGlow);
     renderer.getRenderer2DModel().set(StandardGenerator.OuterGlowWidth.class, 4d);
@@ -63,7 +65,8 @@ public final class StructureHighlights {
    *                 {@link StructureFragments#molecule()}
    * @param match    substructure of a peak
    * @param color    color of the selected peak's dataset
-   * @return a copy of the structure with the substructure highlighted and the cut bonds in red
+   * @return a copy of the structure with the substructure highlighted and the cut bonds marked for
+   * the {@link CleavageMarkGenerator}
    */
   public static @NotNull IAtomContainer highlight(final @NotNull IAtomContainer molecule,
       final @NotNull StructureFragments.Match match, final @NotNull Color color) {
@@ -86,7 +89,10 @@ public final class StructureHighlights {
       }
     }
     for (final int index : match.cutBonds()) {
-      copy.getBond(index).setProperty(StandardGenerator.HIGHLIGHT_COLOR, glowColor(CUT_BOND_COLOR));
+      final IBond bond = copy.getBond(index);
+      // cut bonds link one fragment atom to the lost part
+      bond.setProperty(CleavageMarkGenerator.RETAINED_ATOM,
+          atoms.contains(bond.getBegin()) ? bond.getBegin() : bond.getEnd());
     }
     return copy;
   }
