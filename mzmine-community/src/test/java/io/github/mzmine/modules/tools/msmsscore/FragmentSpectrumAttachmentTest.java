@@ -28,6 +28,8 @@ package io.github.mzmine.modules.tools.msmsscore;
 import io.github.mzmine.gui.chartbasics.gui.javafx.model.FxXYPlot;
 import io.github.mzmine.gui.chartbasics.simplechart.PlotCursorPosition;
 import io.github.mzmine.gui.chartbasics.simplechart.SimpleXYChart;
+import io.github.mzmine.modules.tools.msmsscore.SubstructureExplanation.FragmentEvidence;
+import io.github.mzmine.modules.tools.msmsscore.SubstructureExplanation.SubStructureSignal;
 import io.github.mzmine.modules.visualization.molstructure.FragmentSpectrumAttachment;
 import io.github.mzmine.modules.visualization.molstructure.Structure2DComponent;
 import io.github.mzmine.modules.visualization.molstructure.StructureHighlights;
@@ -55,10 +57,10 @@ class FragmentSpectrumAttachmentTest {
     final var test = new FutureTask<Void>(() -> {
       final var index = StructureFragments.of("CCO", StructureFragmentOptions.DEFAULT);
       final var match = index.find("CH3");
-      final var structure = new SubstructureExplanation.Signal(0, 15, 10,
-          SubstructureExplanation.Evidence.SUBSTRUCTURE, "CH3", "CH3O", match);
-      final var formula = new SubstructureExplanation.Signal(1, 18, 5,
-          SubstructureExplanation.Evidence.SUB_FORMULA, "H2O", "C2H4", null);
+      final var structure = new SubStructureSignal(0, 15, 10, FragmentEvidence.SUBSTRUCTURE, "CH3",
+          "CH3O", match);
+      final var formula = new SubStructureSignal(1, 18, 5, FragmentEvidence.SUB_FORMULA, "H2O",
+          "C2H4", null);
       final var result = new SubstructureExplanation(List.of(structure, formula), 1, 0, 10, 5, 15,
           index);
       for (final FxXYPlot plot : List.of(new SimpleXYChart<>().getXYPlot(),

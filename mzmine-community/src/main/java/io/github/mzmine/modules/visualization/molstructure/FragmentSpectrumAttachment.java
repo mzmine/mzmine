@@ -28,8 +28,8 @@ package io.github.mzmine.modules.visualization.molstructure;
 import io.github.mzmine.gui.chartbasics.gui.javafx.model.FxXYPlot;
 import io.github.mzmine.gui.chartbasics.simplechart.PlotCursorPosition;
 import io.github.mzmine.modules.tools.msmsscore.SubstructureExplanation;
-import io.github.mzmine.modules.tools.msmsscore.SubstructureExplanation.Evidence;
-import io.github.mzmine.modules.tools.msmsscore.SubstructureExplanation.Signal;
+import io.github.mzmine.modules.tools.msmsscore.SubstructureExplanation.FragmentEvidence;
+import io.github.mzmine.modules.tools.msmsscore.SubstructureExplanation.SubStructureSignal;
 import io.github.mzmine.modules.visualization.spectra.simplespectra.renderers.SpectraMassListRenderer;
 import java.awt.Color;
 import java.util.HashMap;
@@ -55,8 +55,8 @@ public final class FragmentSpectrumAttachment implements AutoCloseable {
   private final IAtomContainer previous;
   private final IAtomContainer parent;
   private final Color structureColor;
-  private final Map<Integer, Signal> sourceSignals = new HashMap<>();
-  private final Map<XYDataset, List<Signal>> overlays = new HashMap<>();
+  private final Map<Integer, SubStructureSignal> sourceSignals = new HashMap<>();
+  private final Map<XYDataset, List<SubStructureSignal>> overlays = new HashMap<>();
   private final ChangeListener<PlotCursorPosition> selection = (_, _, cursor) -> select(cursor);
 
   /**
@@ -80,28 +80,30 @@ public final class FragmentSpectrumAttachment implements AutoCloseable {
     previous = view.getContainer();
     parent = result.fragments() == null || result.fragments().molecule() == null ? previous
         : result.fragments().molecule();
-    for (final Signal signal : result.signals()) {
+    for (final SubStructureSignal signal : result.signals()) {
       if (spectrum.getSeriesCount() != 1 || signal.peakIndex() >= spectrum.getItemCount(0)
           || Double.compare(spectrum.getXValue(0, signal.peakIndex()), signal.mz()) != 0) {
         throw new IllegalArgumentException("Spectrum peak indices must match the explanation");
       }
       sourceSignals.put(signal.peakIndex(), signal);
     }
-    add(result, Evidence.SUBSTRUCTURE, "Substructure", structureColor);
-    add(result, Evidence.SUB_FORMULA, "Sub-formula", formulaColor);
+    add(result, FragmentEvidence.SUBSTRUCTURE, "Substructure", structureColor);
+    add(result, FragmentEvidence.SUB_FORMULA, "Sub-formula", formulaColor);
     plot.cursorPositionProperty().addListener(selection);
     select(plot.cursorPositionProperty().get());
   }
 
-  private void add(final @NotNull SubstructureExplanation result, final @NotNull Evidence evidence,
+  private void add(final @NotNull SubstructureExplanation result,
+      final @NotNull SubstructureExplanation.FragmentEvidence evidence,
       final @NotNull String name, final @NotNull Color color) {
-    final List<Signal> signals = result.signals().stream().filter(s -> s.evidence() == evidence)
+    final List<SubStructureSignal> signals = result.signals().stream()
+        .filter(s -> s.evidence() == evidence)
         .toList();
     if (signals.isEmpty()) {
       return;
     }
     final XYSeries series = new XYSeries(name, false, true);
-    for (final Signal signal : signals) {
+    for (final SubStructureSignal signal : signals) {
       series.add(signal.mz(), spectrum.getYValue(0, signal.peakIndex()));
     }
     final XYSeriesCollection dataset = new XYSeriesCollection(series);
@@ -114,12 +116,12 @@ public final class FragmentSpectrumAttachment implements AutoCloseable {
   }
 
   private void select(final @Nullable PlotCursorPosition cursor) {
-    Signal signal = null;
+    SubStructureSignal signal = null;
     if (cursor != null) {
       if (cursor.getDataset() == spectrum) {
         signal = sourceSignals.get(cursor.getValueIndex());
       } else {
-        final List<Signal> signals = overlays.get(cursor.getDataset());
+        final List<SubStructureSignal> signals = overlays.get(cursor.getDataset());
         if (signals != null && cursor.getValueIndex() >= 0
             && cursor.getValueIndex() < signals.size()) {
           signal = signals.get(cursor.getValueIndex());

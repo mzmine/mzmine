@@ -48,7 +48,7 @@ import org.openscience.cdk.silent.SilentChemObjectBuilder;
 /**
  * Per-peak evidence and intensity sums for a singly charged precursor ion.
  */
-public record SubstructureExplanation(@NotNull List<Signal> signals, int charge,
+public record SubstructureExplanation(@NotNull List<SubStructureSignal> signals, int charge,
                                       double preExplainedIntensity, double substructureIntensity,
                                       double formulaIntensity, double totalIntensity,
                                       @Nullable StructureFragments fragments) {
@@ -99,27 +99,28 @@ public record SubstructureExplanation(@NotNull List<Signal> signals, int charge,
       final @NotNull IMolecularFormula ionFormula, final @NotNull Set<Integer> preExplained,
       final @NotNull MZTolerance tolerance, final @NotNull SignalFilter filter,
       final @NotNull Function<Set<Map<String, Integer>>, StructureFragments> fragmenter) {
-    final List<Peak> peaks = candidates(mzs, intensities, precursorMz, ionFormula, preExplained,
+    final List<SubStructurePeak> peaks = candidates(mzs, intensities, precursorMz, ionFormula,
+        preExplained,
         tolerance, filter);
     final Set<Map<String, Integer>> targets = new HashSet<>();
-    peaks.forEach(p -> p.candidates.forEach(c -> targets.add(c.counts)));
+    peaks.forEach(p -> p.candidates.forEach(c -> targets.add(c.counts())));
     final StructureFragments index = targets.isEmpty() ? null : fragmenter.apply(targets);
-    final List<Signal> signals = new ArrayList<>();
+    final List<SubStructureSignal> signals = new ArrayList<>();
     final int charge = ionFormula.getCharge();
     double pre = 0, structure = 0, formula = 0, total = 0;
-    for (final Peak peak : peaks) {
+    for (final SubStructurePeak peak : peaks) {
       total += peak.intensity;
       if (peak.preExplained) {
         pre += peak.intensity;
-        signals.add(
-            new Signal(peak.index, peak.mz, peak.intensity, Evidence.PRE_EXPLAINED, null, null,
+        signals.add(new SubStructureSignal(peak.index, peak.mz, peak.intensity,
+            FragmentEvidence.PRE_EXPLAINED, null, null,
                 null));
       } else if (!peak.candidates.isEmpty()) {
-        Candidate chosen = peak.candidates.getFirst();
-        StructureFragments.Match match = index.find(chosen.counts, charge);
+        SubStructureCandidate chosen = peak.candidates.getFirst();
+        StructureFragments.Match match = index.find(chosen.counts(), charge);
         for (int i = 1; i < peak.candidates.size(); i++) {
-          final Candidate candidate = peak.candidates.get(i);
-          final StructureFragments.Match alternative = index.find(candidate.counts, charge);
+          final SubStructureCandidate candidate = peak.candidates.get(i);
+          final StructureFragments.Match alternative = index.find(candidate.counts(), charge);
           if (candidate.preferredTo(chosen, alternative, match, charge, index)) {
             chosen = candidate;
             match = alternative;
@@ -130,10 +131,10 @@ public record SubstructureExplanation(@NotNull List<Signal> signals, int charge,
         } else {
           structure += peak.intensity;
         }
-        signals.add(new Signal(peak.index, peak.mz, peak.intensity,
-            match == null ? Evidence.SUB_FORMULA : Evidence.SUBSTRUCTURE,
-            FormulaUtils.getFormulaString(chosen.fragment, false),
-            FormulaUtils.getFormulaString(chosen.loss, false), match));
+        signals.add(new SubStructureSignal(peak.index, peak.mz, peak.intensity,
+            match == null ? FragmentEvidence.SUB_FORMULA : FragmentEvidence.SUBSTRUCTURE,
+            FormulaUtils.getFormulaString(chosen.fragment(), false),
+            FormulaUtils.getFormulaString(chosen.loss(), false), match));
       }
     }
     return new SubstructureExplanation(signals, ionFormula.getCharge(), pre, structure, formula,
@@ -152,7 +153,7 @@ public record SubstructureExplanation(@NotNull List<Signal> signals, int charge,
    * @param filter       criteria for peak eligibility and candidate generation
    * @return eligible peaks in input order, each with a possibly empty list of candidates
    */
-  static @NotNull List<Peak> candidates(final double @NotNull [] mzs,
+  static @NotNull List<SubStructurePeak> candidates(final double @NotNull [] mzs,
       final double @NotNull [] intensities, final double precursorMz,
       final @NotNull IMolecularFormula ionFormula, final @NotNull Set<Integer> preExplained,
       final @NotNull MZTolerance tolerance, final @NotNull SignalFilter filter) {
@@ -180,12 +181,12 @@ public record SubstructureExplanation(@NotNull List<Signal> signals, int charge,
     for (final IIsotope isotope : precursor.isotopes()) {
       elements.addIsotope(isotope, 0, precursor.getIsotopeCount(isotope));
     }
-    final List<Peak> peaks = new ArrayList<>();
+    final List<SubStructurePeak> peaks = new ArrayList<>();
     for (int i = 0; i < mzs.length; i++) {
       if (!valid[i]) {
         continue;
       }
-      final List<Candidate> formulas = new ArrayList<>();
+      final List<SubStructureCandidate> formulas = new ArrayList<>();
       if (!preExplained.contains(i) && intensities[i] >= base * filter.minRelativeIntensity()) {
         final Range<Double> peak = tolerance.getToleranceRange(mzs[i]);
         final double low = Math.max(0, precursorMz - peak.upperEndpoint());
@@ -195,12 +196,12 @@ public record SubstructureExplanation(@NotNull List<Signal> signals, int charge,
               SilentChemObjectBuilder.getInstance(), low, high, elements);
           IMolecularFormula loss;
           while ((loss = generator.getNextFormula()) != null) {
-            formulas.add(Candidate.fromLoss(precursor, loss, precursorMz - mzs[i]));
+            formulas.add(SubStructureCandidate.fromLoss(precursor, loss, precursorMz - mzs[i]));
           }
         }
       }
-      peaks.add(
-          new Peak(i, mzs[i], intensities[i], preExplained.contains(i), List.copyOf(formulas)));
+      peaks.add(new SubStructurePeak(i, mzs[i], intensities[i], preExplained.contains(i),
+          List.copyOf(formulas)));
     }
     return peaks;
   }
@@ -228,7 +229,8 @@ public record SubstructureExplanation(@NotNull List<Signal> signals, int charge,
 
   /**
    * @param mode evidence categories to include in the explained intensity
-   * @return fraction of counted intensity covered by the selected evidence, or zero if the total is zero
+   * @return fraction of counted intensity covered by the selected evidence, or zero if the total is
+   * zero
    */
   public double explained(final @NotNull ExplainedSignalsMode mode) {
     if (totalIntensity == 0) {
@@ -241,79 +243,20 @@ public record SubstructureExplanation(@NotNull List<Signal> signals, int charge,
     } / totalIntensity;
   }
 
-  public enum Evidence {PRE_EXPLAINED, SUBSTRUCTURE, SUB_FORMULA}
+  public enum FragmentEvidence {PRE_EXPLAINED, SUBSTRUCTURE, SUB_FORMULA}
 
   /**
    * Formulas omit charge. The optional match indexes atoms in fragments().molecule().
    */
-  public record Signal(int peakIndex, double mz, double intensity, @NotNull Evidence evidence,
-                       @Nullable String fragmentFormula, @Nullable String lossFormula,
-                       @Nullable StructureFragments.Match match) {
+  public record SubStructureSignal(int peakIndex, double mz, double intensity,
+                                   @NotNull SubstructureExplanation.FragmentEvidence evidence,
+                                   @Nullable String fragmentFormula, @Nullable String lossFormula,
+                                   @Nullable StructureFragments.Match match) {
 
   }
 
-  record Candidate(@NotNull Map<String, Integer> counts, @NotNull IMolecularFormula fragment,
-                   @NotNull IMolecularFormula loss, double massError) {
-
-    /**
-     * @param precursor    precursor ion with exact isotopes
-     * @param loss         candidate neutral loss with exact isotope masses from the formula
-     *                     generator
-     * @param observedLoss difference between theoretical precursor m/z and measured fragment m/z
-     * @return fragment composition, neutral-loss formula and absolute mass error in Da
-     */
-    private static @NotNull Candidate fromLoss(final @NotNull IMolecularFormula precursor,
-        final @NotNull IMolecularFormula loss, final double observedLoss) {
-      // The generator bounds every loss isotope by its count in this precursor.
-      final IMolecularFormula fragment = FormulaUtils.subtractFormula(precursor, loss, true)
-          .orElseThrow();
-      return new Candidate(Map.copyOf(StructureFragments.elementCounts(fragment)), fragment, loss,
-          Math.abs(observedLoss - FormulaUtils.getMonoisotopicMass(loss)));
-    }
-
-    /**
-     * @param other      competing formula for the same peak
-     * @param match      structural evidence for this formula
-     * @param otherMatch structural evidence for the competing formula
-     * @param charge     signed precursor charge
-     * @param index      parent structure used to compare the matched bond cuts
-     * @return whether this formula is preferred within the peak's mass tolerance
-     */
-    boolean preferredTo(final @NotNull Candidate other,
-        final StructureFragments.@Nullable Match match,
-        final StructureFragments.@Nullable Match otherMatch, final int charge,
-        final @NotNull StructureFragments index) {
-      if ((match == null) != (otherMatch == null)) {
-        return match != null;
-      }
-      // decision: prefer fewer eliminations and ordinary charge transfer within the mass window.
-      if (match != null && otherMatch != null) {
-        final int losses = Integer.compare(match.losses(), otherMatch.losses());
-        if (losses != 0) {
-          return losses < 0;
-        }
-        final boolean rearranged = match.isHydrogenRearrangement(charge);
-        if (rearranged != otherMatch.isHydrogenRearrangement(charge)) {
-          return !rearranged;
-        }
-      }
-      final int error = Double.compare(massError, other.massError);
-      if (error != 0) {
-        return error < 0;
-      }
-      if (match != null && otherMatch != null) {
-        final int cuts = index.compareCuts(match, otherMatch);
-        if (cuts != 0) {
-          return cuts < 0;
-        }
-      }
-      return FormulaUtils.getFormulaString(loss, false)
-          .compareTo(FormulaUtils.getFormulaString(other.loss, false)) < 0;
-    }
-  }
-
-  record Peak(int index, double mz, double intensity, boolean preExplained,
-              @NotNull List<Candidate> candidates) {
+  record SubStructurePeak(int index, double mz, double intensity, boolean preExplained,
+                          @NotNull List<SubStructureCandidate> candidates) {
 
   }
 
