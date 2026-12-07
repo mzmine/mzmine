@@ -35,8 +35,7 @@ import testutils.MZmineTestUtil;
 @DisabledOnOs(OS.MAC)
 class DiaAutoClassificationTest {
 
-  private static final double USER_MIN_PEARSON = 0.85;
-  private static final int USER_CORR_POINTS = 7;
+  private static final double USER_MIN_MS1 = 1234d;
 
   /**
    * The sliding route needs registered logic, it is never executed here.
@@ -98,24 +97,22 @@ class DiaAutoClassificationTest {
 
   /**
    * Sliding data uses the fixed sliding correlation if mzmine pro registered the logic, otherwise
-   * RT correlation with the user values.
+   * RT correlation with its default correlation parameters. Both keep the user intensities.
    *
    * @param logicAvailable true to register the sliding logic
    */
   @ParameterizedTest
   @ValueSource(booleans = {true, false})
-  void slidingFallsBackToUserRtParameters(final boolean logicAvailable)
+  void slidingFallsBackToRtDefaults(final boolean logicAvailable)
       throws InterruptedException {
     MZmineTestUtil.cleanProject();
     MZmineTestUtil.importFiles(List.of("rawdatafiles/additional/dia_classification/sciex_ztscan.mzML"), 60);
     final RawDataFile raw = ProjectService.getProject().getDataFiles()[0];
 
     final DiaMs2CorrParameters parameters = (DiaMs2CorrParameters) new DiaMs2CorrParameters().cloneParameterSet();
-    final ParameterSet user = parameters.getParameter(DiaMs2CorrParameters.algorithm)
-        .setOptionGetParameters(DiaCorrelationOptions.AUTO);
-    user.setParameter(DiaMs2RtCorrParameters.minPearson, USER_MIN_PEARSON);
-    user.setParameter(DiaMs2RtCorrParameters.numCorrPoints, USER_CORR_POINTS);
-    user.setParameter(DiaMs2RtCorrParameters.advanced, false);
+    parameters.getParameter(DiaMs2CorrParameters.algorithm)
+        .setOptionGetParameters(DiaCorrelationOptions.AUTO)
+        .setParameter(DiaAutoParameters.minMs1Intensity, USER_MIN_MS1);
 
     final DiaMs2CorrParameters resolved;
     try {
@@ -133,6 +130,8 @@ class DiaAutoClassificationTest {
       Assertions.assertEquals(DiaCorrelationOptions.SLIDING_MZ, algorithm.getValue());
       final ParameterSet pregrouping = algorithm.getEmbeddedParameters()
           .getParameter(DiaSlidingMzParameters.pregrouping).getEmbeddedParameters();
+      Assertions.assertEquals(USER_MIN_MS1,
+          pregrouping.getValue(DiaMs2RtCorrParameters.minMs1Intensity));
       Assertions.assertEquals(0.6, pregrouping.getValue(DiaMs2RtCorrParameters.minPearson));
       Assertions.assertEquals(3, pregrouping.getValue(DiaMs2RtCorrParameters.numCorrPoints));
       final var advanced = pregrouping.getParameter(DiaMs2RtCorrParameters.advanced);
@@ -150,8 +149,10 @@ class DiaAutoClassificationTest {
     } else {
       Assertions.assertEquals(DiaCorrelationOptions.RT_CORRELATION, algorithm.getValue());
       final ParameterSet rt = algorithm.getEmbeddedParameters();
-      Assertions.assertEquals(USER_MIN_PEARSON, rt.getValue(DiaMs2RtCorrParameters.minPearson));
-      Assertions.assertEquals(USER_CORR_POINTS, rt.getValue(DiaMs2RtCorrParameters.numCorrPoints));
+      Assertions.assertEquals(USER_MIN_MS1, rt.getValue(DiaMs2RtCorrParameters.minMs1Intensity));
+      // RT correlation defaults
+      Assertions.assertEquals(0.8, rt.getValue(DiaMs2RtCorrParameters.minPearson));
+      Assertions.assertEquals(5, rt.getValue(DiaMs2RtCorrParameters.numCorrPoints));
       Assertions.assertFalse(rt.getValue(DiaMs2RtCorrParameters.advanced),
           "advanced parameters off");
     }

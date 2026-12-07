@@ -36,6 +36,15 @@ import org.jetbrains.annotations.NotNull;
  * same result as {@link SpectraMerging#calculatedMergedMzsAndIntensities} with
  * {@link SpectraMerging.IntensityMergingType#SUMMED} and
  * {@link SpectraMerging#DEFAULT_CENTER_FUNCTION}, and falls back to it for other input.
+ * <p>
+ * Why two paths: the general merger radix-sorts all peaks and builds a range tree, a fixed cost
+ * that dominates for few, small spectra. This class instead merges the already sorted lists
+ * directly, about 5-10x faster for 2-5 lists of 50-400 peaks. Its next-peak search scans all
+ * lists, so the cost grows with peaks times spectra, which is why it is limited to
+ * {@link #MAX_SPECTRA} spectra (e.g., not for merging many mobility scans). It also falls back
+ * for unsupported settings (only summed intensities, default center, no noise levels), unsorted
+ * or non-positive/non-finite input, and dense chains of more than 128 overlapping peaks, which the
+ * recursive grouping would handle poorly. Memory use is similar for both paths.
  */
 final class SortedSpectraMerger {
 
