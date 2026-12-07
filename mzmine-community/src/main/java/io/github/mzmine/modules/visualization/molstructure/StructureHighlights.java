@@ -37,62 +37,94 @@ import org.openscience.cdk.interfaces.IBond;
 import org.openscience.cdk.renderer.generators.standard.StandardGenerator;
 
 /**
- * Fragment depiction on a copy of the indexed parent structure.
+ * Fragment depiction on a copy of the indexed parent structure, see {@link SubstructureHighlight}
+ * and {@link CutBondHighlight} for the styles.
  */
 public final class StructureHighlights {
 
+  /**
+   * Atom and bond color of the lost part for {@link SubstructureHighlight#GREY_OUT_LOSSES}.
+   */
+  public static final Color LOST_COLOR = new Color(0xBDBDBD);
   private static final Color CUT_BOND_COLOR = new Color(220, 30, 30);
   private static final double GLOW_OPACITY = 0.45;
+  private static final double GLOW_WIDTH = 4;
 
   private StructureHighlights() {
   }
 
   /**
-   * @return an independent renderer for a Structure2DComponent that draws highlights as outer
-   * glow and cut bonds as cleavage marks
+   * @return an independent renderer for a Structure2DComponent that draws all highlight styles of
+   * {@link #highlight(IAtomContainer, StructureFragments.Match, Structure2DRenderConfig, Color)}
    */
-  public static @NotNull Structure2DRenderer createGlowRenderer() {
+  public static @NotNull Structure2DRenderer createFragmentRenderer() {
     final Structure2DRenderer renderer = new Structure2DRenderer(StructureRenderService.FONT,
+        List.of(new CutBondGlowGenerator(StructureRenderService.FONT)),
         List.of(new CleavageMarkGenerator(StructureRenderService.FONT, CUT_BOND_COLOR)));
-    renderer.getRenderer2DModel()
-        .set(StandardGenerator.Highlighting.class, StandardGenerator.HighlightStyle.OuterGlow);
-    renderer.getRenderer2DModel().set(StandardGenerator.OuterGlowWidth.class, 4d);
+    renderer.getRenderer2DModel().set(StandardGenerator.OuterGlowWidth.class, GLOW_WIDTH);
     return renderer;
   }
 
   /**
-   * @param molecule structure the match indices refer to, see
-   *                 {@link StructureFragments#molecule()}
-   * @param match    substructure of a peak
-   * @param color    color of the selected peak's dataset
-   * @return a copy of the structure with the substructure highlighted and the cut bonds marked for
-   * the {@link CleavageMarkGenerator}
+   * @param molecule      structure the match indices refer to, see
+   *                      {@link StructureFragments#molecule()}
+   * @param match         substructure of a peak
+   * @param config        highlight styles. assumption: the structure is drawn with the same
+   *                      {@link Structure2DRenderConfig#substructureHighlight()}, which sets the
+   *                      matching CDK highlight style
+   * @param retainedColor glow color for {@link SubstructureHighlight#HIGHLIGHT_REMAINING}, e.g.,
+   *                      the color of the selected peak's dataset
+   * @return a copy of the structure with the highlight colors set and the cut bonds marked for the
+   * {@link CleavageMarkGenerator} or the {@link CutBondGlowGenerator}
    */
   public static @NotNull IAtomContainer highlight(final @NotNull IAtomContainer molecule,
-      final @NotNull StructureFragments.Match match, final @NotNull Color color) {
+      final @NotNull StructureFragments.Match match, final @NotNull Structure2DRenderConfig config,
+      final @NotNull Color retainedColor) {
     final IAtomContainer copy;
     try {
       copy = molecule.clone();
     } catch (CloneNotSupportedException e) {
       return molecule;
     }
-    final Color glow = glowColor(color);
     final Set<IAtom> atoms = new HashSet<>();
     for (final int index : match.atoms()) {
-      final IAtom atom = copy.getAtom(index);
-      atom.setProperty(StandardGenerator.HIGHLIGHT_COLOR, glow);
-      atoms.add(atom);
+      atoms.add(copy.getAtom(index));
     }
-    for (final IBond bond : copy.bonds()) {
-      if (atoms.contains(bond.getBegin()) && atoms.contains(bond.getEnd())) {
-        bond.setProperty(StandardGenerator.HIGHLIGHT_COLOR, glow);
+    switch (config.substructureHighlight()) {
+      case GREY_OUT_LOSSES -> {
+        for (final IAtom atom : copy.atoms()) {
+          if (!atoms.contains(atom)) {
+            atom.setProperty(StandardGenerator.HIGHLIGHT_COLOR, LOST_COLOR);
+          }
+        }
+        for (final IBond bond : copy.bonds()) {
+          // decision: cut bonds belong to the lost part
+          if (!atoms.contains(bond.getBegin()) || !atoms.contains(bond.getEnd())) {
+            bond.setProperty(StandardGenerator.HIGHLIGHT_COLOR, LOST_COLOR);
+          }
+        }
+      }
+      case HIGHLIGHT_REMAINING -> {
+        final Color glow = glowColor(retainedColor);
+        for (final IAtom atom : atoms) {
+          atom.setProperty(StandardGenerator.HIGHLIGHT_COLOR, glow);
+        }
+        for (final IBond bond : copy.bonds()) {
+          if (atoms.contains(bond.getBegin()) && atoms.contains(bond.getEnd())) {
+            bond.setProperty(StandardGenerator.HIGHLIGHT_COLOR, glow);
+          }
+        }
       }
     }
+    final Color cutGlow = glowColor(CUT_BOND_COLOR);
     for (final int index : match.cutBonds()) {
       final IBond bond = copy.getBond(index);
-      // cut bonds link one fragment atom to the lost part
-      bond.setProperty(CleavageMarkGenerator.RETAINED_ATOM,
-          atoms.contains(bond.getBegin()) ? bond.getBegin() : bond.getEnd());
+      switch (config.cutBondHighlight()) {
+        // cut bonds link one fragment atom to the lost part
+        case CLEAVAGE_MARKS -> bond.setProperty(CleavageMarkGenerator.RETAINED_ATOM,
+            atoms.contains(bond.getBegin()) ? bond.getBegin() : bond.getEnd());
+        case HIGHLIGHT_BONDS -> bond.setProperty(CutBondGlowGenerator.GLOW_COLOR, cutGlow);
+      }
     }
     return copy;
   }

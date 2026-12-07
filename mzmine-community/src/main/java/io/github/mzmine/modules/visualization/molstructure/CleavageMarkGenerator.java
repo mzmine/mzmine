@@ -27,21 +27,16 @@ package io.github.mzmine.modules.visualization.molstructure;
 
 import java.awt.Color;
 import java.awt.Font;
-import java.awt.font.FontRenderContext;
-import java.awt.geom.AffineTransform;
 import java.util.List;
 import javax.vecmath.Point2d;
 import org.jetbrains.annotations.NotNull;
-import org.openscience.cdk.CDKConstants;
 import org.openscience.cdk.interfaces.IAtom;
 import org.openscience.cdk.interfaces.IAtomContainer;
 import org.openscience.cdk.interfaces.IBond;
 import org.openscience.cdk.renderer.RendererModel;
-import org.openscience.cdk.renderer.elements.Bounds;
 import org.openscience.cdk.renderer.elements.ElementGroup;
 import org.openscience.cdk.renderer.elements.IRenderingElement;
 import org.openscience.cdk.renderer.elements.LineElement;
-import org.openscience.cdk.renderer.generators.BasicSceneGenerator;
 import org.openscience.cdk.renderer.generators.IGenerator;
 import org.openscience.cdk.renderer.generators.IGeneratorParameter;
 import org.openscience.cdk.renderer.generators.standard.StandardGenerator;
@@ -88,7 +83,7 @@ public final class CleavageMarkGenerator implements IGenerator<IAtomContainer> {
   public @NotNull IRenderingElement generate(final @NotNull IAtomContainer container,
       final @NotNull RendererModel model) {
     final ElementGroup group = new ElementGroup();
-    final double stroke = stroke(model);
+    final double stroke = BondDrawGeometry.stroke(font, model);
     for (final IBond bond : container.bonds()) {
       final Object retained = bond.getProperty(RETAINED_ATOM);
       if (retained instanceof IAtom atom && bond.contains(atom)) {
@@ -126,8 +121,8 @@ public final class CleavageMarkGenerator implements IGenerator<IAtomContainer> {
       ny = -ny;
     }
     // center on the drawn bond line, which stops at atom labels
-    final Point2d keptEnd = labelExit(keptAtom, kept, lost);
-    final Point2d lostEnd = labelExit(lostAtom, lost, kept);
+    final Point2d keptEnd = BondDrawGeometry.labelExit(keptAtom, kept, lost);
+    final Point2d lostEnd = BondDrawGeometry.labelExit(lostAtom, lost, kept);
     final double mx = (keptEnd.x + lostEnd.x) / 2;
     final double my = (keptEnd.y + lostEnd.y) / 2;
 
@@ -156,49 +151,6 @@ public final class CleavageMarkGenerator implements IGenerator<IAtomContainer> {
     final double ex = mx + nx * end;
     final double ey = my + ny * end;
     group.add(new LineElement(ex, ey, ex + ux * hook, ey + uy * hook, stroke, color));
-  }
-
-  /**
-   * @param atom atom at {@code from}
-   * @param from atom position
-   * @param to   position of the other bond atom
-   * @return where the bond leaves the atom label box, or the atom position if it has no label
-   */
-  private static @NotNull Point2d labelExit(final @NotNull IAtom atom, final @NotNull Point2d from,
-      final @NotNull Point2d to) {
-    // assumption: the StandardGenerator ran first and stored the label bounds in model units
-    final Object value = atom.getProperty(CDKConstants.RENDER_BOUNDS);
-    if (!(value instanceof Bounds bounds) || bounds.isEmpty()) {
-      return from;
-    }
-    final double dx = to.x - from.x;
-    final double dy = to.y - from.y;
-    double t = 1;
-    if (dx > EPSILON) {
-      t = Math.min(t, (bounds.maxX - from.x) / dx);
-    } else if (dx < -EPSILON) {
-      t = Math.min(t, (bounds.minX - from.x) / dx);
-    }
-    if (dy > EPSILON) {
-      t = Math.min(t, (bounds.maxY - from.y) / dy);
-    } else if (dy < -EPSILON) {
-      t = Math.min(t, (bounds.minY - from.y) / dy);
-    }
-    t = Math.max(0, t);
-    return new Point2d(from.x + t * dx, from.y + t * dy);
-  }
-
-  /**
-   * @param model renderer model with the current scale
-   * @return the bond stroke of the {@link StandardGenerator} in model units
-   */
-  private double stroke(final @NotNull RendererModel model) {
-    final double scale = model.get(BasicSceneGenerator.Scale.class);
-    // same as StandardGenerator: the width of the pipe glyph times the stroke ratio
-    final double fontStroke =
-        font.createGlyphVector(new FontRenderContext(new AffineTransform(), true, true), "|")
-            .getOutline().getBounds2D().getWidth() / scale;
-    return model.get(StandardGenerator.StrokeRatio.class) * fontStroke;
   }
 
   /**

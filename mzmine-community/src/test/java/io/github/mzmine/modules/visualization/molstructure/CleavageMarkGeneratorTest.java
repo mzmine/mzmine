@@ -37,7 +37,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.openscience.cdk.interfaces.IAtom;
 import org.openscience.cdk.interfaces.IAtomContainer;
-import org.openscience.cdk.renderer.generators.standard.StandardGenerator;
 
 class CleavageMarkGeneratorTest {
 
@@ -51,18 +50,19 @@ class CleavageMarkGeneratorTest {
   void cutBondsAreDrawnAsCleavageMarks(final @NotNull String fragment) {
     final var index = StructureFragments.of("CC(C)(CO)C(C(=O)NCCC(=O)O)O",
         StructureFragmentOptions.DEFAULT);
-    final var renderer = StructureHighlights.createGlowRenderer();
+    final var renderer = StructureHighlights.createFragmentRenderer();
     renderer.prepareStructure2D(index.molecule());
     final var match = index.find(fragment);
     Assertions.assertNotNull(match);
     Assertions.assertFalse(match.cutBonds().isEmpty());
 
-    final var highlighted = StructureHighlights.highlight(index.molecule(), match, Color.BLUE);
+    final var highlighted = StructureHighlights.highlight(index.molecule(), match,
+        Structure2DRenderConfig.DEFAULT_CONFIG.withHighlights(SubstructureHighlight.getDefault(),
+            CutBondHighlight.CLEAVAGE_MARKS), Color.BLUE);
     for (final int bondIndex : match.cutBonds()) {
       final var bond = highlighted.getBond(bondIndex);
       final IAtom retained = bond.getProperty(CleavageMarkGenerator.RETAINED_ATOM);
       Assertions.assertTrue(match.atoms().contains(highlighted.indexOf(retained)));
-      Assertions.assertNull(bond.getProperty(StandardGenerator.HIGHLIGHT_COLOR));
     }
     Assertions.assertEquals(match.cutBonds().size(),
         StreamSupport.stream(highlighted.bonds().spliterator(), false)

@@ -65,7 +65,7 @@ public final class FragmentSpectrumAttachment implements AutoCloseable {
    * @param plot           chart's existing XY plot
    * @param spectrum       single-series source dataset in the same peak order as the explanation
    * @param view           structure canvas, optionally constructed with
-   *                       StructureHighlights.createGlowRenderer()
+   *                       StructureHighlights.createFragmentRenderer()
    * @param result         peak assignments
    * @param structureColor color for assigned structures
    * @param formulaColor   color for formula-only assignments
@@ -128,7 +128,7 @@ public final class FragmentSpectrumAttachment implements AutoCloseable {
     }
     view.setMolecule(
         signal != null && signal.match() != null ? StructureHighlights.highlight(parent,
-            signal.match(), structureColor) : parent);
+            signal.match(), view.getRenderConfig(), structureColor) : parent);
   }
 
   /**

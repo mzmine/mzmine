@@ -32,8 +32,8 @@ import io.github.mzmine.datamodel.features.types.annotations.AnalogSpectralLibra
 import io.github.mzmine.datamodel.features.types.annotations.SpectralLibraryMatchesType;
 import io.github.mzmine.datamodel.impl.SimpleDataPoint;
 import io.github.mzmine.javafx.concurrent.threading.FxThread;
-import io.github.mzmine.javafx.util.FxColorUtil;
 import io.github.mzmine.modules.visualization.molstructure.Structure2DComponent;
+import io.github.mzmine.modules.visualization.molstructure.StructureHighlights;
 import io.github.mzmine.util.FormulaUtils;
 import io.github.mzmine.util.scans.similarity.SpectralSimilarity;
 import io.github.mzmine.util.spectraldb.entry.DBEntryField;
@@ -169,14 +169,15 @@ class SpectralMatchPanelFXTest {
       onFx(() -> {
         final var after = view.snapshot(null, null);
         for (final var atom : view.getContainer().atoms()) {
-          final java.awt.Color glow = atom.getProperty(StandardGenerator.HIGHLIGHT_COLOR);
-          if (glow != null) {
-            Assertions.assertTrue(pixels(after, glow.getRGB()) > pixels(before, glow.getRGB()) + 10,
-                "The fragment glow must be visible on the rendered canvas");
+          final java.awt.Color lost = atom.getProperty(StandardGenerator.HIGHLIGHT_COLOR);
+          if (lost != null) {
+            Assertions.assertEquals(StructureHighlights.LOST_COLOR, lost);
+            Assertions.assertTrue(pixels(after, lost.getRGB()) > pixels(before, lost.getRGB()) + 10,
+                "The greyed out lost part must be visible on the rendered canvas");
             return true;
           }
         }
-        throw new AssertionError("Missing atom highlight");
+        throw new AssertionError("Missing lost atom highlight");
       });
     }
   }
@@ -230,10 +231,7 @@ class SpectralMatchPanelFXTest {
     onFx(() -> {
       Assertions.assertEquals("HF loss", note.getText());
       Assertions.assertTrue(note.isVisible());
-      final java.awt.Color glow = view.getContainer().getAtom(0)
-          .getProperty(StandardGenerator.HIGHLIGHT_COLOR);
-      Assertions.assertNotNull(glow);
-      Assertions.assertEquals(FxColorUtil.awtColorToFX(glow),
+      Assertions.assertEquals(SpectralMatchPeakSelection.noteColor(),
           note.getBackground().getFills().getFirst().getFill());
       return true;
     });
