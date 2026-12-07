@@ -30,12 +30,15 @@ import io.github.mzmine.modules.batchmode.BatchQueue;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaCorrelationOptions;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaMs2CorrModule;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaMs2CorrParameters;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.auto.DiaAutoParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrParameters;
 import io.github.mzmine.modules.tools.batchwizard.WizardPart;
 import io.github.mzmine.modules.tools.batchwizard.WizardSequence;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.DataImportWizardParameters;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.MassSpectrometerWizardParameters;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.WizardDiaRtCorrelationParameters;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.WorkflowDiaWizardParameters;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.custom_parameters.WizardDiaPseudoMs2Options;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.custom_parameters.WizardMsPolarity;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.AnnotationWizardParameterFactory;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.DataImportWizardParameterFactory;
@@ -45,15 +48,19 @@ import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.IonMob
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.MassSpectrometerWizardParameterFactory;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.workflows.WorkflowDIA;
 import io.github.mzmine.parameters.ParameterSet;
+import io.github.mzmine.parameters.ParameterUtils;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelectionType;
 import java.io.File;
+import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import testutils.MZmineTestUtil;
 
 /**
- * The DIA wizard adds the pseudo MS2 builder with the auto option and the wizard values.
+ * The DIA wizard adds the pseudo MS2 builder with the selected algorithm and the wizard values.
  */
 class WizardDiaPseudoMs2StepTest {
 
@@ -66,8 +73,12 @@ class WizardDiaPseudoMs2StepTest {
     MZmineTestUtil.startMzmineCore();
   }
 
-  @Test
-  void diaWizardUsesAutoWithWizardValues() {
+  /**
+   * @param workflow the DIA workflow parameters
+   * @return the parameters of the DIA pseudo MS2 builder step of the wizard batch
+   */
+  private static @NotNull DiaMs2CorrParameters createDiaStep(
+      @NotNull final WorkflowDiaWizardParameters workflow) {
     final WizardSequence sequence = new WizardSequence();
     sequence.set(WizardPart.DATA_IMPORT, DataImportWizardParameterFactory.Data.create());
     sequence.set(WizardPart.ION_INTERFACE, IonInterfaceWizardParameterFactory.HPLC.create());
@@ -75,33 +86,92 @@ class WizardDiaPseudoMs2StepTest {
     sequence.set(WizardPart.MS, MassSpectrometerWizardParameterFactory.Orbitrap.create());
     sequence.set(WizardPart.FILTER, FilterWizardParameterFactory.Filters.create());
     sequence.set(WizardPart.ANNOTATION, AnnotationWizardParameterFactory.Annotation.create());
-    sequence.set(WizardPart.WORKFLOW, new WorkflowDIA().create());
+    sequence.set(WizardPart.WORKFLOW, workflow);
 
     sequence.get(WizardPart.DATA_IMPORT).orElseThrow()
         .setParameter(DataImportWizardParameters.fileNames, new File[]{new File("test.mzML")});
     final ParameterSet ms = sequence.get(WizardPart.MS).orElseThrow();
     ms.setParameter(MassSpectrometerWizardParameters.polarity, WizardMsPolarity.Positive);
     ms.setParameter(MassSpectrometerWizardParameters.minimumFeatureHeight, MIN_FEATURE_HEIGHT);
-    final ParameterSet workflow = sequence.get(WizardPart.WORKFLOW).orElseThrow();
-    workflow.setParameter(WorkflowDiaWizardParameters.minPearson, MIN_PEARSON);
-    workflow.setParameter(WorkflowDiaWizardParameters.minCorrelatedPoints, CORR_POINTS);
 
     final BatchQueue queue = new WorkflowDIA().getBatchBuilder(sequence).createQueue();
-    final DiaMs2CorrParameters dia = queue.stream()
-        .filter(step -> step.getModule() instanceof DiaMs2CorrModule)
+    return queue.stream().filter(step -> step.getModule() instanceof DiaMs2CorrModule)
         .map(MZmineProcessingStep::getParameterSet).map(DiaMs2CorrParameters.class::cast)
         .findFirst().orElseThrow();
+  }
 
+  @Test
+  void defaultIsAuto() {
+    final WorkflowDiaWizardParameters workflow = (WorkflowDiaWizardParameters) new WorkflowDIA().create();
+    Assertions.assertEquals(WizardDiaPseudoMs2Options.AUTO,
+        workflow.getValue(WorkflowDiaWizardParameters.pseudoMs2Algorithm));
+  }
+
+  @ParameterizedTest
+  @EnumSource(WizardDiaPseudoMs2Options.class)
+  void diaStepUsesSelectedAlgorithm(@NotNull final WizardDiaPseudoMs2Options option) {
+    final WorkflowDiaWizardParameters workflow = (WorkflowDiaWizardParameters) new WorkflowDIA().create();
+    final ParameterSet optionParameters = workflow.getParameter(
+        WorkflowDiaWizardParameters.pseudoMs2Algorithm).setOptionGetParameters(option);
+    if (option == WizardDiaPseudoMs2Options.RT_CORRELATION) {
+      optionParameters.setParameter(WizardDiaRtCorrelationParameters.minPearson, MIN_PEARSON);
+      optionParameters.setParameter(WizardDiaRtCorrelationParameters.minCorrelatedPoints,
+          CORR_POINTS);
+    }
+
+    final DiaMs2CorrParameters dia = createDiaStep(workflow);
     Assertions.assertEquals(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS,
         dia.getValue(DiaMs2CorrParameters.flists).getSelectionType());
     final var algorithm = dia.getParameter(DiaMs2CorrParameters.algorithm);
-    Assertions.assertEquals(DiaCorrelationOptions.AUTO, algorithm.getValue());
-    final ParameterSet rt = algorithm.getEmbeddedParameters();
-    Assertions.assertInstanceOf(DiaMs2RtCorrParameters.class, rt);
-    Assertions.assertEquals(MIN_PEARSON, rt.getValue(DiaMs2RtCorrParameters.minPearson));
-    Assertions.assertEquals(CORR_POINTS, rt.getValue(DiaMs2RtCorrParameters.numCorrPoints));
-    Assertions.assertEquals(MIN_FEATURE_HEIGHT,
-        rt.getValue(DiaMs2RtCorrParameters.minMs1Intensity));
-    Assertions.assertFalse(rt.getValue(DiaMs2RtCorrParameters.advanced));
+    final ParameterSet embedded = algorithm.getEmbeddedParameters();
+    switch (option) {
+      case AUTO, ZT_SCAN -> {
+        Assertions.assertEquals(DiaCorrelationOptions.AUTO, algorithm.getValue());
+        Assertions.assertInstanceOf(DiaAutoParameters.class, embedded);
+        Assertions.assertEquals(MIN_FEATURE_HEIGHT,
+            embedded.getValue(DiaAutoParameters.minMs1Intensity));
+      }
+      case RT_CORRELATION -> {
+        Assertions.assertEquals(DiaCorrelationOptions.RT_CORRELATION, algorithm.getValue());
+        Assertions.assertInstanceOf(DiaMs2RtCorrParameters.class, embedded);
+        Assertions.assertEquals(MIN_FEATURE_HEIGHT,
+            embedded.getValue(DiaMs2RtCorrParameters.minMs1Intensity));
+        Assertions.assertEquals(MIN_PEARSON, embedded.getValue(DiaMs2RtCorrParameters.minPearson));
+        Assertions.assertEquals(CORR_POINTS,
+            embedded.getValue(DiaMs2RtCorrParameters.numCorrPoints));
+        Assertions.assertFalse(embedded.getValue(DiaMs2RtCorrParameters.advanced));
+      }
+    }
+  }
+
+  @Test
+  void oldPresetLoadsAsRtCorrelationWithItsValues() throws Exception {
+    // presets before the algorithm option stored the RT correlation values in the workflow
+    final String oldPreset = """
+        <parameterset>
+          <parameter name="Minimum DIA correlation coefficient">0.85</parameter>
+          <parameter name="Minimum DIA correlated points">7</parameter>
+        </parameterset>""";
+    final WorkflowDiaWizardParameters workflow = (WorkflowDiaWizardParameters) new WorkflowDIA().create();
+    ParameterUtils.loadValuesFromXMLString(workflow, oldPreset);
+
+    final var algorithm = workflow.getParameter(WorkflowDiaWizardParameters.pseudoMs2Algorithm);
+    Assertions.assertEquals(WizardDiaPseudoMs2Options.RT_CORRELATION, algorithm.getValue());
+    Assertions.assertEquals(MIN_PEARSON,
+        algorithm.getEmbeddedParameters().getValue(WizardDiaRtCorrelationParameters.minPearson));
+    Assertions.assertEquals(CORR_POINTS, algorithm.getEmbeddedParameters()
+        .getValue(WizardDiaRtCorrelationParameters.minCorrelatedPoints));
+  }
+
+  @Test
+  void savedPresetKeepsAlgorithm() throws Exception {
+    final WorkflowDiaWizardParameters workflow = (WorkflowDiaWizardParameters) new WorkflowDIA().create();
+    workflow.getParameter(WorkflowDiaWizardParameters.pseudoMs2Algorithm)
+        .setOptionGetParameters(WizardDiaPseudoMs2Options.ZT_SCAN);
+
+    final WorkflowDiaWizardParameters loaded = (WorkflowDiaWizardParameters) new WorkflowDIA().create();
+    ParameterUtils.loadValuesFromXMLString(loaded, ParameterUtils.saveValuesToXMLString(workflow));
+    Assertions.assertEquals(WizardDiaPseudoMs2Options.ZT_SCAN,
+        loaded.getValue(WorkflowDiaWizardParameters.pseudoMs2Algorithm));
   }
 }
