@@ -86,6 +86,8 @@ final class SpectralMatchPeakSelection {
   private static final SignalFilter FILTER = new SignalFilter(FRAGMENT_TOLERANCE, 0, 0, true);
   private static final StructureFragmentOptions FRAGMENT_OPTIONS = new StructureFragmentOptions(3,
       2, true, Set.of(NeutralElimination.HF, NeutralElimination.H2O, NeutralElimination.CO2), 4);
+  // range axis margin above the base peak, relative to the axis range
+  private static final double LABEL_MARGIN = 0.15;
 
   private final SpectralDBAnnotation hit;
   private final XYPlot query;
@@ -98,6 +100,7 @@ final class SpectralMatchPeakSelection {
   private final Map<XYDataset, Integer> offsets = new IdentityHashMap<>();
   private long selection;
   private @Nullable XYPlot pendingPlot;
+  private @Nullable SpectralMatchFragmentLabels labels;
 
   /**
    * @param hit       library candidate supplying the precursor ion formula
@@ -126,8 +129,13 @@ final class SpectralMatchPeakSelection {
     // decision: snap by m/z so a weak peak is selectable from the space above its stick.
     query.setRangeCrosshairLockedOnData(false);
     library.setRangeCrosshairLockedOnData(false);
+    // leave room above the base peak for its m/z label
+    query.getRangeAxis().setUpperMargin(LABEL_MARGIN);
+    library.getRangeAxis().setUpperMargin(LABEL_MARGIN);
     final ChartCanvas canvas = viewer.getCanvas();
     canvas.addEventFilter(MouseEvent.MOUSE_CLICKED, click -> selectAt(canvas, click));
+    labels = new SpectralMatchFragmentLabels(this, query, library);
+    canvas.addOverlay(labels);
     viewer.getChart().addProgressListener(event -> {
       if (event.getType() == ChartProgressEvent.DRAWING_FINISHED && Platform.isFxApplicationThread()
           && pendingPlot != null) {
@@ -154,7 +162,10 @@ final class SpectralMatchPeakSelection {
     if (view != null) {
       view.setMolecule(parent);
     }
-    final var point = new Point2D.Double(click.getX(), click.getY());
+    // a click on a peak label selects the peak it points to
+    final var label = labels == null ? null : labels.placementAt(click.getX(), click.getY());
+    final var point = label == null ? new Point2D.Double(click.getX(), click.getY())
+        : new Point2D.Double(label.target().x(), label.target().apex());
     final int side = canvas.getRenderingInfo().getPlotInfo().getSubplotIndex(point);
     pendingPlot = switch (side) {
       case 0 -> query;
@@ -185,13 +196,12 @@ final class SpectralMatchPeakSelection {
     final String prefix =
         (plot == library ? "Library" : "Query") + " m/z " + ConfigService.getGuiFormats().mz(mz)
             + " · ";
-    // decision: the library formula cannot explain the mass-shifted fragments of an analog query.
-    if (plot == query && hit.isAnalogMatch()) {
+    if (!isExplainable(plot)) {
       info.setText(
           prefix + "Fragment lookup is only available for the library spectrum of analog matches");
       return;
     }
-    final var result = results.computeIfAbsent(plot, this::explain);
+    final var result = explanation(plot);
     final int index = offsets.get(peak.getDataset()) + peak.getValueIndex();
     info.setText(prefix + "Finding fragment…");
     result.whenCompleteAsync((explanation, error) -> {
@@ -250,6 +260,41 @@ final class SpectralMatchPeakSelection {
       notes.add("H rearrangement");
     }
     return notes.toString();
+  }
+
+  /**
+   * @return m/z and fragment structure labels of the mirror chart, null before
+   * {@link #attach(EChartViewer)}
+   */
+  @Nullable SpectralMatchFragmentLabels getFragmentLabels() {
+    return labels;
+  }
+
+  /**
+   * @return true if the library structure is available to explain peaks by substructures
+   */
+  boolean hasStructure() {
+    return parent != null;
+  }
+
+  /**
+   * @param plot query or library subplot
+   * @return true if the library formula can explain the peaks of this subplot
+   */
+  boolean isExplainable(final @NotNull XYPlot plot) {
+    // decision: the library formula cannot explain the mass-shifted fragments of an analog query.
+    return plot != query || !hit.isAnalogMatch();
+  }
+
+  /**
+   * Call on the FX thread, the first call snapshots the displayed peaks.
+   *
+   * @param plot query or library subplot
+   * @return the background calculation for this subplot, shared by all callers
+   */
+  @NotNull CompletableFuture<@Nullable SubstructureExplanation> explanation(
+      final @NotNull XYPlot plot) {
+    return results.computeIfAbsent(plot, this::explain);
   }
 
   /**
