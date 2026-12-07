@@ -28,6 +28,7 @@ package io.github.mzmine.datamodel.features.compoundannotations.pfas;
 import io.github.mzmine.modules.tools.msmsscore.ExplainedSignalsMode;
 import io.github.mzmine.modules.tools.msmsscore.SignalFilter;
 import io.github.mzmine.modules.tools.msmsscore.SubstructureExplanation;
+import io.github.mzmine.modules.tools.msmsscore.SubstructureExplanation.FragmentEvidence;
 import io.github.mzmine.util.FormulaUtils;
 import io.mzio.fragmenter.StructureFragments;
 import java.util.List;
@@ -160,7 +161,7 @@ public record PfasExplainedSignals(@NotNull List<SubFormulaPeak> subFormulaPeaks
     final var result = SubstructureExplanation.compute(mzs, intensities, precursorMz, ionFormula,
         rulePeaks, settings.fragmentTolerance(), filter, fragments);
     final var peaks = result.signals().stream()
-        .filter(s -> s.evidence() != SubstructureExplanation.Evidence.PRE_EXPLAINED)
+        .filter(s -> s.evidence() != FragmentEvidence.PRE_EXPLAINED)
         .map(s -> new SubFormulaPeak(s.peakIndex(), s.mz(), s.intensity(), s.fragmentFormula(),
             result.charge(), s.lossFormula(), s.match())).toList();
     return new PfasExplainedSignals(peaks, result.preExplainedIntensity(),
