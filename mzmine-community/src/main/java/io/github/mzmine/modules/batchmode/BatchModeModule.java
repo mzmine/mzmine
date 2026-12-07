@@ -156,7 +156,8 @@ public class BatchModeModule implements MZmineProcessingModule {
    *                                     filename
    * @param overrideProjectFile          file to override the project import with.
    * @param overrideCompDb               file to override the compound db search with.
-   * @return the batch task if successful or null on error
+   * @return the batch task if successful or null on error, e.g., invalid step parameters. The
+   * headless caller exits on null.
    */
   public static @Nullable BatchTask runBatchQueue(BatchQueue newQueue,
       @NotNull MZmineProject project, @Nullable File @Nullable [] overrideDataFiles,
@@ -221,6 +222,15 @@ public class BatchModeModule implements MZmineProcessingModule {
 
     ParameterSet parameters = new BatchModeParameters();
     parameters.getParameter(BatchModeParameters.batchQueue).setValue(newQueue);
+
+    // check all steps before starting instead of failing at the invalid step after hours.
+    // Raw data and feature list selections are skipped, they are only set during the batch.
+    final List<String> errors = new ArrayList<>();
+    if (!parameters.getParameter(BatchModeParameters.batchQueue).checkValue(errors)) {
+      logger.severe("Cannot start batch, please check the parameters:" + String.join("\n", errors));
+      return null;
+    }
+
     BatchTask batchTask = new BatchTask(project, parameters, moduleCallDate);
     batchTask.run();
     return batchTask;
