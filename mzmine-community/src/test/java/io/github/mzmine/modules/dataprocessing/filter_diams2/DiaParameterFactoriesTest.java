@@ -1,6 +1,7 @@
 package io.github.mzmine.modules.dataprocessing.filter_diams2;
 
 import com.google.common.collect.Range;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.auto.DiaAutoParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrAdvancedParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.DiaSlidingMzParameters;
@@ -111,6 +112,16 @@ class DiaParameterFactoriesTest {
             DiaMs2RtCorrAdvancedParameters.DEFAULT_CORR_THRESHOLD));
     Assertions.assertEquals(POINTS_PER_EDGE,
         advanced.getEmbeddedParameters().getValue(DiaMs2RtCorrAdvancedParameters.pointsPerEdge));
+  }
+
+  @Test
+  void autoSetsAllParameters() {
+    final DiaAutoParameters auto = DiaAutoParameters.create(MIN_MS1, MIN_MS2, MZ_TOLERANCE);
+    assertNoDefaultValues(auto, new DiaAutoParameters().cloneParameterSet());
+
+    Assertions.assertEquals(MIN_MS1, auto.getValue(DiaAutoParameters.minMs1Intensity));
+    Assertions.assertEquals(MIN_MS2, auto.getValue(DiaAutoParameters.minMs2Intensity));
+    Assertions.assertEquals(MZ_TOLERANCE, auto.getValue(DiaAutoParameters.ms2ScanToScanAccuracy));
   }
 
   @Test

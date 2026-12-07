@@ -17,6 +17,7 @@ import io.github.mzmine.parameters.parametertypes.combowithinput.DefaultOffCusto
 import io.github.mzmine.parameters.parametertypes.combowithinput.DefaultOffCustomValue;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
+import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.taskcontrol.operations.TaskSubProcessor;
 import java.util.logging.Logger;
 import org.jetbrains.annotations.NotNull;
@@ -25,8 +26,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Auto option of the DIA pseudo MS2 builder. Selects the algorithm per file when the task runs:
  * sliding m/z window for SCIEX data with sliding quadrupole windows if mzmine pro registered the
- * logic, otherwise RT correlation with the parameters of this option. The parameters of the
- * selected algorithm replace this option in the applied method, so auto never shows up there.
+ * logic, otherwise RT correlation with its default correlation parameters. Both use the intensity
+ * thresholds and m/z tolerance of this option. The parameters of the selected algorithm replace
+ * this option in the applied method, so auto never shows up there.
  */
 public class DiaAutoModule implements DiaCorrelationModule {
 
@@ -52,7 +54,7 @@ public class DiaAutoModule implements DiaCorrelationModule {
 
   @Override
   public @Nullable Class<? extends ParameterSet> getParameterSetClass() {
-    return DiaMs2RtCorrParameters.class;
+    return DiaAutoParameters.class;
   }
 
   @Override
@@ -103,28 +105,34 @@ public class DiaAutoModule implements DiaCorrelationModule {
 
   /**
    * @param parameters   the parameters of the DIA pseudo MS2 builder with auto selected
-   * @param rtParameters the {@link DiaMs2RtCorrParameters} of the auto option
-   * @param sliding      true to select the sliding m/z window, false for RT correlation
+   * @param autoParameters the {@link DiaAutoParameters} of the auto option
+   * @param sliding        true to select the sliding m/z window, false for RT correlation
    * @return a copy of the parameters with the selected algorithm
    */
   static @NotNull DiaMs2CorrParameters createResolvedParameters(
-      @NotNull final DiaMs2CorrParameters parameters, @NotNull final ParameterSet rtParameters,
+      @NotNull final DiaMs2CorrParameters parameters, @NotNull final ParameterSet autoParameters,
       final boolean sliding) {
     // factories set every parameter, a new parameter breaks compilation here
     final FeatureListsSelection flists = parameters.getValue(DiaMs2CorrParameters.flists);
     final ScanSelection ms2ScanSelection = parameters.getValue(
         DiaMs2CorrParameters.ms2ScanSelection);
+    final double minMs1Intensity = autoParameters.getValue(DiaAutoParameters.minMs1Intensity);
+    final double minMs2Intensity = autoParameters.getValue(DiaAutoParameters.minMs2Intensity);
+    final MZTolerance mzTolerance = autoParameters.getValue(
+        DiaAutoParameters.ms2ScanToScanAccuracy);
     if (!sliding) {
-      // fall back keeps the user values
+      // decision: RT correlation defaults, auto has no correlation parameters
+      final DiaMs2RtCorrParameters defaults = (DiaMs2RtCorrParameters) new DiaMs2RtCorrParameters().cloneParameterSet();
+      final DiaMs2RtCorrParameters rt = DiaMs2RtCorrParameters.create(minMs1Intensity,
+          minMs2Intensity, defaults.getValue(DiaMs2RtCorrParameters.numCorrPoints),
+          defaults.getValue(DiaMs2RtCorrParameters.minPearson), mzTolerance, null);
       return DiaMs2CorrParameters.create(flists, ms2ScanSelection,
-          DiaCorrelationOptions.RT_CORRELATION, rtParameters);
+          DiaCorrelationOptions.RT_CORRELATION, rt);
     }
 
-    // decision: fixed for sliding windows, only the intensities and m/z tolerance from the user
-    final DiaMs2RtCorrParameters slidingRt = DiaMs2RtCorrParameters.create(
-        rtParameters.getValue(DiaMs2RtCorrParameters.minMs1Intensity),
-        rtParameters.getValue(DiaMs2RtCorrParameters.minMs2Intensity), SLIDING_CORRELATED_POINTS,
-        SLIDING_MIN_PEARSON, rtParameters.getValue(DiaMs2RtCorrParameters.ms2ScanToScanAccuracy),
+    // decision: fixed for sliding windows
+    final DiaMs2RtCorrParameters slidingRt = DiaMs2RtCorrParameters.create(minMs1Intensity,
+        minMs2Intensity, SLIDING_CORRELATED_POINTS, SLIDING_MIN_PEARSON, mzTolerance,
         DiaMs2RtCorrAdvancedParameters.create(SLIDING_CORRELATION_THRESHOLD,
             new DefaultOffCustomValue<>(DefaultOffCustomOption.CUSTOM, SLIDING_POINTS_PER_EDGE)));
     return DiaMs2CorrParameters.create(flists, ms2ScanSelection, DiaCorrelationOptions.SLIDING_MZ,

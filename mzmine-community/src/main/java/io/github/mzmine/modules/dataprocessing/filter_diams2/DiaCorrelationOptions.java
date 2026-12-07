@@ -82,7 +82,7 @@ public enum DiaCorrelationOptions implements ModuleOptionsEnum<DiaCorrelationMod
       case SLIDING_MZ ->
           "For sliding quads only (ZT Scan DIA, requires mzmine pro): Checks for intensity correlation of fragment and precursor ions.";
       case AUTO ->
-          "Selects the algorithm per file: sliding m/z window for SCIEX data with sliding quadrupole windows (if mzmine pro is available), otherwise RT correlation with these parameters.";
+          "Selects the algorithm per file: sliding m/z window for SCIEX data with sliding quadrupole windows (if mzmine pro is available), otherwise RT correlation with its default correlation parameters.";
     };
   }
 

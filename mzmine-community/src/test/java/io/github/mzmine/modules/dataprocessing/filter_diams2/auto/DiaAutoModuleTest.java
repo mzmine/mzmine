@@ -24,12 +24,7 @@ class DiaAutoModuleTest {
   // user values, all differ from the defaults
   private static final double MIN_MS1 = 1234d;
   private static final double MIN_MS2 = 321d;
-  private static final int CORR_POINTS = 7;
-  private static final double MIN_PEARSON = 0.85;
   private static final MZTolerance MZ_TOLERANCE = new MZTolerance(0.0123, 7);
-  private static final double CORR_THRESHOLD = 0.05;
-  private static final DefaultOffCustomValue<Integer> POINTS_PER_EDGE = new DefaultOffCustomValue<>(
-      DefaultOffCustomOption.CUSTOM, 4);
   private static final ScanSelection MS2_SCANS = new ScanSelection(2, Range.closed(1f, 10f));
 
   /**
@@ -43,22 +38,15 @@ class DiaAutoModuleTest {
   }
 
   /**
-   * Sets the user values without the factories.
+   * Sets the user values of the auto option without the factories. The RT correlation parameters
+   * share these parameters.
    *
-   * @param rt RT correlation parameters to fill
+   * @param params auto or RT correlation parameters to fill
    */
-  private static void setUserRtValues(@NotNull final ParameterSet rt) {
-    rt.setParameter(DiaMs2RtCorrParameters.minMs1Intensity, MIN_MS1);
-    rt.setParameter(DiaMs2RtCorrParameters.minMs2Intensity, MIN_MS2);
-    rt.setParameter(DiaMs2RtCorrParameters.numCorrPoints, CORR_POINTS);
-    rt.setParameter(DiaMs2RtCorrParameters.minPearson, MIN_PEARSON);
-    rt.setParameter(DiaMs2RtCorrParameters.ms2ScanToScanAccuracy, MZ_TOLERANCE);
-    rt.setParameter(DiaMs2RtCorrParameters.advanced, true);
-    final ParameterSet advanced = rt.getParameter(DiaMs2RtCorrParameters.advanced)
-        .getEmbeddedParameters();
-    advanced.setParameter(DiaMs2RtCorrAdvancedParameters.correlationThreshold, true,
-        CORR_THRESHOLD);
-    advanced.setParameter(DiaMs2RtCorrAdvancedParameters.pointsPerEdge, POINTS_PER_EDGE);
+  private static void setUserValues(@NotNull final ParameterSet params) {
+    params.setParameter(DiaAutoParameters.minMs1Intensity, MIN_MS1);
+    params.setParameter(DiaAutoParameters.minMs2Intensity, MIN_MS2);
+    params.setParameter(DiaAutoParameters.ms2ScanToScanAccuracy, MZ_TOLERANCE);
   }
 
   /**
@@ -79,8 +67,10 @@ class DiaAutoModuleTest {
    */
   private static @NotNull DiaMs2CorrParameters createAutoParameters() {
     final DiaMs2CorrParameters parameters = createBuilder(DiaCorrelationOptions.AUTO);
-    setUserRtValues(
-        parameters.getParameter(DiaMs2CorrParameters.algorithm).getEmbeddedParameters());
+    final ParameterSet auto = parameters.getParameter(DiaMs2CorrParameters.algorithm)
+        .getEmbeddedParameters();
+    Assertions.assertInstanceOf(DiaAutoParameters.class, auto);
+    setUserValues(auto);
     return parameters;
   }
 
@@ -107,13 +97,19 @@ class DiaAutoModuleTest {
   }
 
   @Test
-  void fallbackKeepsAllUserParameters() {
+  void fallbackUsesRtDefaultsWithUserValues() {
     final DiaMs2CorrParameters auto = createAutoParameters();
     final DiaMs2CorrParameters resolved = resolve(auto, false);
 
     // expected built without the factories
     final DiaMs2CorrParameters expected = createBuilder(DiaCorrelationOptions.RT_CORRELATION);
-    setUserRtValues(expected.getParameter(DiaMs2CorrParameters.algorithm).getEmbeddedParameters());
+    final ParameterSet expectedRt = expected.getParameter(DiaMs2CorrParameters.algorithm)
+        .getEmbeddedParameters();
+    setUserValues(expectedRt);
+    // RT correlation defaults
+    expectedRt.setParameter(DiaMs2RtCorrParameters.numCorrPoints, 5);
+    expectedRt.setParameter(DiaMs2RtCorrParameters.minPearson, 0.8);
+    expectedRt.setParameter(DiaMs2RtCorrParameters.advanced, false);
     Assertions.assertTrue(ParameterUtils.equalValues(expected, resolved, false, false));
 
     final var algorithm = resolved.getParameter(DiaMs2CorrParameters.algorithm);
@@ -124,7 +120,7 @@ class DiaAutoModuleTest {
     Assertions.assertEquals(DiaCorrelationOptions.AUTO,
         auto.getParameter(DiaMs2CorrParameters.algorithm).getValue());
     auto.getParameter(DiaMs2CorrParameters.algorithm).getEmbeddedParameters()
-        .setParameter(DiaMs2RtCorrParameters.minMs1Intensity, 1d);
+        .setParameter(DiaAutoParameters.minMs1Intensity, 1d);
     auto.getValue(DiaMs2CorrParameters.flists).setNamePattern("changed");
     Assertions.assertTrue(ParameterUtils.equalValues(expected, resolved, false, false));
   }
