@@ -132,7 +132,8 @@ public final class WorkflowDiaWizardParameters extends WorkflowWizardParameters 
 
   /**
    * Older presets without {@link #pseudoMs2Algorithm} used RT correlation with the values stored in
-   * the workflow, keeps this behaviour.
+   * the workflow, keeps this behaviour. Partial presets without the algorithm and without these
+   * values (e.g., written by mzassist with only some overrides) use auto.
    *
    * @param workflow     the DIA workflow parameters with {@link #pseudoMs2Algorithm}
    * @param loadedParams the loaded parameters
@@ -140,6 +141,12 @@ public final class WorkflowDiaWizardParameters extends WorkflowWizardParameters 
   public static void handleLegacyDiaCorrelationParameters(@NotNull final ParameterSet workflow,
       @NotNull final Map<String, Parameter<?>> loadedParams) {
     if (loadedParams.containsKey(pseudoMs2Algorithm.getName())) {
+      return;
+    }
+    // decision: only the old RT values mark an old preset, a missing algorithm alone means auto
+    if (!loadedParams.containsKey(LEGACY_MIN_PEARSON) && !loadedParams.containsKey(
+        LEGACY_MIN_CORRELATED_POINTS)) {
+      workflow.getParameter(pseudoMs2Algorithm).setValue(WizardDiaPseudoMs2Options.AUTO);
       return;
     }
     final ParameterSet rt = workflow.getParameter(pseudoMs2Algorithm)

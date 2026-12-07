@@ -164,6 +164,22 @@ class WizardDiaPseudoMs2StepTest {
   }
 
   @Test
+  void partialPresetWithoutRtValuesLoadsAsAuto() throws Exception {
+    // partial presets (e.g., mzassist overrides) have neither the algorithm nor the old RT values
+    final String partialPreset = """
+        <parameterset>
+          <parameter name="Apply spectral networking (FBMN/IIMN)">false</parameter>
+        </parameterset>""";
+    final WorkflowDiaWizardParameters workflow = (WorkflowDiaWizardParameters) new WorkflowDIA().create();
+    workflow.getParameter(WorkflowDiaWizardParameters.pseudoMs2Algorithm)
+        .setValue(WizardDiaPseudoMs2Options.RT_CORRELATION);
+    ParameterUtils.loadValuesFromXMLString(workflow, partialPreset);
+
+    Assertions.assertEquals(WizardDiaPseudoMs2Options.AUTO,
+        workflow.getValue(WorkflowDiaWizardParameters.pseudoMs2Algorithm));
+  }
+
+  @Test
   void savedPresetKeepsAlgorithm() throws Exception {
     final WorkflowDiaWizardParameters workflow = (WorkflowDiaWizardParameters) new WorkflowDIA().create();
     workflow.getParameter(WorkflowDiaWizardParameters.pseudoMs2Algorithm)
