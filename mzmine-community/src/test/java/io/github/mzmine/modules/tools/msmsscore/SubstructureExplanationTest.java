@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.tools.msmsscore;
 
+import io.github.mzmine.modules.tools.msmsscore.SubstructureExplanation.SubStructureSignal;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.util.FormulaUtils;
 import io.mzio.fragmenter.NeutralElimination;
@@ -50,7 +51,7 @@ class SubstructureExplanationTest {
         new double[]{10, 5, 20, 100, 8, 500}, 412.9664, FormulaUtils.parse("[C8F15O2]-"), Set.of(3),
         TOL, FILTER, PFOA, StructureFragmentOptions.DEFAULT, false);
     Assertions.assertEquals(List.of(1, 2, 3),
-        result.signals().stream().map(SubstructureExplanation.Signal::peakIndex).toList());
+        result.signals().stream().map(SubStructureSignal::peakIndex).toList());
     Assertions.assertEquals("C2F5O", result.signals().getFirst().fragmentFormula());
     Assertions.assertNull(result.signals().getFirst().match());
     final var chain = result.signals().get(1);
@@ -86,7 +87,7 @@ class SubstructureExplanationTest {
     final var formulaOnly = SubstructureExplanation.compute(mzs, intensities, precursor, ion,
         Set.of(), tolerance, FILTER, null, StructureFragmentOptions.DEFAULT, true);
     Assertions.assertEquals(List.of("C3H8N3", "C5H10O"),
-        formulaOnly.signals().stream().map(SubstructureExplanation.Signal::fragmentFormula)
+        formulaOnly.signals().stream().map(SubStructureSignal::fragmentFormula)
             .toList());
     Assertions.assertEquals(5, formulaOnly.formulaIntensity());
   }
@@ -100,9 +101,9 @@ class SubstructureExplanationTest {
     final var result = SubstructureExplanation.compute(mzs, new double[]{1, 1}, precursor, ion,
         Set.of(), TOL, FILTER, "C[13CH2]O", StructureFragmentOptions.DEFAULT, false);
     Assertions.assertEquals(List.of("[13]CH3O", "CH3O"),
-        result.signals().stream().map(SubstructureExplanation.Signal::fragmentFormula).toList());
+        result.signals().stream().map(SubStructureSignal::fragmentFormula).toList());
     Assertions.assertEquals(List.of("CH4", "[13]CH4"),
-        result.signals().stream().map(SubstructureExplanation.Signal::lossFormula).toList());
+        result.signals().stream().map(SubStructureSignal::lossFormula).toList());
     Assertions.assertEquals(2, result.substructureIntensity());
     Assertions.assertEquals(precursor, FormulaUtils.calculateMzRatio(ion));
   }
@@ -110,9 +111,9 @@ class SubstructureExplanationTest {
   @Test
   void eliminationCountPrecedesHydrogenRearrangementAndMassError() {
     final var fragment = FormulaUtils.parse("C");
-    final var closer = new SubstructureExplanation.Candidate(Map.of("C", 1), fragment,
+    final var closer = new SubStructureCandidate(Map.of("C", 1), fragment,
         FormulaUtils.parse("H2O"), 0);
-    final var farther = new SubstructureExplanation.Candidate(Map.of("C", 1), fragment,
+    final var farther = new SubStructureCandidate(Map.of("C", 1), fragment,
         FormulaUtils.parse("HF"), .001);
     final var oneLoss = new StructureFragments.Match(List.of(), List.of(),
         Map.of(NeutralElimination.HF, 1), 2);
@@ -126,9 +127,9 @@ class SubstructureExplanationTest {
   @Test
   void equallyPlausibleStructuresUseMassErrorBeforeCutCount() {
     final var fragment = FormulaUtils.parse("C");
-    final var closer = new SubstructureExplanation.Candidate(Map.of("C", 1), fragment,
+    final var closer = new SubStructureCandidate(Map.of("C", 1), fragment,
         FormulaUtils.parse("CH4"), .0001);
-    final var farther = new SubstructureExplanation.Candidate(Map.of("C", 1), fragment,
+    final var farther = new SubStructureCandidate(Map.of("C", 1), fragment,
         FormulaUtils.parse("O"), .001);
     final var protonated = new StructureFragments.Match(List.of(), List.of(0, 1), Map.of(), -1);
     final var unshifted = new StructureFragments.Match(List.of(), List.of(0), Map.of(), 0);
@@ -149,9 +150,9 @@ class SubstructureExplanationTest {
     Assertions.assertNotNull(ring);
     Assertions.assertNotNull(chain);
     Assertions.assertEquals(ring.cutBonds().size(), chain.cutBonds().size());
-    final var ringCandidate = new SubstructureExplanation.Candidate(ringFormula,
+    final var ringCandidate = new SubStructureCandidate(ringFormula,
         FormulaUtils.parse("CH2"), FormulaUtils.parse("CH4"), 0);
-    final var chainCandidate = new SubstructureExplanation.Candidate(chainFormula,
+    final var chainCandidate = new SubStructureCandidate(chainFormula,
         FormulaUtils.parse("O"), FormulaUtils.parse("O2"), 0);
     Assertions.assertTrue(chainCandidate.preferredTo(ringCandidate, chain, ring, 1, index));
     Assertions.assertFalse(ringCandidate.preferredTo(chainCandidate, ring, chain, 1, index));

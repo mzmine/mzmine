@@ -29,7 +29,20 @@ package io.github.mzmine.modules.tools.msmsscore;
  * Select the evidence contributing to an explained intensity fraction.
  */
 public enum ExplainedSignalsMode {
-  PRE_EXPLAINED, PRE_EXPLAINED_AND_SUBSTRUCTURES, ALL;
+  /**
+   * explained intensity fraction already explained externally, e.g. by fragmentation rules.
+   */
+  PRE_EXPLAINED,
+
+  /**
+   * explained intensity fraction by pre-explained and substructure signals.
+   */
+  PRE_EXPLAINED_AND_SUBSTRUCTURES,
+
+  /**
+   * explained intensity fraction by pre-explained, substructure and sub formula signals.
+   */
+  ALL;
 
   /**
    * @param preExplainedIntensity intensity already explained by the caller

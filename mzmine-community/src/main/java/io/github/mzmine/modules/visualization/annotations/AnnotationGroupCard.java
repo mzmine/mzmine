@@ -26,18 +26,23 @@
 package io.github.mzmine.modules.visualization.annotations;
 
 import io.github.mzmine.datamodel.features.annotationpriority.AnnotationSummary;
+import io.github.mzmine.datamodel.features.compoundannotations.CompoundDBAnnotation;
 import io.github.mzmine.datamodel.features.compoundannotations.FeatureAnnotation;
 import io.github.mzmine.datamodel.features.types.annotations.AnnotationSummaryChart;
+import io.github.mzmine.datamodel.features.types.annotations.SynonymsType;
 import io.github.mzmine.datamodel.structures.MolecularStructure;
 import io.github.mzmine.javafx.components.factories.FxLabels;
 import io.github.mzmine.javafx.components.util.FxLayout;
 import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.modules.visualization.molstructure.Structure2DComponent;
+import io.github.mzmine.util.spectraldb.entry.DBEntryField;
+import io.github.mzmine.util.spectraldb.entry.SpectralDBAnnotation;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Stream;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -65,6 +70,7 @@ class AnnotationGroupCard extends ToggleButton {
   private static final double STRUCTURE_HEIGHT = 90d;
   private static final double CHART_WIDTH = 40d;
   private static final double HEADER_HEIGHT = 22d;
+  private static final double NAME_HEIGHT = 18d;
   private static final double BORDER_WIDTH = 2d;
   /**
    * Height of a card with a {@link #STRUCTURE_HEIGHT} structure. Cards fill the height they get,
@@ -112,19 +118,54 @@ class AnnotationGroupCard extends ToggleButton {
     chart.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
     chart.setAnnotation(best);
 
+    // decision: the name takes space from the structure, so the card keeps its height
     final Region structure = createStructure(best);
-    structure.prefHeightProperty().bind(contentHeight);
+    structure.prefHeightProperty().bind(contentHeight.map(h -> Math.max(0d, h - NAME_HEIGHT)));
+
+    final List<String> names = getNames();
+    // no wrap, a second line would change the card height
+    final Label name = FxLabels.newLabelNoWrap(
+        names.stream().min(Comparator.comparingInt(String::length)).orElse(""));
+    name.setAlignment(Pos.CENTER);
+    name.setMinSize(STRUCTURE_WIDTH, NAME_HEIGHT);
+    name.setPrefSize(STRUCTURE_WIDTH, NAME_HEIGHT);
+    name.setMaxSize(STRUCTURE_WIDTH, NAME_HEIGHT);
 
     // fill the height given by the parent, width stays the pref width
     setMaxSize(Region.USE_PREF_SIZE, Double.MAX_VALUE);
     selectedProperty().subscribe(selected -> setStyle(selected ? SELECTED_STYLE : STYLE));
     final VBox box = new VBox(header,
-        FxLayout.newHBox(Pos.CENTER_LEFT, Insets.EMPTY, 0, chart, structure));
+        FxLayout.newHBox(Pos.CENTER_LEFT, Insets.EMPTY, 0, chart, new VBox(structure, name)));
     box.setAlignment(Pos.TOP_CENTER);
     box.setFillWidth(false);
     setGraphic(box);
-    // annotation is never null, see FeatureAnnotationsPane
-    setTooltip(new Tooltip(best.annotation().getCompoundName()));
+    if (!names.isEmpty()) {
+      setTooltip(new Tooltip(String.join("\n", names)));
+    }
+  }
+
+  /**
+   * @return the distinct compound names, IUPAC names and synonyms of all grouped annotations
+   */
+  private @NotNull List<String> getNames() {
+    return annotations.stream().map(AnnotationSummary::annotation).filter(Objects::nonNull).flatMap(
+            a -> Stream.concat(Stream.of(a.getCompoundName(), a.getIupacName()),
+                getSynonyms(a).stream())).filter(Objects::nonNull).map(String::strip)
+        .filter(n -> !n.isEmpty()).distinct().toList();
+  }
+
+  /**
+   * @param annotation the annotation
+   * @return the synonyms of spectral library and compound database matches, empty otherwise
+   */
+  private static @NotNull List<String> getSynonyms(@NotNull FeatureAnnotation annotation) {
+    final Object synonyms = switch (annotation) {
+      case SpectralDBAnnotation match -> match.getEntry().getOrElse(DBEntryField.SYNONYMS, null);
+      case CompoundDBAnnotation match -> match.get(SynonymsType.class);
+      default -> null;
+    };
+    return synonyms instanceof List<?> list ? list.stream().map(String::valueOf).toList()
+        : List.of();
   }
 
   /**
@@ -162,10 +203,9 @@ class AnnotationGroupCard extends ToggleButton {
       }
     }
     if (content == null) {
-      // no structure: show the name, or the formula if there is no name
+      // no structure: show the formula, the name is already shown below
       final FeatureAnnotation a = best.annotation();
-      final String text = a == null ? "" : Objects.requireNonNullElse(a.getCompoundName(),
-          Objects.requireNonNullElse(a.getFormula(), ""));
+      final String text = a == null ? "" : Objects.requireNonNullElse(a.getFormula(), "");
       final Label label = FxLabels.newLabel(text);
       label.setWrapText(true);
       content = new BorderPane(label);
