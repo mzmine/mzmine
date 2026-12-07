@@ -324,7 +324,7 @@ public class DialogLoggerUtil {
    * the maximum sizes
    */
   public static @NotNull Alert createAlert(final @NotNull AlertType type,
-      final @Nullable Window owner, final @NotNull String title, final @NotNull Node content,
+      final @Nullable Window owner, final @Nullable String title, final @NotNull Node content,
       @Nullable final ButtonType... buttons) {
     if (content instanceof TextFlow textFlow && Insets.EMPTY.equals(textFlow.getPadding())) {
       textFlow.setPadding(FxLayout.DEFAULT_PADDING_INSETS);
