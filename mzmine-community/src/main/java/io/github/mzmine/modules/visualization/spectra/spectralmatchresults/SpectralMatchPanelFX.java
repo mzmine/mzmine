@@ -129,6 +129,7 @@ public class SpectralMatchPanelFX extends GridPane {
   private boolean setCoupleZoomY;
   private XYPlot queryPlot;
   private XYPlot libraryPlot;
+  private SpectralMatchPeakSelection peakSelection;
   private VBox metaDataPanel;
   private ScrollPane metaDataScroll;
   private GridPane pnExport;
@@ -320,9 +321,9 @@ public class SpectralMatchPanelFX extends GridPane {
     matchNote.setTextFill(Color.BLACK);
     VBox.setMargin(matchNote, new Insets(0, 8, 4, 8));
     metaDataPanel.getChildren().addAll(peakInfo, matchNote);
-    new SpectralMatchPeakSelection(hit, queryPlot, libraryPlot,
-        newComponent instanceof Structure2DComponent view ? view : null, peakInfo,
-        matchNote).attach(mirrorChart);
+    peakSelection = new SpectralMatchPeakSelection(hit, queryPlot, libraryPlot,
+        newComponent instanceof Structure2DComponent view ? view : null, peakInfo, matchNote);
+    peakSelection.attach(mirrorChart);
 
     ColumnConstraints ccMetadata1 = new ColumnConstraints(META_WIDTH / 2d, -1, Double.MAX_VALUE,
         Priority.ALWAYS, HPos.LEFT, false);
@@ -442,6 +443,13 @@ public class SpectralMatchPanelFX extends GridPane {
 
   public EChartViewer getMirrorChart() {
     return mirrorChart;
+  }
+
+  /**
+   * @return peak selection and fragment labels of the mirror chart
+   */
+  @NotNull SpectralMatchPeakSelection getPeakSelection() {
+    return peakSelection;
   }
 
   public void setCoupleZoomY(boolean selected) {
