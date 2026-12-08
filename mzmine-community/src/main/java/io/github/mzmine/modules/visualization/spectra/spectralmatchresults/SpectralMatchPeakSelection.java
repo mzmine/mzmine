@@ -123,9 +123,13 @@ final class SpectralMatchPeakSelection {
    * @param viewer mirror chart whose subplots contain the query and library spectra
    */
   void attach(final @NotNull EChartViewer viewer) {
-    // decision: snap by m/z so a weak peak is selectable from the space above its stick.
-    query.setRangeCrosshairLockedOnData(false);
-    library.setRangeCrosshairLockedOnData(false);
+    // decision: lock both crosshairs on data so the renderer snaps to the peak apex closest to
+    // the click in pixel distance, not just in m/z. A weak peak next to a tall one stays
+    // selectable by clicking near its own apex.
+    for (final XYPlot plot : List.of(query, library)) {
+      plot.setDomainCrosshairLockedOnData(true);
+      plot.setRangeCrosshairLockedOnData(true);
+    }
     final ChartCanvas canvas = viewer.getCanvas();
     canvas.addEventFilter(MouseEvent.MOUSE_CLICKED, click -> selectAt(canvas, click));
     viewer.getChart().addProgressListener(event -> {
@@ -171,11 +175,13 @@ final class SpectralMatchPeakSelection {
   }
 
   /**
-   * @param plot clicked subplot after its renderer has snapped the domain crosshair to a peak
+   * @param plot clicked subplot after its renderer has snapped both crosshairs to a peak apex
    */
   private void explainCrosshair(final @NotNull XYPlot plot) {
     final double mz = plot.getDomainCrosshairValue();
-    final var peak = PlotCursorUtils.moveDomainCursorFindInData(null, datasets(plot), mz);
+    // assumption: the bar renderer snaps to the exact (m/z, intensity) of a data item.
+    final var peak = PlotCursorUtils.moveCursorFindInData(null, datasets(plot), mz,
+        plot.getRangeCrosshairValue());
     if (peak.getDataset() == null || !plot.getDomainAxis().getRange().contains(mz)) {
       plot.setDomainCrosshairVisible(false);
       info.setText(PROMPT);
