@@ -33,6 +33,8 @@ import io.github.mzmine.datamodel.impl.masslist.SimpleMassList;
 import io.github.mzmine.datamodel.structures.MolecularStructure;
 import io.github.mzmine.datamodel.structures.StructureParser;
 import io.github.mzmine.modules.io.projectload.version_3_0.CONST;
+import io.github.mzmine.modules.io.projectload.version_3_0.SharedSpectraLoader;
+import io.github.mzmine.modules.io.projectsave.SharedSpectraSaver;
 import io.github.mzmine.modules.tools.isotopeprediction.IsotopePatternCalculator;
 import io.github.mzmine.util.FormulaUtils;
 import io.github.mzmine.util.MemoryMapStorage;
@@ -116,11 +118,19 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
     this(storage, mzValues, intensityValues, null, null);
   }
 
-  public static SpectralLibraryEntry loadFromXML(XMLStreamReader reader, MZmineProject project)
-      throws XMLStreamException {
+  /**
+   * @return the loaded entry. Null if the element references a shared entry that failed to load,
+   * see {@link SharedSpectraLoader}.
+   */
+  public static @Nullable SpectralLibraryEntry loadFromXML(XMLStreamReader reader,
+      MZmineProject project) throws XMLStreamException {
     if (!(reader.isStartElement() && reader.getLocalName().equals(XML_ELEMENT_ENTRY))) {
       throw new IllegalStateException(
           "Cannot load spectral db entry from the current element. Wrong name.");
+    }
+
+    if (SharedSpectraLoader.isReference(reader)) {
+      return SharedSpectraLoader.resolveReference(reader, SpectralLibraryEntry.class);
     }
 
     double[] mzs = null;
@@ -257,6 +267,11 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
 
   @Override
   public void saveToXML(XMLStreamWriter writer) throws XMLStreamException {
+    // during project save, the entry is written once and referenced by all matches
+    if (SharedSpectraSaver.writeReference(writer, XML_ELEMENT_ENTRY, this)) {
+      return;
+    }
+
     writer.writeStartElement(XML_ELEMENT_ENTRY);
     if (getLibraryName() != null) {
       writer.writeAttribute(XML_LIBRARY_FILE_NAME_ATTR, getLibraryName());

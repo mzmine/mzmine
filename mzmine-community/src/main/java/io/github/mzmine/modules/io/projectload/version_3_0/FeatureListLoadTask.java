@@ -51,6 +51,7 @@ import io.github.mzmine.modules.dataprocessing.filter_sortannotations.PreferredA
 import io.github.mzmine.modules.dataprocessing.norm_intensity.IntensityNormalizerModule;
 import io.github.mzmine.modules.io.projectload.CachedIMSRawDataFile;
 import io.github.mzmine.modules.io.projectsave.FeatureListSaveTask;
+import io.github.mzmine.modules.io.projectsave.SharedSpectraSaver;
 import io.github.mzmine.parameters.ParameterUtils;
 import io.github.mzmine.taskcontrol.AbstractTask;
 import io.github.mzmine.taskcontrol.TaskStatus;
@@ -189,6 +190,10 @@ public class FeatureListLoadTask extends AbstractTask {
       // enable caching of mobility scans during project import.
       project.setProjectLoadImsImportCaching(true);
 
+      // spectra referenced by many annotations and feature lists are stored once
+      final SharedSpectraLoader sharedSpectra = SharedSpectraLoader.load(
+          new File(tempDirectory.toFile(), SharedSpectraSaver.FILE_NAME), project);
+
       for (File flistFile : files) {
         if (isCanceled()) {
           return;
@@ -206,7 +211,7 @@ public class FeatureListLoadTask extends AbstractTask {
                   + metadataFile.getAbsolutePath());
           continue;
         }
-        parseFeatureList(storage, project, flist, flistFile);
+        parseFeatureList(storage, project, flist, flistFile, sharedSpectra);
 
         loadR2RNetworkingMaps(flist, flistFile);
 
@@ -220,6 +225,12 @@ public class FeatureListLoadTask extends AbstractTask {
         project.addFeatureList(flist);
         loadedFeatureLists.add(flist);
         processedFlists++;
+      }
+
+      if (sharedSpectra.getUnresolvedReferences() > 0) {
+        logger.warning(("%d references to shared spectra could not be resolved. Library matches "
+            + "without their library entry were skipped, other values were loaded without the "
+            + "spectrum.").formatted(sharedSpectra.getUnresolvedReferences()));
       }
     } catch (Exception e) {
       e.printStackTrace();
@@ -276,14 +287,15 @@ public class FeatureListLoadTask extends AbstractTask {
   }
 
   private void parseFeatureList(MemoryMapStorage storage, MZmineProject project,
-      ModularFeatureList flist, File flistFile) {
+      ModularFeatureList flist, File flistFile, SharedSpectraLoader sharedSpectra) {
     currentFlist = flist.getName();
     processedRows = 0;
     totalRows = flist.getNumberOfRows();
 
     try (InputStream fis = new FileInputStream(flistFile)) {
       final XMLInputFactory xif = XMLInputFactory.newInstance();
-      final XMLStreamReader reader = xif.createXMLStreamReader(fis);
+      // resolves references to shared spectra
+      final XMLStreamReader reader = sharedSpectra.wrap(xif.createXMLStreamReader(fis));
 
       while (reader.hasNext()) {
         if (isCanceled()) {

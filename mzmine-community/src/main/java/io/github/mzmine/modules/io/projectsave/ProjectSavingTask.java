@@ -388,10 +388,13 @@ public class ProjectSavingTask extends AbstractTask {
   private void savePeakLists(ZipOutputStream zipStream)
       throws IOException, TransformerConfigurationException, SAXException {
 
+    // spectra referenced by many annotations and feature lists are only written once at the end
+    final SharedSpectraSaver sharedSpectra = new SharedSpectraSaver();
+
     final List<FeatureList> currentFeatureLists = savedProject.getCurrentFeatureLists();
     for (FeatureList featureList : currentFeatureLists) {
       FeatureListSaveTask saveTask = new FeatureListSaveTask((ModularFeatureList) featureList,
-          zipStream);
+          zipStream, sharedSpectra);
 
       AtomicBoolean finished = new AtomicBoolean(false);
       saveTask.addTaskStatusListener((_, newStatus, _) -> {
@@ -412,8 +415,14 @@ public class ProjectSavingTask extends AbstractTask {
       }
 
       if (isCanceled()) {
-        break;
+        return;
       }
+    }
+
+    if (!sharedSpectra.isEmpty()) {
+      currentSavedObjectName = "shared spectra";
+      zipStream.putNextEntry(new ZipEntry(SharedSpectraSaver.FILE_NAME));
+      sharedSpectra.write(zipStream);
     }
   }
 

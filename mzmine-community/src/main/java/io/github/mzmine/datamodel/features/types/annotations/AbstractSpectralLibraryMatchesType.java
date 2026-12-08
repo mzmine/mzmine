@@ -117,8 +117,12 @@ public sealed abstract class AbstractSpectralLibraryMatchesType extends
       } else if (reader.getLocalName().equals(FeatureAnnotation.XML_ELEMENT)
           && reader.getAttributeValue(null, FeatureAnnotation.XML_TYPE_ATTR)
           .equals(SpectralDBAnnotation.XML_ATTR)) {
-        ids.add(SpectralDBAnnotation.loadFromXML(reader, project, flist, row,
-            project.getCurrentRawDataFiles()));
+        // null if the library entry failed to load
+        final FeatureAnnotation annotation = SpectralDBAnnotation.loadFromXML(reader, project,
+            flist, row, project.getCurrentRawDataFiles());
+        if (annotation != null) {
+          ids.add(annotation);
+        }
       }
     }
 
