@@ -4,7 +4,9 @@ import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.gui.DefaultHeadlessDesktop;
 import io.github.mzmine.gui.Desktop;
 import io.github.mzmine.gui.DesktopService;
+import io.github.mzmine.modules.io.projectload.version_3_0.FeatureListLoadTask;
 import io.github.mzmine.modules.io.projectsave.RawDataFileSaveHandler;
+import io.github.mzmine.modules.visualization.projectmetadata.io.ProjectMetadataProjectIO;
 import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.taskcontrol.TaskStatus;
 import java.io.File;
@@ -30,6 +32,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.MockedConstruction;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 import testutils.MZmineTestUtil;
 
 /**
@@ -63,7 +68,7 @@ class ProjectLoadLibraryImportOptionTest {
     previousDesktop = DesktopService.getDesktop();
     DesktopService.setDesktop(new DefaultHeadlessDesktop());
     missingLibrary = new File(tempDir, "missing_library.json");
-    project = createProjectWithLibrary(missingLibrary);
+    project = createProjectWithLibrary(missingLibrary, false);
   }
 
   @AfterEach
@@ -97,37 +102,85 @@ class ProjectLoadLibraryImportOptionTest {
   }
 
   /**
+   * The MS data import batch is the last entry of this project, so no later entry stops the
+   * opening task after the import failed.
+   */
+  @Test
+  void failedImportAsLastEntryLoadsNoMetadataAndFeatureLists()
+      throws IOException, URISyntaxException {
+    final File batchLast = createProjectWithLibrary(missingLibrary, true);
+    final ProjectOpeningTask task = new ProjectOpeningTask(
+        ProjectLoaderParameters.create(batchLast, false, false, true), Instant.now());
+
+    // both mocks only act on this thread, the opening task runs on it
+    try (final MockedStatic<ProjectMetadataProjectIO> metadataIO = Mockito.mockStatic(
+        ProjectMetadataProjectIO.class);
+        final MockedConstruction<FeatureListLoadTask> featureListLoads = Mockito.mockConstruction(
+            FeatureListLoadTask.class)) {
+      task.run();
+
+      Assertions.assertEquals(TaskStatus.ERROR, task.getStatus());
+      Assertions.assertTrue(task.getErrorMessage().contains(missingLibrary.getAbsolutePath()),
+          task.getErrorMessage());
+      metadataIO.verifyNoInteractions();
+      Assertions.assertTrue(featureListLoads.constructed().isEmpty(),
+          "the feature lists were loaded after the MS data import failed");
+    }
+    Assertions.assertEquals(0, ProjectService.getProject().getDataFiles().length);
+  }
+
+  /**
    * Copies dom_test.mzmine into the temp dir and lists the library in its MS data import.
    *
-   * @param library the library file to list
+   * @param library         the library file to list
+   * @param importBatchLast write the MS data import batch as the last entry of the project
    * @return the copied project
    */
-  private @NotNull File createProjectWithLibrary(@NotNull final File library)
-      throws IOException, URISyntaxException {
+  private @NotNull File createProjectWithLibrary(@NotNull final File library,
+      final boolean importBatchLast) throws IOException, URISyntaxException {
     final File source = new File(Objects.requireNonNull(
             ProjectLoadLibraryImportOptionTest.class.getClassLoader()
                 .getResource("rawdatafiles/dom_test.mzmine"), "missing test project").toURI());
-    final File target = new File(tempDir, "dom_test_with_library.mzmine");
+    final File target = new File(tempDir,
+        importBatchLast ? "dom_test_batch_last.mzmine" : "dom_test_with_library.mzmine");
 
     try (final ZipFile zip = new ZipFile(source);
         final OutputStream fileOut = Files.newOutputStream(target.toPath());
         final ZipOutputStream out = new ZipOutputStream(fileOut)) {
+      byte[] batch = null;
       final Enumeration<? extends ZipEntry> entries = zip.entries();
       while (entries.hasMoreElements()) {
         final ZipEntry entry = entries.nextElement();
-        out.putNextEntry(new ZipEntry(entry.getName()));
         try (final InputStream in = zip.getInputStream(entry)) {
-          if (entry.getName().equals(RawDataFileSaveHandler.RAW_DATA_IMPORT_BATCH_FILENAME)) {
-            out.write(addLibrary(new String(in.readAllBytes(), StandardCharsets.UTF_8), library)
-                .getBytes(StandardCharsets.UTF_8));
-          } else {
-            in.transferTo(out);
+          if (!entry.getName().equals(RawDataFileSaveHandler.RAW_DATA_IMPORT_BATCH_FILENAME)) {
+            writeEntry(out, entry.getName(), in.readAllBytes());
+            continue;
+          }
+          batch = addLibrary(new String(in.readAllBytes(), StandardCharsets.UTF_8),
+              library).getBytes(StandardCharsets.UTF_8);
+          if (!importBatchLast) {
+            writeEntry(out, entry.getName(), batch);
           }
         }
-        out.closeEntry();
+      }
+      Assertions.assertNotNull(batch, "test project has no MS data import batch");
+      if (importBatchLast) {
+        writeEntry(out, RawDataFileSaveHandler.RAW_DATA_IMPORT_BATCH_FILENAME, batch);
       }
     }
     return target;
+  }
+
+  /**
+   * @param out     the project zip
+   * @param name    the entry name
+   * @param content the entry content
+   */
+  private static void writeEntry(@NotNull final ZipOutputStream out, @NotNull final String name,
+      final byte @NotNull [] content) throws IOException {
+    out.putNextEntry(new ZipEntry(name));
+    out.write(content);
+    out.closeEntry();
   }
 
   /**
