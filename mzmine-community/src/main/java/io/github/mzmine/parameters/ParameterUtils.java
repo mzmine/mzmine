@@ -181,12 +181,19 @@ public class ParameterUtils {
    * @param sourceParam source parameter is set to target
    * @param targetParam target parameter
    */
-  public static void copyParameterValue(final Parameter sourceParam, final Parameter targetParam) {
+  public static void copyParameterValue(@NotNull final Parameter sourceParam,
+      @NotNull final Parameter targetParam) {
     try {
       targetParam.setValue(sourceParam.getValue());
       if (targetParam instanceof EmbeddedParameterSet<?, ?> targetEm
           && sourceParam instanceof EmbeddedParameterSet<?, ?> sourceEm) {
-        copyParameters(sourceEm.getEmbeddedParameters(), targetEm.getEmbeddedParameters());
+        final ParameterSet sourceEmbedded = sourceEm.getEmbeddedParameters();
+        final ParameterSet targetEmbedded = targetEm.getEmbeddedParameters();
+        // decision: a module options combo without a selected option (e.g., after loading a
+        // removed option) has no embedded parameters, the selection (null) was copied above
+        if (sourceEmbedded != null && targetEmbedded != null) {
+          copyParameters(sourceEmbedded, targetEmbedded);
+        }
       }
       if (targetParam instanceof EmbeddedParameter<?, ?, ?> targetEm
           && sourceParam instanceof EmbeddedParameter<?, ?, ?> sourceEm) {
@@ -272,10 +279,16 @@ public class ParameterUtils {
         }
 
         if (param1 instanceof EmbeddedParameterSet embedded1
-            && param2 instanceof EmbeddedParameterSet embedded2 && !equalValues(
-            embedded1.getEmbeddedParameters(), embedded2.getEmbeddedParameters(),
-            skipFileParameters, skipRawDataFileParameters)) {
-          return false;
+            && param2 instanceof EmbeddedParameterSet embedded2) {
+          final ParameterSet embeddedParams1 = embedded1.getEmbeddedParameters();
+          final ParameterSet embeddedParams2 = embedded2.getEmbeddedParameters();
+          // decision: two module options combos without a selected option (e.g., after loading a
+          // removed option) have no embedded parameters to compare. Only compare if at least one
+          // is set, param1.valueEquals(param2) below still compares the selection
+          if ((embeddedParams1 != null || embeddedParams2 != null) && !equalValues(embeddedParams1,
+              embeddedParams2, skipFileParameters, skipRawDataFileParameters)) {
+            return false;
+          }
         }
 
         if (!param1.valueEquals(param2)) {

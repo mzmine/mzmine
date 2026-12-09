@@ -49,7 +49,8 @@ import org.jetbrains.annotations.Nullable;
 
 class AppliedMethodsToStringUtils {
 
-  static String parameterToString(Parameter<?> parameter, @Nullable String prefix) {
+  static @NotNull String parameterToString(@NotNull final Parameter<?> parameter,
+      @Nullable final String prefix) {
     String name = parameter.getName();
     StringBuilder sb = new StringBuilder();
     if (prefix != null) {
@@ -71,7 +72,8 @@ class AppliedMethodsToStringUtils {
               sb);
       case ModuleOptionsEnumComboParameter<?> moe -> {
         // no summary for most embedded parameter sets, but here we need the selected value.
-        sb = appendParameterValue(moe.getValue().toString(), sb);
+        // value is null if no option is selected, e.g., an option removed after the project was saved
+        sb = appendParameterValue(moe.getValue(), sb);
         yield appedEmbeddedParameters(prefix, moe, sb);
       }
       case EmbeddedParameterSet<?, ?> eps -> {
@@ -114,9 +116,21 @@ class AppliedMethodsToStringUtils {
     return sb.toString();
   }
 
-  private static StringBuilder appedEmbeddedParameters(@Nullable String prefix,
-      @NotNull EmbeddedParameterSet<?, ?> eps, @NotNull StringBuilder sb) {
-    ParameterSet parameterSet = eps.getEmbeddedParameters();
+  /**
+   * Appends the embedded parameters, one per line
+   *
+   * @param prefix prefix of the parent parameter line, embedded lines are indented further
+   * @param eps    the parameter with embedded parameters
+   * @param sb     appended to
+   * @return the same builder, unchanged if there are no embedded parameters (e.g., a module
+   * options combo without a selected option)
+   */
+  private static @NotNull StringBuilder appedEmbeddedParameters(@Nullable final String prefix,
+      @NotNull final EmbeddedParameterSet<?, ?> eps, @NotNull final StringBuilder sb) {
+    final ParameterSet parameterSet = eps.getEmbeddedParameters();
+    if (parameterSet == null) {
+      return sb;
+    }
     for (Parameter<?> parameter1 : parameterSet.getParameters()) {
       sb.append("\n\t");
       sb.append(parameterToString(parameter1, prefix != null ? prefix + "\t" : "\t"));

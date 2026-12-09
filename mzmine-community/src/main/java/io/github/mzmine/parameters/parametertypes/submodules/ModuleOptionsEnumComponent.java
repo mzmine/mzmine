@@ -204,7 +204,11 @@ public class ModuleOptionsEnumComponent<EnumType extends Enum<EnumType> & Module
   }
 
 
-  public EnumType getValue() {
+  /**
+   * @return the selected option, null if no option is selected (e.g., after loading a removed
+   * option)
+   */
+  public @Nullable EnumType getValue() {
     return selectedValue.getValue();
   }
 
@@ -262,7 +266,12 @@ public class ModuleOptionsEnumComponent<EnumType extends Enum<EnumType> & Module
     }
   }
 
-  public void updateParameterSetFromComponents(ParameterSet parameters) {
+  /**
+   * Sets the values of the components of the shown option to the parameters
+   *
+   * @param parameters the parameters of the selected option
+   */
+  public void updateParameterSetFromComponents(@NotNull final ParameterSet parameters) {
     if (paramPane != null) {
       paramPane.updateParameterSetFromComponents(parameters);
     }
@@ -282,7 +291,11 @@ public class ModuleOptionsEnumComponent<EnumType extends Enum<EnumType> & Module
     return selectedValue;
   }
 
-  public EnumType getSelectedValue() {
+  /**
+   * @return the selected option, null if no option is selected (e.g., after loading a removed
+   * option)
+   */
+  public @Nullable EnumType getSelectedValue() {
     return selectedValue.get();
   }
 
