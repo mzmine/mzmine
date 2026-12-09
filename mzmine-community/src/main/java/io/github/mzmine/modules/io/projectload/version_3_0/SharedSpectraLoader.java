@@ -29,6 +29,10 @@ import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.modules.io.projectsave.SharedSpectraSaver;
+import io.github.mzmine.util.MemoryMapStorage;
+import io.github.mzmine.util.spectraldb.entry.LibraryEntryIndex;
+import io.github.mzmine.util.spectraldb.entry.SpectralDBEntry;
+import io.github.mzmine.util.spectraldb.entry.SpectralLibrary;
 import io.github.mzmine.util.spectraldb.entry.SpectralLibraryEntry;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -38,6 +42,8 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collection;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -52,23 +58,33 @@ import org.jetbrains.annotations.Nullable;
  * Loads the spectra written by {@link SharedSpectraSaver} before the feature lists and resolves the
  * references in the feature list data to these single instances. A spectrum that fails to load
  * resolves to null, the loaders of the referencing values decide what to do without it.
+ * <p>
+ * Library entries read during the load are replaced by the identical entry of their library, if
+ * the library is loaded. Otherwise their signals move to mapped memory, see
+ * {@link #reuseOrMapLibraryEntry(XMLStreamReader, SpectralDBEntry)}.
  */
 public final class SharedSpectraLoader {
 
   private static final Logger logger = Logger.getLogger(SharedSpectraLoader.class.getName());
 
-  private final Int2ObjectMap<Object> spectra;
+  private final Int2ObjectMap<Object> spectra = new Int2ObjectOpenHashMap<>();
   private final AtomicInteger unresolvedReferences = new AtomicInteger();
+  private final AtomicInteger reusedLibraryEntries = new AtomicInteger();
+  private final AtomicInteger copiedLibraryEntries = new AtomicInteger();
+  // built on first use, only for libraries that entries of the project point to
+  private final Map<SpectralLibrary, LibraryEntryIndex> libraryIndexes = new IdentityHashMap<>();
+  // for library entries without a loaded library, created on first use
+  private @Nullable MemoryMapStorage storage;
+  private boolean storageCreated;
 
-  private SharedSpectraLoader(@NotNull Int2ObjectMap<Object> spectra) {
-    this.spectra = spectra;
+  private SharedSpectraLoader() {
   }
 
   /**
    * @return a loader without spectra, for projects saved before spectra were shared
    */
   public static @NotNull SharedSpectraLoader empty() {
-    return new SharedSpectraLoader(new Int2ObjectOpenHashMap<>());
+    return new SharedSpectraLoader();
   }
 
   /**
@@ -83,11 +99,14 @@ public final class SharedSpectraLoader {
       return empty();
     }
 
-    final Int2ObjectMap<Object> spectra = new Int2ObjectOpenHashMap<>();
+    final SharedSpectraLoader loader = new SharedSpectraLoader();
+    final Int2ObjectMap<Object> spectra = loader.spectra;
     // the same files the data types use to load scans
     final Collection<RawDataFile> files = project.getCurrentRawDataFiles();
     try (InputStream is = new BufferedInputStream(new FileInputStream(file))) {
-      final XMLStreamReader reader = XMLInputFactory.newInstance().createXMLStreamReader(is);
+      // wrapped to reuse or map the library entries of the store as well
+      final XMLStreamReader reader = loader.wrap(
+          XMLInputFactory.newInstance().createXMLStreamReader(is));
       while (reader.hasNext()) {
         if (!(reader.next() == XMLStreamReader.START_ELEMENT
             && reader.getLocalName().equals(CONST.XML_SHARED_SPECTRUM_ELEMENT))) {
@@ -113,7 +132,7 @@ public final class SharedSpectraLoader {
     }
 
     logger.info(() -> "Loaded %d shared spectra".formatted(spectra.size()));
-    return new SharedSpectraLoader(spectra);
+    return loader;
   }
 
   private static @Nullable Object readSpectrum(@NotNull XMLStreamReader reader,
@@ -188,6 +207,57 @@ public final class SharedSpectraLoader {
   }
 
   /**
+   * Replaces a library entry read during a project load by the identical entry of its library, if
+   * the library is loaded, so matches share the library instance like before saving. Otherwise the
+   * signals move to mapped memory: the storage of the library or one storage of this loader. The
+   * storage is null if the user keeps these spectra in RAM, then the entry stays on the heap.
+   *
+   * @param reader the reader that read the entry
+   * @param loaded the entry read from the project with its signals on the heap
+   * @return the library entry, a copy in mapped memory or loaded itself outside of a project load
+   */
+  public static @NotNull SpectralLibraryEntry reuseOrMapLibraryEntry(
+      @NotNull XMLStreamReader reader, @NotNull SpectralDBEntry loaded) {
+    if (!(reader instanceof SharingXMLStreamReader sharing)) {
+      return loaded;
+    }
+    return sharing.loader.reuseOrMap(loaded);
+  }
+
+  private @NotNull SpectralLibraryEntry reuseOrMap(@NotNull SpectralDBEntry loaded) {
+    final SpectralLibrary library = loaded.getLibrary();
+    if (library != null) {
+      final SpectralDBEntry same = getIndex(library).findIdentical(loaded);
+      if (same != null) {
+        reusedLibraryEntries.incrementAndGet();
+        return same;
+      }
+    }
+
+    copiedLibraryEntries.incrementAndGet();
+    // decision: follow the library, its storage is null if its entries are kept in RAM
+    final MemoryMapStorage target = library != null ? library.getStorage() : getStorage();
+    if (target == null) {
+      return loaded;
+    }
+    final int numSignals = loaded.getNumberOfDataPoints();
+    return new SpectralDBEntry(target, loaded.getMzValues(new double[numSignals]),
+        loaded.getIntensityValues(new double[numSignals]), loaded.getFields(), library);
+  }
+
+  private synchronized @NotNull LibraryEntryIndex getIndex(@NotNull SpectralLibrary library) {
+    return libraryIndexes.computeIfAbsent(library, LibraryEntryIndex::new);
+  }
+
+  private synchronized @Nullable MemoryMapStorage getStorage() {
+    if (!storageCreated) {
+      storage = MemoryMapStorage.forMassList();
+      storageCreated = true;
+    }
+    return storage;
+  }
+
+  /**
    * @return a reader that resolves references to the spectra of this loader
    */
   public @NotNull XMLStreamReader wrap(@NotNull XMLStreamReader reader) {
@@ -206,8 +276,22 @@ public final class SharedSpectraLoader {
   }
 
   /**
-   * Feature list reader of a project load. Only marks the stream, so the spectrum load methods can
-   * resolve references from {@link #loader}.
+   * @return number of library entries that were replaced by the identical entry of their library
+   */
+  public int getReusedLibraryEntries() {
+    return reusedLibraryEntries.get();
+  }
+
+  /**
+   * @return number of library entries without an identical entry in a loaded library
+   */
+  public int getCopiedLibraryEntries() {
+    return copiedLibraryEntries.get();
+  }
+
+  /**
+   * Reader of a project load. Only marks the stream, so the spectrum load methods can resolve
+   * references and reuse library entries with {@link #loader}.
    */
   private static final class SharingXMLStreamReader extends StreamReaderDelegate {
 

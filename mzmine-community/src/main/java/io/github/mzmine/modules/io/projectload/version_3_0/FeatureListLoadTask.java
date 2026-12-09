@@ -227,6 +227,9 @@ public class FeatureListLoadTask extends AbstractTask {
         processedFlists++;
       }
 
+      logger.info(() -> ("Library entries of the project: %d share the instance of their loaded "
+          + "library, %d were loaded as copies").formatted(sharedSpectra.getReusedLibraryEntries(),
+          sharedSpectra.getCopiedLibraryEntries()));
       if (sharedSpectra.getUnresolvedReferences() > 0) {
         logger.warning(("%d references to shared spectra could not be resolved. Library matches "
             + "without their library entry were skipped, other values were loaded without the "

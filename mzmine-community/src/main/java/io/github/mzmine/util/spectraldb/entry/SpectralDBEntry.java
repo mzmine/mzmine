@@ -119,6 +119,12 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
   }
 
   /**
+   * During a project load the entry is replaced by the identical entry of its loaded library or its
+   * signals are stored in mapped memory, see
+   * {@link SharedSpectraLoader#reuseOrMapLibraryEntry(XMLStreamReader, SpectralDBEntry)}.
+   *
+   * @param reader  positioned at the start of the entry element
+   * @param project to find the library of the entry
    * @return the loaded entry. Null if the element references a shared entry that failed to load,
    * see {@link SharedSpectraLoader}.
    */
@@ -159,15 +165,16 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
     assert mzs != null && intensities != null;
     assert mzs.length == intensities.length;
 
+    SpectralLibrary library = null;
     if (libraryFileName != null) {
       // library.name used to contain the size as well, therefore match for both name with size and without
-      final SpectralLibrary library = project.getCurrentSpectralLibraries().stream().filter(
+      library = project.getCurrentSpectralLibraries().stream().filter(
               l -> l.getName().equals(libraryFileName) || l.getNameWithSize().equals(libraryFileName))
           .findFirst().orElse(null);
-      return new SpectralDBEntry(null, mzs, intensities, fields, library);
-    } else {
-      return new SpectralDBEntry(null, mzs, intensities, fields);
     }
+    final SpectralDBEntry loaded = new SpectralDBEntry(null, mzs, intensities, fields, library);
+    // during a project load: the identical library entry or a copy in mapped memory
+    return SharedSpectraLoader.reuseOrMapLibraryEntry(reader, loaded);
   }
 
   private static Map<DBEntryField, Object> loadDBEntriesFromXML(XMLStreamReader reader)

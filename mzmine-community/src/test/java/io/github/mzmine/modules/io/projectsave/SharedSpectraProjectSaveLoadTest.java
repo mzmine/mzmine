@@ -25,11 +25,6 @@
 
 package io.github.mzmine.modules.io.projectsave;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import integrationtest.IntegrationTest;
 import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.Scan;
@@ -43,6 +38,7 @@ import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.taskcontrol.TaskStatus;
 import io.github.mzmine.util.spectraldb.entry.DBEntryField;
 import io.github.mzmine.util.spectraldb.entry.SpectralDBAnnotation;
+import io.github.mzmine.util.spectraldb.entry.SpectralLibraryEntry;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -59,6 +55,7 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -96,19 +93,20 @@ class SharedSpectraProjectSaveLoadTest {
         .getResource("rawdatafiles/dom_test.mzmine").getFile());
     openProject(oldProject);
     final List<String> before = describeLibraryMatches(ProjectService.getProject());
-    assertFalse(before.isEmpty(), "test project needs library matches");
+    Assertions.assertFalse(before.isEmpty(), "test project needs library matches");
 
     final File newProject = tempDir.resolve("shared_spectra.mzmine").toFile();
-    saveProject(newProject);
+    saveProject(newProject, ProjectSaveOption.STANDALONE);
     try (ZipFile zip = new ZipFile(newProject)) {
-      assertNotNull(zip.getEntry(SharedSpectraSaver.FILE_NAME), "shared spectra file is missing");
+      Assertions.assertNotNull(zip.getEntry(SharedSpectraSaver.FILE_NAME),
+          "shared spectra file is missing");
     }
 
     MZmineTestUtil.clearProjectAndLibraries();
     openProject(newProject);
     final List<String> after = describeLibraryMatches(ProjectService.getProject());
 
-    assertEquals(before, after);
+    Assertions.assertEquals(before, after);
   }
 
   /**
@@ -124,17 +122,17 @@ class SharedSpectraProjectSaveLoadTest {
     final List<String> matchesBefore = describeLibraryMatches(ProjectService.getProject());
     final List<String> fragmentScansBefore = describeFragmentScans(ProjectService.getProject());
     final List<String> queryInstancesBefore = describeQueryInstances(ProjectService.getProject());
-    assertFalse(matchesBefore.isEmpty(), "batch needs library matches");
+    Assertions.assertFalse(matchesBefore.isEmpty(), "batch needs library matches");
 
     final File project = tempDir.resolve("mse_shared_spectra.mzmine").toFile();
-    saveProject(project);
+    saveProject(project, ProjectSaveOption.STANDALONE);
 
     // every pseudo spectrum and library entry is written once, but referenced more often
     int spectra = 0;
     int references = 0;
     try (ZipFile zip = new ZipFile(project)) {
       final ZipEntry shared = zip.getEntry(SharedSpectraSaver.FILE_NAME);
-      assertNotNull(shared, "shared spectra file is missing");
+      Assertions.assertNotNull(shared, "shared spectra file is missing");
       spectra = countMatches(zip, shared, "<" + CONST.XML_SHARED_SPECTRUM_ELEMENT + " ");
       for (ZipEntry entry : Collections.list(zip.entries())) {
         if (entry.getName().endsWith(FeatureListSaveTask.DATA_FILE_SUFFIX)) {
@@ -142,16 +140,57 @@ class SharedSpectraProjectSaveLoadTest {
         }
       }
     }
-    assertTrue(spectra > 0);
-    assertTrue(references > spectra, "%d references to %d spectra".formatted(references, spectra));
+    Assertions.assertTrue(spectra > 0);
+    Assertions.assertTrue(references > spectra,
+        "%d references to %d spectra".formatted(references, spectra));
 
     MZmineTestUtil.clearProjectAndLibraries();
     openProject(project);
+    final MZmineProject loaded = ProjectService.getProject();
 
-    assertEquals(matchesBefore, describeLibraryMatches(ProjectService.getProject()));
-    assertEquals(fragmentScansBefore, describeFragmentScans(ProjectService.getProject()));
+    Assertions.assertEquals(matchesBefore, describeLibraryMatches(loaded));
+    Assertions.assertEquals(fragmentScansBefore, describeFragmentScans(loaded));
     // matches that shared a query spectrum instance before saving share it again
-    assertEquals(queryInstancesBefore, describeQueryInstances(ProjectService.getProject()));
+    Assertions.assertEquals(queryInstancesBefore, describeQueryInstances(loaded));
+  }
+
+  /**
+   * A referencing project keeps the library files in its import batch, so the project load imports
+   * the library again. The loaded matches then use the entries of that library instead of copies.
+   * Standalone projects drop the library files, there the entries are copies in mapped memory.
+   */
+  @Test
+  void referencingProjectSharesTheEntriesOfTheImportedLibrary() throws IOException {
+    IntegrationTest.builder("rawdatafiles/integration_tests/mse", "mse_batch.mzbatch")
+        .tempDir(tempDir.toFile()).rawFiles("mse_20180205_0125.mzML")
+        .specLibsFullPath("spectral_libraries/integration_tests/massbank_eu_nist_for_mse.msp")
+        .build().runBatchGetCsvFile();
+    final List<String> matchesBefore = describeLibraryMatches(ProjectService.getProject());
+    Assertions.assertFalse(matchesBefore.isEmpty(), "batch needs library matches");
+    Assertions.assertEquals(0, countEntriesOutsideOfLibraries(ProjectService.getProject()));
+
+    final File project = tempDir.resolve("mse_referencing.mzmine").toFile();
+    saveProject(project, ProjectSaveOption.REFERENCING);
+    MZmineTestUtil.clearProjectAndLibraries();
+    openProject(project);
+    final MZmineProject loaded = ProjectService.getProject();
+
+    Assertions.assertEquals(matchesBefore, describeLibraryMatches(loaded));
+    Assertions.assertFalse(loaded.getCurrentSpectralLibraries().isEmpty(),
+        "the project load imports the library again");
+    Assertions.assertEquals(0, countEntriesOutsideOfLibraries(loaded));
+  }
+
+  /**
+   * @return number of library matches whose entry is not an instance of a loaded library
+   */
+  private static long countEntriesOutsideOfLibraries(MZmineProject project) {
+    final Set<SpectralLibraryEntry> libraryEntries = Collections.newSetFromMap(
+        new IdentityHashMap<>());
+    project.getCurrentSpectralLibraries().forEach(lib -> libraryEntries.addAll(lib.getEntries()));
+    return project.getCurrentFeatureLists().stream().flatMap(flist -> flist.getRows().stream())
+        .flatMap(row -> row.getSpectralLibraryMatches().stream()).map(SpectralDBAnnotation::getEntry)
+        .filter(entry -> !libraryEntries.contains(entry)).count();
   }
 
   /**
@@ -209,17 +248,17 @@ class SharedSpectraProjectSaveLoadTest {
     param.setParameter(ProjectLoaderParameters.projectFile, file);
     final ProjectOpeningTask task = new ProjectOpeningTask(param, Instant.now());
     task.run();
-    assertEquals(TaskStatus.FINISHED, task.getStatus(), task.getErrorMessage());
+    Assertions.assertEquals(TaskStatus.FINISHED, task.getStatus(), task.getErrorMessage());
   }
 
-  private static void saveProject(File file) {
+  private static void saveProject(File file, ProjectSaveOption option) {
     final ParameterSet param = new ProjectSaveAsParameters().cloneParameterSet();
     param.setParameter(ProjectSaveAsParameters.projectFile, file);
-    param.setParameter(ProjectSaveAsParameters.option, ProjectSaveOption.STANDALONE);
+    param.setParameter(ProjectSaveAsParameters.option, option);
     final ProjectSavingTask task = new ProjectSavingTask(ProjectService.getProject(), param,
         Instant.now());
     task.run();
-    assertEquals(TaskStatus.FINISHED, task.getStatus(), task.getErrorMessage());
+    Assertions.assertEquals(TaskStatus.FINISHED, task.getStatus(), task.getErrorMessage());
   }
 
   /**
