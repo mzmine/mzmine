@@ -67,6 +67,7 @@ public class ProjectOpeningTask extends AbstractTask {
   private final boolean mergeOntoExisting;
   private final boolean keepCurrentLibraries;
   private final boolean loadProjectConfiguration;
+  private final boolean importProjectLibraries;
 
   private File openFile;
   private final ParameterSet parameters;
@@ -93,6 +94,7 @@ public class ProjectOpeningTask extends AbstractTask {
     keepCurrentLibraries = parameters.getValue(ProjectLoaderParameters.keepLibraries);
     loadProjectConfiguration = parameters.getValue(
         ProjectLoaderParameters.loadProjectConfiguration);
+    importProjectLibraries = parameters.getValue(ProjectLoaderParameters.importProjectLibraries);
   }
 
   /**
@@ -375,6 +377,7 @@ public class ProjectOpeningTask extends AbstractTask {
     rawDataFileOpenHandler.setBatchFileStream(is);
     rawDataFileOpenHandler.setProject(newProject);
     rawDataFileOpenHandler.setZipFile(zipFile);
+    rawDataFileOpenHandler.setImportSpectralLibraries(importProjectLibraries);
 
     AtomicBoolean finished = new AtomicBoolean(false);
     ((AbstractTask) rawDataFileOpenHandler).addTaskStatusListener((task, newStatus, oldStatus) -> {
@@ -390,7 +393,10 @@ public class ProjectOpeningTask extends AbstractTask {
         }
         case ERROR -> {
           finished.set(true);
-          setErrorMessage("Error while opening raw data files.");
+          // forward the cause so batch mode reports it, e.g., missing spectral libraries
+          final String cause = task.getErrorMessage();
+          setErrorMessage(cause == null || cause.isBlank() ? "Error while opening raw data files."
+              : "Error while opening raw data files: " + cause);
           setStatus(TaskStatus.ERROR);
         }
       }
