@@ -25,21 +25,20 @@
 
 package io.github.mzmine.parameters.parametertypes.selectors;
 
-import io.github.mzmine.datamodel.RawDataFile;
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.features.Feature;
 import io.github.mzmine.datamodel.features.FeatureList;
 import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.parameters.UserParameter;
 import io.github.mzmine.project.ProjectService;
+import io.github.mzmine.util.XMLUtils;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.logging.Logger;
+import java.util.function.Predicate;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 /**
  * @author akshaj This class represents the parameter Features in the parameter setup dialog of the
@@ -47,14 +46,19 @@ import org.w3c.dom.NodeList;
  */
 public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesComponent> {
 
-  private static final Logger logger = Logger.getLogger(FeaturesParameter.class.getName());
+  private static final String FEATURE = "feature";
+  private static final String TABLE_NAME = "peaklist_name";
+  private static final String ROW_ID = "peaklist_row_id";
+  private static final String FILE_NAME = "rawdatafile_name";
+  private static final String INVALID_REFERENCE =
+      "A selected feature no longer identifies a unique feature in the current project. Reselect the feature.";
 
-  private String name = "Features";
   private List<Feature> value;
+  private boolean unresolvedReference;
 
   @Override
   public String getName() {
-    return name;
+    return "Features";
   }
 
   @Override
@@ -62,96 +66,138 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
     return value;
   }
 
+  /**
+   * @param newValue explicitly selected features, or null to leave the selection unset
+   */
   @Override
-  public void setValue(List<Feature> newValue) {
-    this.value = newValue;
+  public void setValue(final @Nullable List<Feature> newValue) {
+    value = newValue;
+    unresolvedReference = false;
   }
 
+  /**
+   * @param errorMessages receives an actionable error if a saved selection no longer resolves
+   * @return whether the selection can be used
+   */
   @Override
-  public boolean checkValue(Collection<String> errorMessages) {
+  public boolean checkValue(final @NotNull Collection<String> errorMessages) {
+    if (unresolvedReference) {
+      errorMessages.add(INVALID_REFERENCE);
+      return false;
+    }
     return true;
   }
 
-  /*
-   * @see io.github.mzmine.parameters.Parameter#loadValueFromXML(org.w3c.dom. Element)
+  /**
+   * @param xmlElement saved feature references for the current project
    */
   @Override
-  public void loadValueFromXML(Element xmlElement) {
-
-    FeatureList[] allPeakLists = ProjectService.getProjectManager().getCurrentProject()
-        .getCurrentFeatureLists().toArray(FeatureList[]::new);
-
-    List<Feature> newValues = new ArrayList<>();
-
-    NodeList items = xmlElement.getElementsByTagName("feature");
-    for (int i = 0; i < items.getLength(); i++) {
-      Node doc = items.item(i);
-      if (doc instanceof Element) {
-        Element docElement = (Element) doc;
-        for (FeatureList peakList : allPeakLists) {
-          FeatureListRow[] rows = peakList.getRows().toArray(FeatureListRow[]::new);
-          RawDataFile[] dataFiles = peakList.getRawDataFiles().toArray(RawDataFile[]::new);
-          if (peakList.getName()
-              .equals(docElement.getElementsByTagName("peaklist_name").item(0).getNodeValue())) {
-            int rownum = 0;
-            for (FeatureListRow row : rows) {
-              if (row.toString().equals(
-                  docElement.getElementsByTagName("peaklist_row_id").item(0).getNodeValue())) {
-                for (RawDataFile dataFile : dataFiles) {
-                  if (dataFile.getName().equals(
-                      docElement.getElementsByTagName("rawdatafile_name").item(0).getNodeValue())) {
-                    Feature feature = peakList.getFeature(rownum, dataFile);
-                    if (feature != null) {
-                      newValues.add(feature);
-                    }
-                  }
-                }
-              }
-              rownum++;
-            }
-          }
-        }
+  public void loadValueFromXML(final @NotNull Element xmlElement) {
+    // decision: fail atomically without reusing an older selection when one reference is invalid.
+    value = List.of();
+    unresolvedReference = true;
+    final var features = new ArrayList<Feature>();
+    final var project = ProjectService.getProject();
+    for (final var reference : XMLUtils.streamChildElementsByTagName(xmlElement, FEATURE).toList()) {
+      final String table = referenceText(reference, TABLE_NAME);
+      final String row = referenceText(reference, ROW_ID);
+      final String file = referenceText(reference, FILE_NAME);
+      // Older versions wrote element node values. Those serialized as empty placeholder tags.
+      if (table.isBlank() && row.isBlank() && file.isBlank()) {
+        continue;
       }
+      if (table.isBlank() || row.isBlank() || file.isBlank()) {
+        throw new IllegalArgumentException(INVALID_REFERENCE);
+      }
+      features.add(resolve(project, table, rowId(row), file));
     }
-    this.value = newValues;
-    logger.finest("Values have been loaded from XML");
+    setValue(List.copyOf(features));
   }
 
-  /*
-   * @see io.github.mzmine.parameters.Parameter#saveValueToXML(org.w3c.dom.Element)
+  /**
+   * @param reference enclosing feature element
+   * @param tag direct child containing one reference value
+   * @return saved text, or an empty string for an absent legacy field
+   */
+  private static @NotNull String referenceText(final @NotNull Element reference,
+      final @NotNull String tag) {
+    final var children = XMLUtils.streamChildElementsByTagName(reference, tag).limit(2).toList();
+    if (children.size() > 1) {
+      throw new IllegalArgumentException(INVALID_REFERENCE);
+    }
+    return children.isEmpty() ? "" : children.getFirst().getTextContent();
+  }
+
+  /**
+   * @param saved numeric ID or historical display label beginning with the row ID
+   * @return stable integer row ID
+   */
+  private static int rowId(final @NotNull String saved) {
+    final int oldLabelSuffix = saved.indexOf(" m/z ");
+    final String id = saved.startsWith("#") && oldLabelSuffix > 1
+        ? saved.substring(1, oldLabelSuffix) : saved.strip();
+    try {
+      return Integer.parseInt(id);
+    } catch (NumberFormatException ex) {
+      throw new IllegalArgumentException(INVALID_REFERENCE, ex);
+    }
+  }
+
+  /**
+   * @param project current project
+   * @param tableName native project table name
+   * @param rowId stable feature row ID
+   * @param fileName raw data file name within the selected table
+   * @return feature resolved without substituting a similar or ambiguous match
+   */
+  private static @NotNull Feature resolve(final @NotNull MZmineProject project,
+      final @NotNull String tableName, final int rowId, final @NotNull String fileName) {
+    final var table = uniqueMatch(project.getCurrentFeatureLists(),
+        list -> list.getName().equals(tableName));
+    final var row = uniqueMatch(table.getRows(), item -> item.getID() == rowId);
+    final var file = uniqueMatch(table.getRawDataFiles(), item -> item.getName().equals(fileName));
+    final var feature = row.getFeature(file);
+    if (feature == null) {
+      throw new IllegalArgumentException(INVALID_REFERENCE);
+    }
+    return feature;
+  }
+
+  /**
+   * @param values possible matches
+   * @param match exact native identity match
+   * @param <T> referenced project object type
+   * @return the sole matching object
+   */
+  private static <T> @NotNull T uniqueMatch(final @NotNull List<T> values,
+      final @NotNull Predicate<T> match) {
+    final var found = values.stream().filter(match).limit(2).toList();
+    if (found.size() != 1) {
+      throw new IllegalArgumentException(INVALID_REFERENCE);
+    }
+    return found.getFirst();
+  }
+
+  /**
+   * @param xmlElement destination for project-local feature references
    */
   @Override
-  public void saveValueToXML(Element xmlElement) {
+  public void saveValueToXML(final @NotNull Element xmlElement) {
     if (value == null) {
       return;
     }
-    Document parentDocument = xmlElement.getOwnerDocument();
-
-    for (Feature item : value) {
-      Element featureElement = parentDocument.createElement("feature");
-
-      Element peakListElement = parentDocument.createElement("peaklist_name");
-      if (item.getFeatureList() != null) {
-        peakListElement.setNodeValue(item.getFeatureList().getName());
-        featureElement.appendChild(peakListElement);
-
-        FeatureListRow row = item.getFeatureList().getFeatureRow(item);
-        Element peakListRowElement = parentDocument.createElement("peaklist_row_id");
-        if (row != null) {
-          peakListRowElement.setNodeValue(row.toString());
-        }
-        featureElement.appendChild(peakListRowElement);
+    for (final Feature feature : value) {
+      final FeatureList table = feature.getFeatureList();
+      final FeatureListRow row = table == null ? null : table.getFeatureRow(feature);
+      final var file = feature.getRawDataFile();
+      if (row == null || file == null) {
+        throw new IllegalArgumentException(INVALID_REFERENCE);
       }
-
-      Element rawDataFileElement = parentDocument.createElement("rawdatafile_name");
-      if (item.getRawDataFile() != null) {
-        rawDataFileElement.setNodeValue(item.getRawDataFile().getName());
-      }
-      featureElement.appendChild(rawDataFileElement);
-
-      xmlElement.appendChild(featureElement);
+      final var reference = XMLUtils.appendElement(xmlElement, FEATURE);
+      XMLUtils.appendElement(reference, TABLE_NAME).setTextContent(table.getName());
+      XMLUtils.appendElement(reference, ROW_ID).setTextContent(Integer.toString(row.getID()));
+      XMLUtils.appendElement(reference, FILE_NAME).setTextContent(file.getName());
     }
-    logger.finest("Values are saved to XML");
   }
 
   @Override
@@ -165,9 +211,12 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
     return featuresComponent;
   }
 
+  /**
+   * @param component feature selector containing the current user selection
+   */
   @Override
-  public void setValueFromComponent(FeaturesComponent component) {
-    value = component.getValue();
+  public void setValueFromComponent(final @NotNull FeaturesComponent component) {
+    setValue(component.getValue());
   }
 
   @Override
@@ -175,15 +224,14 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
     component.setValue(newValue);
   }
 
-  /*
-   * @see io.github.mzmine.parameters.UserParameter#cloneParameter()
-   */
+  /** @return an independent selection with the same native feature references */
   @Override
-  public FeaturesParameter cloneParameter() {
-    FeaturesParameter copy = new FeaturesParameter();
+  public @NotNull FeaturesParameter cloneParameter() {
+    final var copy = new FeaturesParameter();
     if (value != null) {
-      copy.value = new ArrayList<Feature>(value);
+      copy.value = new ArrayList<>(value);
     }
+    copy.unresolvedReference = unresolvedReference;
     return copy;
   }
 

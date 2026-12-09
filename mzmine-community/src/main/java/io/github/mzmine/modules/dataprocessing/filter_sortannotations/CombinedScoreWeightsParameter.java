@@ -36,7 +36,7 @@ public class CombinedScoreWeightsParameter extends
     AbstractParameter<CombinedScoreWeights, CombinedScoreWeightsComponent> {
 
   @Nullable
-  private CombinedScoreWeights weights = CombinedScoreWeights.DEFAULT_WEIGHTS;
+  private CombinedScoreWeights weights;
 
   public CombinedScoreWeightsParameter() {
     this("Combined score weights", """
