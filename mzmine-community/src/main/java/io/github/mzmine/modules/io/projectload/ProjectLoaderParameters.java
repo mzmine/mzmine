@@ -55,8 +55,9 @@ public class ProjectLoaderParameters extends SimpleParameterSet {
       project, not as a referencing project.""", false);
 
   public static final BooleanParameter keepLibraries = new BooleanParameter(
-      "Keep current spectral libraries",
-      "If selected the currently loaded spectral libraries will be removed.", false);
+      "Keep current spectral libraries", """
+      If selected, the spectral libraries that are currently loaded are kept.
+      Otherwise, they are removed before the project is opened.""", false);
 
   public static final BooleanParameter loadProjectConfiguration = new BooleanParameter(
       "Load configuration from project", """
