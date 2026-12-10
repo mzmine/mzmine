@@ -100,7 +100,6 @@ import java.util.stream.Collectors;
 import org.apache.commons.math3.stat.regression.SimpleRegression;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jspecify.annotations.NonNull;
 
 public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
 
@@ -903,7 +902,7 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
    *
    */
   private static @NotNull Map<IsolationWindow, List<Scan>> mergeAllIonsIsolationWindows(
-      @NonNull RawDataFile file, Map<IsolationWindow, List<Scan>> windowScanMap) {
+      @NotNull RawDataFile file, Map<IsolationWindow, List<Scan>> windowScanMap) {
     final List<Entry<IsolationWindow, List<Scan>>> sortedWindowEntries = new ArrayList<>(
         windowScanMap.entrySet().stream().sorted(Comparator.comparingDouble(
             iw -> Objects.requireNonNullElse(iw.getKey().mzIsolation(), Range.singleton(0d))

@@ -26,7 +26,6 @@
 package io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr;
 
 import com.google.common.collect.Range;
-import com.google.common.collect.TreeRangeMap;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
 import java.util.ArrayList;
@@ -51,10 +50,10 @@ import org.jetbrains.annotations.NotNull;
 public class SlidingCycleGroups {
 
   /**
-   * Key: The rt range of an MS2 cycle in between two MS1 scans. <br> Value: The MS2 scans that
-   * belong to the MS2 cycle mapped by their quadrupole isolation window.
+   * MS2 cycles in between two MS1 scans, ordered by retention time. Each cycle maps the MS2 scans
+   * by their quadrupole isolation window.
    */
-  private final TreeMap<Range<Float>, TreeMap<IsolationWindow, Scan>> cycles;
+  private final List<TreeMap<IsolationWindow, Scan>> cycles = new ArrayList<>();
 
   /**
    * We need an index of all windows because mzml files from msconvert dont have an ms2 for all zt
@@ -77,7 +76,6 @@ public class SlidingCycleGroups {
   public SlidingCycleGroups(final @NotNull RawDataFile file,
       final @NotNull Map<IsolationWindow, List<Scan>> isolationWindowScanMap) {
     final List<Scan> ms1s = file.getScanNumbers(1);
-    final TreeRangeMap<Float, TreeMap<IsolationWindow, Scan>> cycleWindows = TreeRangeMap.create();
 
     final Map<IsolationWindow, Integer> cursors = new HashMap<>();
     for (int i = 0; i < ms1s.size() - 1; i++) {
@@ -85,7 +83,11 @@ public class SlidingCycleGroups {
           Comparator.comparingDouble(iw -> iw.mzIsolation().lowerEndpoint()));
       final Range<Float> cycleRtRange = Range.closed(ms1s.get(i).getRetentionTime(),
           ms1s.get(i + 1).getRetentionTime());
-      cycleWindows.put(cycleRtRange, isolationToMs2Map);
+      // decision: skip zero-width cycles between MS1 scans with equal RT, as the previous range
+      // map did when the following cycle overwrote them.
+      if (cycleRtRange.upperEndpoint() > cycleRtRange.lowerEndpoint()) {
+        cycles.add(isolationToMs2Map);
+      }
 
       for (final var entry : isolationWindowScanMap.entrySet()) {
         final IsolationWindow window = entry.getKey();
@@ -103,12 +105,19 @@ public class SlidingCycleGroups {
         windowsIndex.add(window);
       }
     }
-
-    cycles = new TreeMap<>(Comparator.comparing(Range::lowerEndpoint));
-    cycles.putAll(cycleWindows.asMapOfRanges());
   }
 
-  public WindowScans getMs2sAroundIsolation(final IsolationWindow centerWindow) {
+  /**
+   * Collects the MS2 scans of the center window and of up to {@link #additionalWindowsPerSide}
+   * neighbouring isolation windows on each side, so that the scans can be merged into more stable
+   * MS2 EICs. Fewer neighbours are included at the edges of the isolation range.
+   *
+   * @param centerWindow isolation window to collect the neighbouring windows for
+   * @return the center window and, for every MS2 cycle in RT order, the scans of the included
+   * windows ordered by isolation m/z. A cycle without scans for these windows yields an empty list.
+   * The scan list is empty if the center window is not part of the index.
+   */
+  public @NotNull WindowScans getMs2sAroundIsolation(final @NotNull IsolationWindow centerWindow) {
     List<List<Scan>> result = new ArrayList<>();
 
     final TreeSet<IsolationWindow> includedWindows = new TreeSet<>(
@@ -145,7 +154,7 @@ public class SlidingCycleGroups {
       mergedWindow = mergedWindow.merge(current);
     }
 
-    for (TreeMap<IsolationWindow, Scan> isolationToMs2Map : cycles.values()) {
+    for (TreeMap<IsolationWindow, Scan> isolationToMs2Map : cycles) {
       List<Scan> pack = new ArrayList<>(includedWindows.size());
 
       for (IsolationWindow window : includedWindows) {
