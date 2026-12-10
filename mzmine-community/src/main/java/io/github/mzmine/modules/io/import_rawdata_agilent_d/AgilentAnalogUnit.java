@@ -25,8 +25,8 @@
 
 package io.github.mzmine.modules.io.import_rawdata_agilent_d;
 
-import io.github.mzmine.modules.io.import_rawdata_mzml.msdk.data.ChromatogramType;
-import io.github.mzmine.modules.io.import_rawdata_mzml.msdk.data.MzMLUnits;
+import io.github.mzmine.datamodel.otherdetectors.ChromatogramType;
+import io.github.mzmine.modules.io.import_rawdata_mzml.model.MzMLUnits;
 import java.util.function.DoubleUnaryOperator;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
