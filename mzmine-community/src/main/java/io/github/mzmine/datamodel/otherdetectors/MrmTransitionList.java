@@ -173,12 +173,13 @@ public final class MrmTransitionList {
 
   /**
    * Sets the quantifier of this transition list after checking that the transition is in this list.
-   * If {@param feature} is not null, it is checked, that the feature contains this transition list
-   * and then updates the feature data. Throws an exception otherwise.
+   * If {@param feature} is not null, it is checked, that the feature contains this transition list.
+   * Then, this list is left unchanged and the feature receives a copy of this list with the new
+   * quantifier and updated feature data. Throws an exception otherwise.
    *
    * @param newQuantifier The new quantifier. Must be in this list.
    * @param feature       The feature to which this transition belongs. If not null, the feature is
-   *                      updated.
+   *                      updated with its own copy of this list.
    */
   public void setQuantifier(@NotNull MrmTransition newQuantifier,
       @Nullable final ModularFeature feature) {
@@ -188,22 +189,28 @@ public final class MrmTransitionList {
               transitions.stream().map(MrmTransition::toString).collect(Collectors.joining(", "))));
     }
 
-    if (feature != null && feature.get(MrmTransitionListType.class) != this) {
+    if (feature == null) {
+      quantifier = newQuantifier;
+      return;
+    }
+
+    if (feature.get(MrmTransitionListType.class) != this) {
       throw new IllegalArgumentException("The given feature goes not contain this mrm transition.");
     }
 
-    quantifier = newQuantifier;
+    // decision: features may share this instance (e.g. resolved features copy the reference of
+    // their chromatogram), so never mutate it here. Give the feature its own copy instead.
+    feature.set(MrmTransitionListType.class,
+        new MrmTransitionList(q1mass, transitions, newQuantifier));
 
-    if (feature != null) {
-      // the mrm transition list is not resolved, so get the correct sub series here.
-      final Range<Float> rtRange = feature.getRawDataPointsRTRange();
-      final IonTimeSeries<? extends Scan> chromatogram = quantifier.chromatogram();
-      feature.set(FeatureDataType.class, chromatogram.subSeries(
-          ((ModularFeatureList) feature.getFeatureList()).getMemoryMapStorage(),
-          rtRange.lowerEndpoint().floatValue(), rtRange.upperEndpoint().floatValue()));
-      // important note: the m/zs in all transitions are the mzs of the precursor mass
-      FeatureDataUtils.recalculateIonSeriesDependingTypes(feature);
-    }
+    // the mrm transition list is not resolved, so get the correct sub series here.
+    final Range<Float> rtRange = feature.getRawDataPointsRTRange();
+    final IonTimeSeries<? extends Scan> chromatogram = newQuantifier.chromatogram();
+    feature.set(FeatureDataType.class, chromatogram.subSeries(
+        ((ModularFeatureList) feature.getFeatureList()).getMemoryMapStorage(),
+        rtRange.lowerEndpoint().floatValue(), rtRange.upperEndpoint().floatValue()));
+    // important note: the m/zs in all transitions are the mzs of the precursor mass
+    FeatureDataUtils.recalculateIonSeriesDependingTypes(feature);
   }
 
   /**
