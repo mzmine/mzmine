@@ -451,17 +451,12 @@ class CustomLipidClassEditorInteractor extends FxInteractor<CustomLipidClassEdit
         .getParameter(LipidAnnotationParameters.lipidChainParameters).getEmbeddedParameters();
     final List<SpectrumTestResult> results = LipidSpectrumTester.test(lipidClass, ionization,
         precursor, peaks, ms1Tol, ms2Tol, chains);
-    // decision: the test uses the ion mass of the lipid annotation, which does not divide by the
-    // charge. Explain this for multiply charged adducts instead of reporting a different m/z
-    final String chargeNote = Math.abs(ionization.getCharge()) > 1
-        ? " Note: the lipid annotation searches %s at the mass of the singly charged ion, not at m/z."
-        .formatted(ionization.getAdductName()) : "";
     if (results.isEmpty()) {
       return TestOutcome.error(
-          "No %s species matches m/z %.4f as %s. Check the adduct, the backbone formula and the chain length range of the lipid annotation module.%s"
-              .formatted(lipidClass.getAbbr(), precursor, ionization.getAdductName(), chargeNote));
+          "No %s species matches m/z %.4f as %s. Check the adduct, the backbone formula and the chain length range of the lipid annotation module."
+              .formatted(lipidClass.getAbbr(), precursor, ionization.getAdductName()));
     }
-    return new TestOutcome(results, "%d peaks tested.%s".formatted(peaks.length, chargeNote));
+    return new TestOutcome(results, "%d peaks tested.".formatted(peaks.length));
   }
 
   /**

@@ -155,15 +155,20 @@ class LipidClassSimulationTest {
     final LipidAnnotationChainParameters chains = new LipidAnnotationChainParameters();
 
     final double annotationMass = LipidAnnotationUtils.calculateLipidIonMass(lipid, doublyCharged);
+    // the annotation and the rule simulation both use the charge aware m/z
+    final Double simulatedMz = LipidRuleSimulator.precursorMz(lipid, doublyCharged);
+    Assertions.assertNotNull(simulatedMz);
+    Assertions.assertEquals(simulatedMz, annotationMass, 1e-6);
+
     final List<SpectrumTestResult> found = LipidSpectrumTester.test(PE, doublyCharged,
         annotationMass, peaks, new MZTolerance(0.005, 5), new MZTolerance(0.005, 10), chains);
     Assertions.assertFalse(found.isEmpty());
     Assertions.assertEquals("PE 34:1", found.getFirst().species());
+    Assertions.assertEquals(annotationMass, found.getFirst().precursorMz(), 1e-9);
 
-    // the annotation does not search the charge aware m/z, so the test must not find it either
-    final Double chargeAwareMz = LipidRuleSimulator.precursorMz(lipid, doublyCharged);
-    Assertions.assertNotNull(chargeAwareMz);
-    Assertions.assertTrue(LipidSpectrumTester.test(PE, doublyCharged, chargeAwareMz, peaks,
+    // the mass of the singly charged ion is not searched for a doubly charged adduct
+    final double notDividedByCharge = annotationMass * 2;
+    Assertions.assertTrue(LipidSpectrumTester.test(PE, doublyCharged, notDividedByCharge, peaks,
         new MZTolerance(0.005, 5), new MZTolerance(0.005, 10), chains).isEmpty());
   }
 

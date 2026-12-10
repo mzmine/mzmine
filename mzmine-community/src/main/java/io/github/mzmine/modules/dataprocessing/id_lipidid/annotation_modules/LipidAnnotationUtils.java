@@ -170,20 +170,22 @@ public class LipidAnnotationUtils {
   }
 
   /**
-   * The ion mass the lipid annotation searches for a lipid and adduct.
-   * <p>
-   * The mass is not divided by the charge of the adduct, so multiply charged adducts are searched
-   * at the mass of the singly charged ion.
+   * The ion m/z the lipid annotation searches for a lipid and adduct. Used for the MS1 match, the
+   * MS1 score, the ppm error and the exported precursor m/z, so that all of them agree.
    *
    * @param lipid      the species level lipid
    * @param ionization the adduct
-   * @return the neutral monoisotopic mass plus the mass added by the adduct
+   * @return the neutral monoisotopic mass plus the mass added by the adduct, divided by the absolute
+   * charge of the adduct
    */
   public static double calculateLipidIonMass(@NotNull ILipidAnnotation lipid,
       @NotNull IonizationType ionization) {
-    // assumption: kept as is, a charge aware m/z changes annotation results and needs its own change
-    return FormulaUtils.getMonoisotopicMass(lipid.getMolecularFormula())
+    final double ionMass = FormulaUtils.getMonoisotopicMass(lipid.getMolecularFormula())
         + ionization.getAddedMass();
+    // getAddedMass already includes the electrons of all charges, so only the division is missing.
+    // decision: no division for singly charged ions, so their m/z stays bit identical
+    final int absCharge = Math.abs(ionization.getCharge());
+    return absCharge > 1 ? ionMass / absCharge : ionMass;
   }
 
   public static void findPossibleLipid(final @NotNull LipidIon lipidIon,
