@@ -63,12 +63,42 @@ public final class LipidRuleSimulator {
   public static @NotNull List<List<SimulatedIon>> simulate(@NotNull ILipidClass lipidClass,
       @NotNull ExampleLipidChains example) {
     final LipidFragmentationRule[] rules = lipidClass.getFragmentationRules();
+    final List<List<LipidFragment>> fragments = simulateFragments(lipidClass, example);
     final List<List<SimulatedIon>> result = new ArrayList<>();
+    for (int i = 0; i < rules.length; i++) {
+      final LipidChainType chainType = rules[i].getLipidFragmentationRuleType() == null ? null
+          : rules[i].getLipidFragmentationRuleType().getChainType();
+      result.add(fragments.get(i).stream().map(fragment -> new SimulatedIon(
+          fragment.getMzExact(), fragment.getIonFormula(), chainLabel(fragment, chainType)))
+          .toList());
+    }
+    return result;
+  }
+
+  /**
+   * The fragments behind {@link #simulate(ILipidClass, ExampleLipidChains)}, e.g., to plot them
+   * with fragment labels. Use this instead of running the fragment factory per chain, so that
+   * combined chain rules refer to the chain pairs of the example lipid.
+   *
+   * @param lipidClass a complete lipid class
+   * @param example    chains of the example lipid, same length as the chain types
+   * @return the fragments of each rule in the order of the class rules, sorted by m/z
+   */
+  public static @NotNull List<List<LipidFragment>> simulateFragments(
+      @NotNull ILipidClass lipidClass, @NotNull ExampleLipidChains example) {
+    final LipidFragmentationRule[] rules = lipidClass.getFragmentationRules();
+    final List<List<LipidFragment>> result = new ArrayList<>();
     final SpeciesLevelAnnotation lipid = exampleLipid(lipidClass, example);
     for (final LipidFragmentationRule rule : rules) {
       result.add(lipid == null ? List.of() : simulateRule(lipidClass, lipid, rule, example));
     }
     return result;
+  }
+
+  private static @Nullable String chainLabel(@NotNull LipidFragment fragment,
+      @Nullable LipidChainType chainType) {
+    return fragment.getChainLength() == null ? null
+        : label(chainType) + " " + fragment.getChainLength() + ":" + fragment.getNumberOfDBEs();
   }
 
   /**
@@ -81,7 +111,7 @@ public final class LipidRuleSimulator {
         .map(FormulaUtils::calculateMzRatio).orElse(null);
   }
 
-  private static @NotNull List<SimulatedIon> simulateRule(@NotNull ILipidClass lipidClass,
+  private static @NotNull List<LipidFragment> simulateRule(@NotNull ILipidClass lipidClass,
       @NotNull SpeciesLevelAnnotation lipid, @NotNull LipidFragmentationRule rule,
       @NotNull ExampleLipidChains example) {
     final LipidFragmentationRuleType type = rule.getLipidFragmentationRuleType();
@@ -98,7 +128,7 @@ public final class LipidRuleSimulator {
     final LipidFragmentFactory factory = new LipidFragmentFactory(MATCH_ALL, lipid,
         rule.getIonizationType(), new LipidFragmentationRule[]{rule},
         dummyScan(rule.getPolarityType()), chainRange(example));
-    final List<SimulatedIon> ions = new ArrayList<>();
+    final List<LipidFragment> fragments = new ArrayList<>();
     final Set<Long> seen = new HashSet<>();
     for (final LipidFragment fragment : factory.findLipidFragments()) {
       final String chain = fragment.getChainLength() == null ? null
@@ -108,12 +138,11 @@ public final class LipidRuleSimulator {
       }
       // the same fragment can be produced by identical chains, keep one
       if (seen.add(Math.round(fragment.getMzExact() * 1e5))) {
-        ions.add(new SimulatedIon(fragment.getMzExact(), fragment.getIonFormula(),
-            chain == null ? null : label(chainType) + " " + chain));
+        fragments.add(fragment);
       }
     }
-    ions.sort(Comparator.comparingDouble(SimulatedIon::mz));
-    return ions;
+    fragments.sort(Comparator.comparingDouble(LipidFragment::getMzExact));
+    return fragments;
   }
 
   /**

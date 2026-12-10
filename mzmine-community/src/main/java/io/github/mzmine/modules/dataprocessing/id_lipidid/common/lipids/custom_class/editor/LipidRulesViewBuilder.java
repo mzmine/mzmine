@@ -414,7 +414,8 @@ class LipidRulesViewBuilder {
         node.setVisible(chain);
       }
       final boolean fragment = t != null;
-      level.setDisable(!fragment);
+      // decision: head group and precursor rules confirm the species level only
+      level.setDisable(!chain);
       rating.setDisable(!fragment);
       intensity.setDisable(!fragment);
       final boolean needsFormula = t == LipidRuleTarget.HEAD_GROUP;

@@ -36,6 +36,7 @@ import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.ILipidAnnotation;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.LipidFragmentationRule;
+import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.SpeciesLevelAnnotation;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.fragmentation.ILipidFragmentFactory;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.fragmentation.LipidFragmentFactory;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.matched_levels.MatchedLipid;
@@ -96,53 +97,93 @@ public class LipidAnnotationUtils {
       Set<PolarityType> polarityTypes) {
     // Try all combinations of fatty acid lengths and double bonds
     for (ILipidClass lipidClass : lipidClasses) {
-
-      // TODO starting point to extend for better oxidized lipid support
-      int numberOfAdditionalOxygens = 0;
-      int minTotalChainLength = minChainLength * lipidClass.getChainTypes().length;
-      int maxTotalChainLength = maxChainLength * lipidClass.getChainTypes().length;
-      int minTotalDoubleBonds = minDoubleBonds * lipidClass.getChainTypes().length;
-      int maxTotalDoubleBonds = maxDoubleBonds * lipidClass.getChainTypes().length;
-      for (int chainLength = minTotalChainLength; chainLength <= maxTotalChainLength;
-          chainLength++) {
-        if (onlySearchForEvenChains && chainLength % 2 != 0) {
-          continue;
-        }
-        for (int chainDoubleBonds = minTotalDoubleBonds; chainDoubleBonds <= maxTotalDoubleBonds;
-            chainDoubleBonds++) {
-
-          if (chainLength / 2 < chainDoubleBonds || chainLength == 0) {
-            continue;
+      for (final ILipidAnnotation lipid : buildSpeciesLevelCandidates(lipidClass, minChainLength,
+          maxChainLength, minDoubleBonds, maxDoubleBonds, onlySearchForEvenChains)) {
+        Set<IonizationType> ionizationTypeList = new HashSet<>();
+        LipidFragmentationRule[] fragmentationRules = lipid.getLipidClass()
+            .getFragmentationRules();
+        for (LipidFragmentationRule fragmentationRule : fragmentationRules) {
+          if (ionizationTypesToIgnore != null) {
+            if (!Arrays.stream(ionizationTypesToIgnore).toList()
+                .contains(fragmentationRule.getIonizationType())) {
+              ionizationTypeList.add(fragmentationRule.getIonizationType());
+            }
+          } else {
+            ionizationTypeList.add(fragmentationRule.getIonizationType());
           }
-
-          // Prepare a lipid instance
-          ILipidAnnotation lipid = LIPID_FACTORY.buildSpeciesLevelLipid(lipidClass, chainLength,
-              chainDoubleBonds, numberOfAdditionalOxygens);
-          if (lipid != null) {
-            Set<IonizationType> ionizationTypeList = new HashSet<>();
-            LipidFragmentationRule[] fragmentationRules = lipid.getLipidClass()
-                .getFragmentationRules();
-            for (LipidFragmentationRule fragmentationRule : fragmentationRules) {
-              if (ionizationTypesToIgnore != null) {
-                if (!Arrays.stream(ionizationTypesToIgnore).toList()
-                    .contains(fragmentationRule.getIonizationType())) {
-                  ionizationTypeList.add(fragmentationRule.getIonizationType());
-                }
-              } else {
-                ionizationTypeList.add(fragmentationRule.getIonizationType());
-              }
-            }
-            for (IonizationType ionization : ionizationTypeList) {
-              if (polarityTypes.contains(ionization.getPolarity())) {
-                double lipidIonMass = FormulaUtils.getMonoisotopicMass(lipid.getMolecularFormula())
-                    + ionization.getAddedMass();
-                lipidDatabase.add(new LipidIon(lipid, ionization, lipidIonMass));
-              }
-            }
+        }
+        for (IonizationType ionization : ionizationTypeList) {
+          if (polarityTypes.contains(ionization.getPolarity())) {
+            lipidDatabase.add(
+                new LipidIon(lipid, ionization, calculateLipidIonMass(lipid, ionization)));
           }
         }
       }
     }
+  }
+
+  /**
+   * All species level lipids of a class in the chain ranges of the lipid annotation module. Shared
+   * by the lipid annotation and the spectrum test of the custom lipid class editor, so that both
+   * search the same species.
+   *
+   * @param lipidClass              the lipid class
+   * @param minChainLength          minimum length of one chain
+   * @param maxChainLength          maximum length of one chain
+   * @param minDoubleBonds          minimum double bonds of one chain
+   * @param maxDoubleBonds          maximum double bonds of one chain
+   * @param onlySearchForEvenChains only even total chain lengths
+   * @return the species, ordered by total chain length and double bonds
+   */
+  public static @NotNull List<SpeciesLevelAnnotation> buildSpeciesLevelCandidates(
+      @NotNull ILipidClass lipidClass, int minChainLength, int maxChainLength, int minDoubleBonds,
+      int maxDoubleBonds, boolean onlySearchForEvenChains) {
+    final List<SpeciesLevelAnnotation> candidates = new ArrayList<>();
+    // TODO starting point to extend for better oxidized lipid support
+    final int numberOfAdditionalOxygens = 0;
+    final int numberOfChains = lipidClass.getChainTypes().length;
+    final int minTotalChainLength = minChainLength * numberOfChains;
+    final int maxTotalChainLength = maxChainLength * numberOfChains;
+    final int minTotalDoubleBonds = minDoubleBonds * numberOfChains;
+    final int maxTotalDoubleBonds = maxDoubleBonds * numberOfChains;
+    for (int chainLength = minTotalChainLength; chainLength <= maxTotalChainLength;
+        chainLength++) {
+      if (onlySearchForEvenChains && chainLength % 2 != 0) {
+        continue;
+      }
+      for (int chainDoubleBonds = minTotalDoubleBonds; chainDoubleBonds <= maxTotalDoubleBonds;
+          chainDoubleBonds++) {
+
+        if (chainLength / 2 < chainDoubleBonds || chainLength == 0) {
+          continue;
+        }
+
+        // Prepare a lipid instance
+        final SpeciesLevelAnnotation lipid = LIPID_FACTORY.buildSpeciesLevelLipid(lipidClass,
+            chainLength, chainDoubleBonds, numberOfAdditionalOxygens);
+        if (lipid != null) {
+          candidates.add(lipid);
+        }
+      }
+    }
+    return candidates;
+  }
+
+  /**
+   * The ion mass the lipid annotation searches for a lipid and adduct.
+   * <p>
+   * The mass is not divided by the charge of the adduct, so multiply charged adducts are searched
+   * at the mass of the singly charged ion.
+   *
+   * @param lipid      the species level lipid
+   * @param ionization the adduct
+   * @return the neutral monoisotopic mass plus the mass added by the adduct
+   */
+  public static double calculateLipidIonMass(@NotNull ILipidAnnotation lipid,
+      @NotNull IonizationType ionization) {
+    // assumption: kept as is, a charge aware m/z changes annotation results and needs its own change
+    return FormulaUtils.getMonoisotopicMass(lipid.getMolecularFormula())
+        + ionization.getAddedMass();
   }
 
   public static void findPossibleLipid(final @NotNull LipidIon lipidIon,

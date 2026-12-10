@@ -2,45 +2,30 @@ package io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_
 
 import org.jfree.chart.axis.NumberAxis;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_class.simulation.ExampleLipidChains;
+import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_class.simulation.LipidRuleSimulator;
 import org.jetbrains.annotations.NotNull;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 import io.github.mzmine.datamodel.DataPoint;
 import io.github.mzmine.datamodel.IonizationType;
-import io.github.mzmine.datamodel.MassList;
-import io.github.mzmine.datamodel.MassSpectrumType;
-import io.github.mzmine.datamodel.PolarityType;
-import io.github.mzmine.datamodel.RawDataFile;
-import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.impl.SimpleDataPoint;
-import io.github.mzmine.datamodel.impl.SimpleScan;
-import io.github.mzmine.datamodel.impl.masslist.SimpleMassList;
 import io.github.mzmine.gui.chartbasics.simplechart.datasets.ColoredXYDataset;
 import io.github.mzmine.gui.chartbasics.simplechart.datasets.RunOption;
 import io.github.mzmine.gui.chartbasics.simplechart.providers.PlotXYDataProvider;
 import io.github.mzmine.gui.chartbasics.simplechart.providers.impl.spectra.LipidSpectrumProvider;
 import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.main.MZmineCore;
-import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationChainParameters;
-import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationMSMSParameters;
-import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationModule;
-import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationParameters;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.LipidFragmentationRule;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.MolecularSpeciesLevelAnnotation;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.SpeciesLevelAnnotation;
-import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.fragmentation.ILipidFragmentFactory;
-import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.fragmentation.LipidFragmentFactory;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.ILipidClass;
-import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.LipidAnnotationLevel;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.LipidFragment;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.lipidchain.LipidChainType;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.utils.LipidFactory;
 import io.github.mzmine.modules.visualization.spectra.matchedlipid.MatchedLipidLabelGenerator;
 import io.github.mzmine.modules.visualization.spectra.matchedlipid.StyledLipidSpectrumBarRenderer;
 import io.github.mzmine.modules.visualization.spectra.simplespectra.SpectraPlot;
-import io.github.mzmine.parameters.ParameterSet;
-import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.util.FormulaUtils;
 import java.awt.Color;
 import java.util.ArrayList;
@@ -73,12 +58,6 @@ public class CustomLipidClassPreviewPane extends BorderPane {
 
   private final List<Integer> numberOfCAtomsList = new ArrayList<>();
   private final List<Integer> numberOfDbesList = new ArrayList<>();
-  private final RawDataFile dummyFile = RawDataFile.createDummyFile();
-  private final Scan simpleScan = new SimpleScan(dummyFile, -1, 2, 0.1F, null, new double[]{500},
-      new double[]{100}, MassSpectrumType.ANY, PolarityType.ANY, "Pseudo", null);
-
-  private static final MassList MASS_LIST = SimpleMassList.create(null,
-      new SimpleDataPoint[]{new SimpleDataPoint(500, 100)});
 
   private static final LipidFactory LIPID_FACTORY = new LipidFactory();
   private static final Random random = new Random();
@@ -358,37 +337,29 @@ public class CustomLipidClassPreviewPane extends BorderPane {
     Label inSilicoFragments = new Label("In-silico fragments (random intensities)");
     inSilicoFragments.getStyleClass().add("bold-title-label");
     gridPane.add(inSilicoFragments, 0, 0);
-    simpleScan.addMassList(MASS_LIST);
     Set<IonizationType> ionizationTypeList = new HashSet<>();
     plots.clear();
 
     for (LipidFragmentationRule fragmentationRule : lipidFragmentationRules) {
       ionizationTypeList.add(fragmentationRule.getIonizationType());
     }
+    // decision: plot the same fragments as the rule table and spectrum test. Running the fragment
+    // factory per chain would build combined chain fragments from the doubled chain range
+    final List<List<LipidFragment>> fragmentsPerRule = LipidRuleSimulator.simulateFragments(
+        speciesLevelAnnotation.getLipidClass(), getExample());
     int i = 1;
     for (IonizationType ionizationType : ionizationTypeList) {
-      List<LipidFragment> lipidFragments = new ArrayList<>();
+      final List<LipidFragment> lipidFragments = new ArrayList<>();
+      final Set<Long> seenMzs = new HashSet<>();
       SpectraPlot spectraPlot = new SpectraPlot();
-      for (LipidFragmentationRule fragmentationRule : lipidFragmentationRules) {
-        if (fragmentationRule.getLipidFragmentInformationLevelType() != null
-            && fragmentationRule.getLipidFragmentInformationLevelType()
-            .equals(LipidAnnotationLevel.SPECIES_LEVEL)) {
-          ILipidFragmentFactory lipidFragmentFactory = new LipidFragmentFactory(
-              new MZTolerance(10000, 1), speciesLevelAnnotation, ionizationType,
-              new LipidFragmentationRule[]{fragmentationRule}, simpleScan,
-              makeLipidAnnotationParameterSet(speciesLevelAnnotation, numberOfCAtomsList.get(0),
-                  numberOfDbesList.get(0)).getParameter(
-                  LipidAnnotationParameters.lipidChainParameters).getEmbeddedParameters());
-          addFragments(lipidFragments, lipidFragmentFactory);
-        } else {
-          for (int j = 0; j < numberOfCAtomsList.size(); j++) {
-            ILipidFragmentFactory lipidFragmentFactory = new LipidFragmentFactory(
-                new MZTolerance(10000, 1), speciesLevelAnnotation, ionizationType,
-                new LipidFragmentationRule[]{fragmentationRule}, simpleScan,
-                makeLipidAnnotationParameterSet(speciesLevelAnnotation, numberOfCAtomsList.get(j),
-                    numberOfDbesList.get(j)).getParameter(
-                    LipidAnnotationParameters.lipidChainParameters).getEmbeddedParameters());
-            addFragments(lipidFragments, lipidFragmentFactory);
+      for (int ruleIndex = 0; ruleIndex < lipidFragmentationRules.length; ruleIndex++) {
+        if (lipidFragmentationRules[ruleIndex].getIonizationType() != ionizationType) {
+          continue;
+        }
+        for (final LipidFragment fragment : fragmentsPerRule.get(ruleIndex)) {
+          // different rules may produce the same ion, plot one bar
+          if (seenMzs.add(Math.round(fragment.getMzExact() * 1e5))) {
+            lipidFragments.add(fragment);
           }
         }
       }
@@ -429,63 +400,5 @@ public class CustomLipidClassPreviewPane extends BorderPane {
     }
     applyHighlight();
     return gridPane;
-  }
-
-  private void addFragments(List<LipidFragment> lipidFragments,
-      ILipidFragmentFactory lipidFragmentFactory) {
-    List<LipidFragment> newLipidFragments = lipidFragmentFactory.findLipidFragments();
-    List<LipidFragment> lipidFragmentsToAdd = new ArrayList<>();
-    for (LipidFragment newLipidFragment : newLipidFragments) {
-      if ((newLipidFragment.getLipidFragmentInformationLevelType()
-          .equals(LipidAnnotationLevel.MOLECULAR_SPECIES_LEVEL)
-          && newLipidFragment.getChainLength() != null
-          && newLipidFragment.getNumberOfDBEs() != null)
-          || newLipidFragment.getLipidFragmentInformationLevelType()
-          .equals(LipidAnnotationLevel.SPECIES_LEVEL)) {
-        boolean addLipidFragment = true;
-        for (LipidFragment lipidFragment : lipidFragments) {
-          if (lipidFragment.getChainLength() != null && lipidFragment.getNumberOfDBEs() != null) {
-            if ((lipidFragment.getLipidFragmentInformationLevelType()
-                .equals(LipidAnnotationLevel.MOLECULAR_SPECIES_LEVEL) && lipidFragment.getMzExact()
-                .equals(newLipidFragment.getMzExact()) && lipidFragment.getChainLength()
-                .equals(newLipidFragment.getChainLength())) || (
-                lipidFragment.getLipidFragmentInformationLevelType()
-                    .equals(LipidAnnotationLevel.SPECIES_LEVEL) && lipidFragment.getMzExact()
-                    .equals(newLipidFragment.getMzExact()))) {
-              addLipidFragment = false;
-              break;
-            }
-          }
-        }
-        if (addLipidFragment) {
-          lipidFragmentsToAdd.add(newLipidFragment);
-        }
-      }
-    }
-    lipidFragments.addAll(lipidFragmentsToAdd);
-  }
-
-  private ParameterSet makeLipidAnnotationParameterSet(
-      SpeciesLevelAnnotation speciesLevelAnnotation, int numberOfCarbons, int numberofDbes) {
-    var param = ConfigService.getConfiguration().getModuleParameters(LipidAnnotationModule.class)
-        .cloneParameterSet();
-    var chainParam = new LipidAnnotationChainParameters().cloneParameterSet();
-    chainParam.setParameter(LipidAnnotationChainParameters.maxChainLength, numberOfCarbons);
-    chainParam.setParameter(LipidAnnotationChainParameters.minChainLength, numberOfCarbons);
-    chainParam.setParameter(LipidAnnotationChainParameters.maxDBEs, numberofDbes);
-    chainParam.setParameter(LipidAnnotationChainParameters.minDBEs, numberofDbes);
-    chainParam.setParameter(LipidAnnotationChainParameters.onlySearchForEvenChainLength, false);
-    param.setParameter(LipidAnnotationParameters.lipidClasses,
-        new Object[]{speciesLevelAnnotation.getLipidClass()});
-    param.setParameter(LipidAnnotationParameters.lipidChainParameters,
-        (LipidAnnotationChainParameters) chainParam);
-    param.setParameter(LipidAnnotationParameters.mzTolerance, new MZTolerance(1000, 1));
-    param.setParameter(LipidAnnotationParameters.minimumOverallQualityScore, 40.0);
-    param.setParameter(LipidAnnotationParameters.searchForMSMSFragments, true);
-    param.getParameter(LipidAnnotationParameters.searchForMSMSFragments).getEmbeddedParameters()
-        .setParameter(LipidAnnotationMSMSParameters.keepUnconfirmedAnnotations, false);
-    param.getParameter(LipidAnnotationParameters.searchForMSMSFragments).getEmbeddedParameters()
-        .setParameter(LipidAnnotationMSMSParameters.mzToleranceMS2, new MZTolerance(1000, 1));
-    return param;
   }
 }

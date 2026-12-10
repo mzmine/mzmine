@@ -20,9 +20,7 @@ import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.ILipidCl
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.LipidCategories;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.LipidFragment;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.lipidchain.LipidChainType;
-import io.github.mzmine.modules.dataprocessing.id_lipidid.utils.LipidFactory;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
-import io.github.mzmine.util.FormulaUtils;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -41,7 +39,6 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class LipidSpectrumTester {
 
-  private static final LipidFactory LIPID_FACTORY = new LipidFactory();
   private static final RawDataFile DUMMY_FILE = RawDataFile.createDummyFile();
   private static final int MAX_CANDIDATES = 3;
 
@@ -75,29 +72,23 @@ public final class LipidSpectrumTester {
   }
 
   /**
-   * Species of the class that match the precursor m/z, closest first.
+   * Species of the class that match the precursor m/z, closest first. Uses the same species and
+   * ion mass as the lipid annotation module, so the test finds what the annotation finds.
    */
   private static @NotNull List<Candidate> findCandidates(@NotNull ILipidClass lipidClass,
       @NotNull IonizationType ionization, double precursorMz, @NotNull MZTolerance ms1Tol,
       @NotNull LipidAnnotationChainParameters chains) {
-    final int numChains = lipidClass.getChainTypes().length;
-    final int minC = chains.getValue(LipidAnnotationChainParameters.minChainLength) * numChains;
-    final int maxC = chains.getValue(LipidAnnotationChainParameters.maxChainLength) * numChains;
-    final int minDbe = chains.getValue(LipidAnnotationChainParameters.minDBEs) * numChains;
-    final int maxDbe = chains.getValue(LipidAnnotationChainParameters.maxDBEs) * numChains;
+    final List<SpeciesLevelAnnotation> species = LipidAnnotationUtils.buildSpeciesLevelCandidates(
+        lipidClass, chains.getValue(LipidAnnotationChainParameters.minChainLength),
+        chains.getValue(LipidAnnotationChainParameters.maxChainLength),
+        chains.getValue(LipidAnnotationChainParameters.minDBEs),
+        chains.getValue(LipidAnnotationChainParameters.maxDBEs),
+        chains.getValue(LipidAnnotationChainParameters.onlySearchForEvenChainLength));
     final List<Candidate> candidates = new ArrayList<>();
-    for (int c = Math.max(minC, numChains); c <= maxC; c++) {
-      for (int dbe = minDbe; dbe <= maxDbe; dbe++) {
-        final SpeciesLevelAnnotation lipid = LIPID_FACTORY.buildSpeciesLevelLipid(lipidClass, c,
-            dbe, 0);
-        if (lipid == null) {
-          continue;
-        }
-        final Double mz = ionization.ionizeFormula(lipid.getMolecularFormula())
-            .map(FormulaUtils::calculateMzRatio).orElse(null);
-        if (mz != null && ms1Tol.checkWithinTolerance(mz, precursorMz)) {
-          candidates.add(new Candidate(lipid, mz));
-        }
+    for (final SpeciesLevelAnnotation lipid : species) {
+      final double mz = LipidAnnotationUtils.calculateLipidIonMass(lipid, ionization);
+      if (ms1Tol.checkWithinTolerance(mz, precursorMz)) {
+        candidates.add(new Candidate(lipid, mz));
       }
     }
     candidates.sort(Comparator.comparingDouble(c -> Math.abs(c.mz() - precursorMz)));

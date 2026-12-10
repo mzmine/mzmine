@@ -15,6 +15,8 @@ import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.
 import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationParameters;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationModule;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationChainParameters;
+import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationMSMSParameters;
+import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.datamodel.IonizationType;
 import io.github.mzmine.datamodel.DataPoint;
@@ -57,6 +59,30 @@ class CustomLipidClassEditorInteractor extends FxInteractor<CustomLipidClassEdit
       @NotNull LocalLipidClassLibrary library) {
     super(model);
     this.library = library;
+    initTestTolerances();
+  }
+
+  /**
+   * Starts the spectrum test with the tolerances of the lipid annotation module.
+   */
+  private void initTestTolerances() {
+    try {
+      final ParameterSet annotation = ConfigService.getConfiguration()
+          .getModuleParameters(LipidAnnotationModule.class);
+      final MZTolerance ms1 = annotation.getValue(LipidAnnotationParameters.mzTolerance);
+      final MZTolerance ms2 = annotation.getParameter(
+              LipidAnnotationParameters.searchForMSMSFragments).getEmbeddedParameters()
+          .getValue(LipidAnnotationMSMSParameters.mzToleranceMS2);
+      if (ms1 != null) {
+        model.testMs1ToleranceProperty().set(ms1);
+      }
+      if (ms2 != null) {
+        model.testMs2ToleranceProperty().set(ms2);
+      }
+    } catch (RuntimeException e) {
+      // decision: keep the defaults of the model if the module parameters are not available
+      logger.log(Level.FINE, "Cannot read the tolerances of the lipid annotation module", e);
+    }
   }
 
   /**
@@ -289,15 +315,29 @@ class CustomLipidClassEditorInteractor extends FxInteractor<CustomLipidClassEdit
   }
 
   /**
-   * Reads classes from a file and saves them to the library. Existing classes with the same
-   * abbreviation and name are replaced.
+   * Checks the rules of a class read from a file. Imported classes skip the editor validation, so
+   * rules that would break the lipid annotation are rejected here.
    *
-   * @return the imported classes
+   * @param lipidClass an imported class
+   * @return ok or the first problem of a rule
    */
-  @NotNull List<CustomLipidClass> importFile(@NotNull Path file) throws IOException {
-    final List<CustomLipidClass> classes = CustomLipidClassJson.read(file);
-    addToLibrary(classes);
-    return classes;
+  static @NotNull Result validateRules(@NotNull ILipidClass lipidClass) {
+    final LipidFragmentationRule[] rules = lipidClass.getFragmentationRules();
+    if (rules == null) {
+      return Result.ok();
+    }
+    for (int i = 0; i < rules.length; i++) {
+      final LipidFragmentationRule rule = rules[i];
+      // assumption: a rule without type only defines an MS1 adduct and is valid
+      if (rule == null || rule.getLipidFragmentationRuleType() == null) {
+        continue;
+      }
+      final Result check = LipidFragmentationRule.validate(rule);
+      if (!check.isOk()) {
+        return Result.error("Rule %d: %s".formatted(i + 1, check.message().strip()));
+      }
+    }
+    return Result.ok();
   }
 
   /**
@@ -389,7 +429,7 @@ class CustomLipidClassEditorInteractor extends FxInteractor<CustomLipidClassEdit
    */
   @NotNull TestOutcome testSpectrum(@Nullable CustomLipidClass lipidClass,
       @Nullable IonizationType ionization, @NotNull String precursorText,
-      @NotNull String peakText, double ms1Ppm, double ms2Ppm) {
+      @NotNull String peakText, @NotNull MZTolerance ms1Tol, @NotNull MZTolerance ms2Tol) {
     if (lipidClass == null) {
       return TestOutcome.error("Fix the issues of the class first.");
     }
@@ -410,14 +450,18 @@ class CustomLipidClassEditorInteractor extends FxInteractor<CustomLipidClassEdit
         .getModuleParameters(LipidAnnotationModule.class)
         .getParameter(LipidAnnotationParameters.lipidChainParameters).getEmbeddedParameters();
     final List<SpectrumTestResult> results = LipidSpectrumTester.test(lipidClass, ionization,
-        precursor, peaks, new MZTolerance(0.002, ms1Ppm), new MZTolerance(0.002, ms2Ppm),
-        chains);
+        precursor, peaks, ms1Tol, ms2Tol, chains);
+    // decision: the test uses the ion mass of the lipid annotation, which does not divide by the
+    // charge. Explain this for multiply charged adducts instead of reporting a different m/z
+    final String chargeNote = Math.abs(ionization.getCharge()) > 1
+        ? " Note: the lipid annotation searches %s at the mass of the singly charged ion, not at m/z."
+        .formatted(ionization.getAdductName()) : "";
     if (results.isEmpty()) {
       return TestOutcome.error(
-          "No %s species matches m/z %.4f as %s. Check the adduct, the backbone formula and the chain length range of the lipid annotation module."
-              .formatted(lipidClass.getAbbr(), precursor, ionization.getAdductName()));
+          "No %s species matches m/z %.4f as %s. Check the adduct, the backbone formula and the chain length range of the lipid annotation module.%s"
+              .formatted(lipidClass.getAbbr(), precursor, ionization.getAdductName(), chargeNote));
     }
-    return new TestOutcome(results, "%d peaks tested".formatted(peaks.length));
+    return new TestOutcome(results, "%d peaks tested.%s".formatted(peaks.length, chargeNote));
   }
 
   /**

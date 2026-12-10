@@ -6,6 +6,7 @@ import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_c
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_class.simulation.SimulatedIon;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_class.simulation.ExampleLipidChains;
 import io.github.mzmine.datamodel.IonizationType;
+import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.LipidCategories;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.LipidMainClasses;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_class.CustomLipidClass;
@@ -70,8 +71,12 @@ public class CustomLipidClassEditorModel {
   private final ObjectProperty<@Nullable IonizationType> testIonization = new SimpleObjectProperty<>();
   private final StringProperty testPrecursorMz = new SimpleStringProperty("");
   private final StringProperty testPeaks = new SimpleStringProperty("");
-  private final ObjectProperty<@NotNull Double> testMs1Ppm = new SimpleObjectProperty<>(5d);
-  private final ObjectProperty<@NotNull Double> testMs2Ppm = new SimpleObjectProperty<>(10d);
+  // decision: absolute and relative tolerance like the lipid annotation module, set from its
+  // parameters by the interactor
+  private final ObjectProperty<@NotNull MZTolerance> testMs1Tolerance = new SimpleObjectProperty<>(
+      new MZTolerance(0.005, 5));
+  private final ObjectProperty<@NotNull MZTolerance> testMs2Tolerance = new SimpleObjectProperty<>(
+      new MZTolerance(0.005, 10));
   private final ObservableList<SpectrumTestResult> testResults = FXCollections.observableArrayList();
   private final StringProperty testStatus = new SimpleStringProperty("");
 
@@ -204,12 +209,18 @@ public class CustomLipidClassEditorModel {
     return testPeaks;
   }
 
-  public ObjectProperty<@NotNull Double> testMs1PpmProperty() {
-    return testMs1Ppm;
+  /**
+   * @return tolerance to find species for the precursor m/z
+   */
+  public ObjectProperty<@NotNull MZTolerance> testMs1ToleranceProperty() {
+    return testMs1Tolerance;
   }
 
-  public ObjectProperty<@NotNull Double> testMs2PpmProperty() {
-    return testMs2Ppm;
+  /**
+   * @return tolerance to match fragments
+   */
+  public ObjectProperty<@NotNull MZTolerance> testMs2ToleranceProperty() {
+    return testMs2Tolerance;
   }
 
   /**

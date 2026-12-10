@@ -2,8 +2,8 @@ package io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_
 
 import java.util.regex.Pattern;
 import java.util.regex.Matcher;
-import io.github.mzmine.util.FormulaUtils;
 import io.github.mzmine.datamodel.IonizationType;
+import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.LipidChainFormulaModification;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.LipidFragmentationRule;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.LipidFragmentationRuleRating;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.LipidFragmentationRuleType;
@@ -82,7 +82,8 @@ public class LipidRuleRow {
     issue = Bindings.createStringBinding(() -> {
       final Result result = validate();
       return result.isOk() ? null : result.message();
-    }, ionization, target, observation, formula, plusFormula, minusFormula, relativeIntensity);
+    }, ionization, target, observation, formula, plusFormula, minusFormula, level,
+        relativeIntensity);
     description = Bindings.createStringBinding(this::describe, target, observation, formula,
         plusFormula, minusFormula);
   }
@@ -107,7 +108,10 @@ public class LipidRuleRow {
         case MINUS_FORMULA -> row.setChainFormula(ruleFormula, true);
       }
     }
-    if (rule.getLipidFragmentInformationLevelType() != null) {
+    // decision: only chain fragments can confirm the molecular species level. Older classes may
+    // define head group or precursor rules at molecular species level, which breaks matching
+    final boolean chainRule = type != null && type.getChainType() != null;
+    if (rule.getLipidFragmentInformationLevelType() != null && chainRule) {
       row.level.set(rule.getLipidFragmentInformationLevelType());
     }
     if (rule.getLipidFragmentationRuleRating() != null) {
@@ -226,11 +230,16 @@ public class LipidRuleRow {
     if (t.getChainType() != null) {
       for (final String part : List.of(plusFormula.get(), minusFormula.get())) {
         final String f = normalized(part);
-        if (!f.isEmpty() && (f.contains("+") || f.contains("-")
-            || FormulaUtils.createMajorIsotopeMolFormulaWithCharge(f) == null)) {
+        // decision: use the shared parser so legacy charged formulas like C2H- stay valid
+        if (!f.isEmpty() && !LipidChainFormulaModification.isSingleFormula(f)) {
           return Result.error("Cannot read the formula " + part.strip());
         }
       }
+    }
+    final Result levelCheck = LipidFragmentationRule.validateAnnotationLevel(type.get(),
+        level.get());
+    if (!levelCheck.isOk()) {
+      return levelCheck;
     }
     final Result check = LipidFragmentationRule.validate(type.get(), getStoredFormula());
     return check.isOk() ? check : Result.error(check.message().strip());

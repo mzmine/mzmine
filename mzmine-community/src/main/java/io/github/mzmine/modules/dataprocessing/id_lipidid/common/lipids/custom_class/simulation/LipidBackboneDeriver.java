@@ -47,6 +47,14 @@ public final class LipidBackboneDeriver {
     if (target == null) {
       return BackboneResult.error("Cannot read the formula " + lipidFormula);
     }
+    // decision: the subtraction works on element counts, which would drop isotope labels like
+    // [13C]. Report labeled formulas instead of returning an unlabeled backbone
+    final String labeled = findLabeledIsotope(target);
+    if (labeled != null) {
+      return BackboneResult.error(
+          "Isotope labels like %s are not supported here. Enter the backbone formula of the labeled class manually."
+              .formatted(labeled));
+    }
     final CustomLipidClass probe = new CustomLipidClass("probe", "probe",
         LipidCategories.GLYCEROLIPIDS, LipidMainClasses.OTHERGLYCEROLIPIDS, PLACEHOLDER, chainTypes,
         new LipidFragmentationRule[0]);
@@ -78,6 +86,21 @@ public final class LipidBackboneDeriver {
       return BackboneResult.error("The backbone would be empty.");
     }
     return new BackboneResult(formula.toString(), null);
+  }
+
+  /**
+   * @param formula a parsed formula
+   * @return the first isotope that is not the major isotope of its element, e.g., [13C], or null
+   */
+  private static @Nullable String findLabeledIsotope(@NotNull IMolecularFormula formula) {
+    for (final IIsotope isotope : formula.isotopes()) {
+      final IIsotope major = FormulaUtils.getMajorIsotope(isotope.getAtomicNumber());
+      final Integer massNumber = isotope.getMassNumber();
+      if (major != null && massNumber != null && !massNumber.equals(major.getMassNumber())) {
+        return "[" + massNumber + isotope.getSymbol() + "]";
+      }
+    }
+    return null;
   }
 
   private static @NotNull Map<String, Integer> counts(@Nullable IMolecularFormula formula) {

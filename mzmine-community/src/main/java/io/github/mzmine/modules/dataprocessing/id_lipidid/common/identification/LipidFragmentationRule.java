@@ -38,6 +38,7 @@ import io.mzio.general.Result;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 import javax.xml.stream.XMLStreamWriter;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.openscience.cdk.interfaces.IMolecularFormula;
 
@@ -169,15 +170,23 @@ public class LipidFragmentationRule {
     writer.writeStartElement(XML_IONIZATION_TYPE);
     writer.writeCharacters(ionizationType.name());
     writer.writeEndElement();
-    writer.writeStartElement(XML_LIPID_FRAGMENTATION_RULE_TYPE);
-    writer.writeCharacters(lipidFragmentationRuleType.name());
-    writer.writeEndElement();
-    writer.writeStartElement(XML_LIPID_FRAGMENTATION_RULE_RATING);
-    writer.writeCharacters(lipidFragmentationRuleRating.getName());
-    writer.writeEndElement();
-    writer.writeStartElement(XML_LIPID_ANNOTAION_LEVEL);
-    writer.writeCharacters(lipidFragmentInformationLevelType.name());
-    writer.writeEndElement();
+    // decision: a rule that only defines an MS1 adduct has no type, rating and level. Only write
+    // the fields that are present, loadFromXML falls back to the matching constructor
+    if (lipidFragmentationRuleType != null) {
+      writer.writeStartElement(XML_LIPID_FRAGMENTATION_RULE_TYPE);
+      writer.writeCharacters(lipidFragmentationRuleType.name());
+      writer.writeEndElement();
+    }
+    if (lipidFragmentationRuleRating != null) {
+      writer.writeStartElement(XML_LIPID_FRAGMENTATION_RULE_RATING);
+      writer.writeCharacters(lipidFragmentationRuleRating.getName());
+      writer.writeEndElement();
+    }
+    if (lipidFragmentInformationLevelType != null) {
+      writer.writeStartElement(XML_LIPID_ANNOTAION_LEVEL);
+      writer.writeCharacters(lipidFragmentInformationLevelType.name());
+      writer.writeEndElement();
+    }
     writer.writeStartElement(XML_RELATIVE_INTENSITY_WEIGHT);
     writer.writeCharacters(String.valueOf(relativeIntensityWeight));
     writer.writeEndElement();
@@ -285,7 +294,31 @@ public class LipidFragmentationRule {
       return Result.error(errors.toString());
     }
 
-    return validate(rule.getLipidFragmentationRuleType(), rule.getMolecularFormula());
+    final Result formulaCheck = validate(rule.getLipidFragmentationRuleType(),
+        rule.getMolecularFormula());
+    if (!formulaCheck.isOk()) {
+      return formulaCheck;
+    }
+    return validateAnnotationLevel(rule.getLipidFragmentationRuleType(),
+        rule.getLipidFragmentInformationLevelType());
+  }
+
+  /**
+   * Only chain fragments carry chain information. Head group and precursor fragments at molecular
+   * species level would be matched as chain fragments without a chain type.
+   *
+   * @param ruleType the rule type or null for a rule that only defines an MS1 adduct
+   * @param level    the annotation level of the rule fragments
+   * @return ok or an error if the level is not possible for the rule type
+   */
+  public static @NotNull Result validateAnnotationLevel(
+      @Nullable LipidFragmentationRuleType ruleType, @Nullable LipidAnnotationLevel level) {
+    if (ruleType != null && ruleType.getChainType() == null
+        && level == LipidAnnotationLevel.MOLECULAR_SPECIES_LEVEL) {
+      return Result.error("%s rules can only confirm the species level, not the molecular species level."
+          .formatted(ruleType.getTarget()));
+    }
+    return Result.ok();
   }
 
   public static Result validate(@Nullable LipidFragmentationRuleType ruleType,

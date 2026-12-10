@@ -23,7 +23,10 @@ import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_c
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_class.editor.CustomLipidClassEditorEvent.Revert;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_class.editor.CustomLipidClassEditorEvent.Save;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_class.library.LocalLipidClassLibrary;
+import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
+import io.mzio.general.Result;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -153,7 +156,24 @@ public class CustomLipidClassEditorController extends FxController<CustomLipidCl
       case Delete(List<CustomLipidClass> classes) -> delete(classes);
       case Import(var file) -> {
         try {
-          final List<CustomLipidClass> classes = CustomLipidClassJson.read(file);
+          final List<CustomLipidClass> classes = new ArrayList<>();
+          final List<String> rejected = new ArrayList<>();
+          for (final CustomLipidClass lipidClass : CustomLipidClassJson.read(file)) {
+            final Result check = CustomLipidClassEditorInteractor.validateRules(lipidClass);
+            if (check.isOk()) {
+              classes.add(lipidClass);
+            } else {
+              rejected.add("%s: %s".formatted(lipidClass, check.message()));
+            }
+          }
+          if (!rejected.isEmpty()) {
+            DialogLoggerUtil.showWarningDialog("Some lipid classes were not imported",
+                "%d classes have invalid rules and were skipped:\n%s".formatted(rejected.size(),
+                    String.join("\n", rejected)));
+          }
+          if (classes.isEmpty()) {
+            return;
+          }
           final long existing = interactor.countExisting(classes);
           if (existing > 0 && !DialogLoggerUtil.showDialogYesNo("Replace lipid classes?",
               "%d of %d classes in the file already exist in your library. Replace them?".formatted(
@@ -184,8 +204,8 @@ public class CustomLipidClassEditorController extends FxController<CustomLipidCl
     final var ionization = model.testIonizationProperty().get();
     final String precursor = model.testPrecursorMzProperty().get();
     final String peaks = model.testPeaksProperty().get();
-    final double ms1 = model.testMs1PpmProperty().get();
-    final double ms2 = model.testMs2PpmProperty().get();
+    final MZTolerance ms1 = model.testMs1ToleranceProperty().get();
+    final MZTolerance ms2 = model.testMs2ToleranceProperty().get();
     model.testStatusProperty().set("Testing…");
     onTaskThread(new FxUpdateTask<>("Test lipid class with spectrum", model) {
       private TestOutcome outcome;

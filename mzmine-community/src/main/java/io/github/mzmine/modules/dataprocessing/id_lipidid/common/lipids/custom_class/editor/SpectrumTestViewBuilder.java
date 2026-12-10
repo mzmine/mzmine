@@ -11,6 +11,7 @@ import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_c
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_class.simulation.RuleTestResult;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_class.simulation.SimulatedIon;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_class.simulation.SpectrumTestResult;
+import io.github.mzmine.parameters.parametertypes.tolerances.MZToleranceComponent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -34,13 +35,10 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TextFormatter;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
-import javafx.util.converter.DoubleStringConverter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -89,8 +87,13 @@ class SpectrumTestViewBuilder {
     final TextField precursor = FxTextFields.newTextField(model.testPrecursorMzProperty(),
         "Measured m/z of the precursor ion");
     precursor.setPromptText("e.g. 716.5236");
-    final TextField ms1 = numberField(model.testMs1PpmProperty(), "MS1 tolerance in ppm");
-    final TextField ms2 = numberField(model.testMs2PpmProperty(), "MS2 tolerance in ppm");
+    // decision: absolute and ppm tolerance like the lipid annotation module, the larger one applies
+    final MZToleranceComponent ms1 = new MZToleranceComponent();
+    ms1.valueProperty().bindBidirectional(model.testMs1ToleranceProperty());
+    ms1.setToolTipText("Tolerance to find species for the precursor m/z");
+    final MZToleranceComponent ms2 = new MZToleranceComponent();
+    ms2.valueProperty().bindBidirectional(model.testMs2ToleranceProperty());
+    ms2.setToolTipText("Tolerance to match fragments");
 
     final TextArea peaks = new TextArea();
     peaks.textProperty().bindBidirectional(model.testPeaksProperty());
@@ -114,8 +117,8 @@ class SpectrumTestViewBuilder {
 
     final VBox input = FxLayout.newVBox(Pos.TOP_LEFT, Insets.EMPTY, true,
         FxLayout.newGrid2Col(FxLabels.newLabel("Adduct"), adduct, FxLabels.newLabel("Precursor m/z"),
-            precursor, FxLabels.newLabel("MS1 / MS2 ppm"),
-            FxLayout.newHBox(Pos.CENTER_LEFT, Insets.EMPTY, ms1, ms2)), peaks,
+            precursor, FxLabels.newLabel("MS1 tolerance"), ms1, FxLabels.newLabel("MS2 tolerance"),
+            ms2), peaks,
         FxLayout.newHBox(Pos.CENTER_LEFT, Insets.EMPTY, test, example), status);
 
     final VBox content = FxLayout.newVBox(Pos.TOP_LEFT, FxLayout.DEFAULT_PADDING_INSETS, true,
@@ -123,18 +126,6 @@ class SpectrumTestViewBuilder {
     final ScrollPane scroll = new ScrollPane(content);
     scroll.setFitToWidth(true);
     return scroll;
-  }
-
-  private static @NotNull TextField numberField(@NotNull ObjectProperty<Double> property,
-      @NotNull String tooltip) {
-    final TextField field = new TextField();
-    field.setPrefColumnCount(4);
-    field.setTooltip(new Tooltip(tooltip));
-    final var formatter = new TextFormatter<>(new DoubleStringConverter(),
-        property.get());
-    formatter.valueProperty().bindBidirectional(property);
-    field.setTextFormatter(formatter);
-    return field;
   }
 
   /**

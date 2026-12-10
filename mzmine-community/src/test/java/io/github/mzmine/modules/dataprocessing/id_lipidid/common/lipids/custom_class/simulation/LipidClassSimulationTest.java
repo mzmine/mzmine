@@ -4,9 +4,15 @@ import io.github.mzmine.datamodel.DataPoint;
 import io.github.mzmine.datamodel.IonizationType;
 import io.github.mzmine.datamodel.impl.SimpleDataPoint;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationChainParameters;
+import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationUtils;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.LipidFragmentationRule;
+import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.LipidFragmentationRuleType;
+import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.LipidAnnotationLevel;
+import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.LipidFragment;
+import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.custom_class.CustomLipidClass;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.SpeciesLevelAnnotation;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.LipidClasses;
+import io.github.mzmine.modules.dataprocessing.id_lipidid.utils.LipidFactory;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.lipidchain.LipidChainType;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import java.util.ArrayList;
@@ -97,6 +103,75 @@ class LipidClassSimulationTest {
     final var result = LipidBackboneDeriver.derive(PE.getChainTypes(), "C10H20O2", 34, 1);
     Assertions.assertFalse(result.isOk());
     Assertions.assertNotNull(result.error());
+  }
+
+  @Test
+  void combinedChainFragmentsUseTheExamplePair() {
+    final LipidFragmentationRule combined = new LipidFragmentationRule(
+        IonizationType.NEGATIVE_HYDROGEN.getPolarity(), IonizationType.NEGATIVE_HYDROGEN,
+        LipidFragmentationRuleType.TWO_ACYLCHAINS_FRAGMENT,
+        LipidAnnotationLevel.MOLECULAR_SPECIES_LEVEL);
+    final CustomLipidClass lipidClass = new CustomLipidClass("test", "PE", PE.getCoreClass(),
+        PE.getMainClass(), PE.getBackBoneFormula(), PE.getChainTypes(),
+        new LipidFragmentationRule[]{combined});
+    final List<List<LipidFragment>> fragments = LipidRuleSimulator.simulateFragments(lipidClass,
+        EXAMPLE);
+    Assertions.assertEquals(1, fragments.getFirst().size(), fragments.toString());
+    final LipidFragment fragment = fragments.getFirst().getFirst();
+    // 16:0 and 18:1 combined, not 32:0 and 36:2 from doubling each chain
+    Assertions.assertEquals(34, fragment.getChainLength());
+    Assertions.assertEquals(1, fragment.getNumberOfDBEs());
+    Assertions.assertEquals(LipidRuleSimulator.simulate(lipidClass, EXAMPLE).getFirst().getFirst()
+        .mz(), fragment.getMzExact(), 1e-6, "chart and rule table show the same ion");
+  }
+
+  @Test
+  void spectrumTestHonorsEvenChainSetting() {
+    final SpeciesLevelAnnotation odd = new LipidFactory().buildSpeciesLevelLipid(PE, 33, 1, 0);
+    Assertions.assertNotNull(odd);
+    final double precursor = LipidAnnotationUtils.calculateLipidIonMass(odd,
+        IonizationType.NEGATIVE_HYDROGEN);
+    final DataPoint[] peaks = {new SimpleDataPoint(196.0380, 100)};
+
+    final LipidAnnotationChainParameters chains = (LipidAnnotationChainParameters) new LipidAnnotationChainParameters().cloneParameterSet();
+    chains.setParameter(LipidAnnotationChainParameters.onlySearchForEvenChainLength, true);
+    Assertions.assertTrue(LipidSpectrumTester.test(PE, IonizationType.NEGATIVE_HYDROGEN, precursor,
+        peaks, new MZTolerance(0.005, 5), new MZTolerance(0.005, 10), chains).isEmpty());
+
+    chains.setParameter(LipidAnnotationChainParameters.onlySearchForEvenChainLength, false);
+    final List<SpectrumTestResult> results = LipidSpectrumTester.test(PE,
+        IonizationType.NEGATIVE_HYDROGEN, precursor, peaks, new MZTolerance(0.005, 5),
+        new MZTolerance(0.005, 10), chains);
+    Assertions.assertFalse(results.isEmpty());
+    Assertions.assertEquals("PE 33:1", results.getFirst().species());
+  }
+
+  @Test
+  void spectrumTestUsesTheIonMassOfTheAnnotation() {
+    final SpeciesLevelAnnotation lipid = LipidRuleSimulator.exampleLipid(PE, EXAMPLE);
+    Assertions.assertNotNull(lipid);
+    final IonizationType doublyCharged = IonizationType.NAME_1; // [M-2H]2-
+    final DataPoint[] peaks = {new SimpleDataPoint(196.0380, 100)};
+    final LipidAnnotationChainParameters chains = new LipidAnnotationChainParameters();
+
+    final double annotationMass = LipidAnnotationUtils.calculateLipidIonMass(lipid, doublyCharged);
+    final List<SpectrumTestResult> found = LipidSpectrumTester.test(PE, doublyCharged,
+        annotationMass, peaks, new MZTolerance(0.005, 5), new MZTolerance(0.005, 10), chains);
+    Assertions.assertFalse(found.isEmpty());
+    Assertions.assertEquals("PE 34:1", found.getFirst().species());
+
+    // the annotation does not search the charge aware m/z, so the test must not find it either
+    final Double chargeAwareMz = LipidRuleSimulator.precursorMz(lipid, doublyCharged);
+    Assertions.assertNotNull(chargeAwareMz);
+    Assertions.assertTrue(LipidSpectrumTester.test(PE, doublyCharged, chargeAwareMz, peaks,
+        new MZTolerance(0.005, 5), new MZTolerance(0.005, 10), chains).isEmpty());
+  }
+
+  @Test
+  void derivingBackboneRejectsIsotopeLabels() {
+    final var result = LipidBackboneDeriver.derive(PE.getChainTypes(), "[13C]C38H76NO8P", 34, 1);
+    Assertions.assertFalse(result.isOk(), result.formula());
+    Assertions.assertTrue(result.error().contains("13C"), result.error());
   }
 
   @Test

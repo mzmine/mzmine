@@ -64,6 +64,30 @@ public record LipidChainFormulaModification(@NotNull IMolecularFormula added,
   }
 
   /**
+   * A single formula without + or - operators, like {@code C3H5O}, or a legacy formula with a
+   * trailing charge, like {@code C2H-}, which {@link #parse(String)} also accepts.
+   *
+   * @param formula one part of a chain modification, a leading sign is ignored
+   * @return true if the formula is one formula that can be parsed
+   */
+  public static boolean isSingleFormula(@Nullable String formula) {
+    if (formula == null || formula.isBlank()) {
+      return false;
+    }
+    final String normalized = formula.replaceAll("\\s+", "").replaceAll("^[+-]+", "");
+    if (normalized.isEmpty()) {
+      return false;
+    }
+    // a signed formula like O2-H2 has several parts, a legacy charged formula like C2H- does not
+    // match the signed pattern
+    final boolean multipleParts =
+        SIGNED_FORMULA.matcher(normalized).matches() && (normalized.contains("+")
+            || normalized.contains("-"));
+    return !multipleParts
+        && FormulaUtils.createMajorIsotopeMolFormulaWithCharge(normalized) != null;
+  }
+
+  /**
    * @param formula the formula of the fragmentation rule
    * @return true if the formula can be parsed by {@link #parse(String)}
    */
