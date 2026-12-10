@@ -96,7 +96,7 @@ public class ExtractMzIsolationsTask extends AbstractTaskSubSupplier<List<MzData
     final List<Scan> ms2Cycle = CycleMassograms.getMs2CycleForRt(feature.getRT(),
         feature.getFeatureData().getSpectra(),
         ms2Scans.getMatchingScans(feature.getRawDataFile().getScans()));
-    CycleMassograms m = new CycleMassograms(ms2Cycle, FeatureList.createDummy());
+    CycleMassograms m = new CycleMassograms(ms2Cycle, FeatureList.createDummy(), null);
 //    final double isolationWidth =
 //        RangeUtils.rangeLength(fullMs2Cycle.getFirst().getMsMsInfo().getIsolationWindow())
 //            * CycleMassograms.isolationWidthFactor * 3; // dont divide by 2 to capture a bit more
@@ -120,7 +120,7 @@ public class ExtractMzIsolationsTask extends AbstractTaskSubSupplier<List<MzData
     for (int i = 0; i < spectrum.getNumberOfDataPoints(); i++) {
       mzs[i] = spectrum.getMzValue(i);
     }
-    Double2ObjectMap<ModularFeature> traces = m.getTraces(mzs, mzTolerance, null);
+    Double2ObjectMap<ModularFeature> traces = m.getTraces(mzs, mzTolerance);
 
     final List<MzDatasetAndRenderer> datasets = new ArrayList<>(traces.size());
     SimpleColorPalette palette = ConfigService.getDefaultColorPalette().clone(true);

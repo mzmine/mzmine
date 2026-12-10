@@ -185,13 +185,13 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
   }
 
   /**
-   * @param floor additional Pearson cutoff for Q1 rescue candidates
+   * @param minPearson additional Pearson cutoff for Q1 rescue candidates
    * @param consumer receives floor-qualified spectra after the usual isolation-window refinement
    */
-  public void collectRescueCandidates(final double floor,
+  public void collectRescueCandidates(final double minPearson,
       final @NotNull BiConsumer<Feature, List<Scan>> consumer) {
-    if (floor < minPearson) {
-      rescueMinPearson = floor;
+    if (minPearson < this.minPearson) {
+      rescueMinPearson = minPearson;
       rescueConsumer = consumer;
     }
   }
@@ -454,7 +454,7 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
       }
       final double pearson = correlationData.getPearsonR();
       // Preserve the ordinary RT cutoff semantics, including previously accepted flat traces.
-      final boolean ordinaryPass = !(pearson < minPearson);
+      final boolean ordinaryPass = pearson >= minPearson;
       final boolean rescuePass = rescue != null && pearson >= rescueMinPearson;
       if (!ordinaryPass && !rescuePass) {
         continue;

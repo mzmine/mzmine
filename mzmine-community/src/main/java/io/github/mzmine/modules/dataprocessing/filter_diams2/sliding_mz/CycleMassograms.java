@@ -66,18 +66,31 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Represents a single MS2 cycle and its cached fragment ion traces.
  *
- * @param isolationRanges The isolation ranges (reported range multiplied by 5
+ * @param isolationRanges The <b>actual</b> isolation ranges (reported range multiplied by 5
  *                        ({{@link #isolationWidthFactor}})
+ * @param storage         destination for the extracted massograms, or null to keep them in memory
  */
 public record CycleMassograms(@NotNull List<Scan> ms2Scans, @NotNull Range<Float> rtRange,
                               @NotNull RangeMap<Double, @NotNull ModularFeature> massograms,
                               double @NotNull [] isolationCenters,
                               @NotNull List<@NotNull SimpleDoubleRange> isolationRanges,
-                              ModularFeatureList dummyFlist) {
+                              ModularFeatureList dummyFlist, @Nullable MemoryMapStorage storage) {
 
+  /**
+   * Sciex underreports the width of the isolation window by a factor of 5-10. This is the factor
+   * for the "narrow" window we use for apex searches. The precusor/its fragments can be seen in
+   * double this factor. E.g. if a window size of 1 is reported, the precursor and fragments start
+   * rising at -10 Da and fall of at +10 Da.
+   */
   public static final double isolationWidthFactor = 5;
 
-  public CycleMassograms(@NotNull List<Scan> ms2Scans, ModularFeatureList dummyFlist) {
+  /**
+   * @param ms2Scans   merged MS2 scans of one cycle, one per isolation window
+   * @param dummyFlist feature list holding the massogram features
+   * @param storage    destination for the extracted massograms, or null to keep them in memory
+   */
+  public CycleMassograms(@NotNull List<Scan> ms2Scans, ModularFeatureList dummyFlist,
+      @Nullable MemoryMapStorage storage) {
     // after mzml conversion some isolation windows seem to be off. observed one 3 cycles where one cycle
     // had 53 and two had 54 as isolation. afterwards all were the same. This algorithm needs data
     // to be sorted in RT + isolation window
@@ -96,6 +109,11 @@ public record CycleMassograms(@NotNull List<Scan> ms2Scans, @NotNull Range<Float
           }
         }).toList());
     for (int i = 0; i < ms2Scans.size() - 1; i++) {
+      // the scans are now sorted by isolation window. it can happen, e.g., after mzml conversion of
+      // .wiff (not wiff2), that an isolation window is only present at specific RTs. then the sorting
+      // by the isolation mz would place them at the wrong RT. -> drop false RT scans. Could also
+      // impute at other points, but since this seems to only happen for mzml wiffs, this is the
+      // simpler route.
       if (ms2Scans.get(i).getRetentionTime() > ms2Scans.get(i + 1).getRetentionTime()) {
         ms2Scans.remove(i);
         i--;
@@ -124,7 +142,7 @@ public record CycleMassograms(@NotNull List<Scan> ms2Scans, @NotNull Range<Float
 
     this(ms2Scans,
         Range.closed(ms2Scans.getFirst().getRetentionTime(), ms2Scans.getLast().getRetentionTime()),
-        TreeRangeMap.create(), isolationCenters, isolationRanges, dummyFlist);
+        TreeRangeMap.create(), isolationCenters, isolationRanges, dummyFlist, storage);
   }
 
   /**
@@ -185,13 +203,12 @@ public record CycleMassograms(@NotNull List<Scan> ms2Scans, @NotNull Range<Float
   /**
    * @param relevantMzs requested fragment masses
    * @param tolerance   mass tolerance for uncached traces
-   * @param storage     destination for the full ion series
    * @return the massogram for each requested fragment mass
    */
   public @NotNull Double2ObjectMap<ModularFeature> getTraces(final double @NotNull [] relevantMzs,
-      final @NotNull MZTolerance tolerance, final @Nullable MemoryMapStorage storage) {
+      final @NotNull MZTolerance tolerance) {
 
-    prefetch(List.of(relevantMzs), tolerance, storage);
+    prefetch(List.of(relevantMzs), tolerance);
     final Double2ObjectMap<ModularFeature> result = new Double2ObjectArrayMap<>(relevantMzs.length);
     for (final double mzs : relevantMzs) {
       final ModularFeature series = massograms.get(mzs);
@@ -204,10 +221,9 @@ public record CycleMassograms(@NotNull List<Scan> ms2Scans, @NotNull Range<Float
   /**
    * @param requests  masses in feature order, ordinary candidates before rescue candidates
    * @param tolerance tolerance used to reserve non-overlapping massogram ranges
-   * @param storage   destination for the full ion series
    */
-  public void prefetch(final @NotNull List<double[]> requests, final @NotNull MZTolerance tolerance,
-      final @Nullable MemoryMapStorage storage) {
+  public void prefetch(final @NotNull List<double[]> requests,
+      final @NotNull MZTolerance tolerance) {
     final List<Range<Double>> toExtract = new ArrayList<>();
     for (final double[] masses : requests) {
       for (final double mz : masses) {
