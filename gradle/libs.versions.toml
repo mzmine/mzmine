@@ -30,6 +30,7 @@ jfreechart = { strictly = "1.5.3" } # higher versions currently break the spectr
 
 [libraries]
 # mzio
+mzio-structure-fragmenter = { module = "io.mzio:structure-fragmenter", version.ref = "mzio" }
 mzio-taskcontroller = { module = "io.mzio:taskcontroller", version.ref = "mzio" }
 mzio-user-management = { module = "io.mzio:user-management", version.ref = "mzio" }
 mzio-user-management-fx = { module = "io.mzio:user-management-fx", version.ref = "mzio" }

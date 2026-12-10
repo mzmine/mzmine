@@ -52,12 +52,11 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
   private static final String MODULE_ELEMENT = "module"; // same as old ModuleComboParameter
   private static final String NAME_ATTRIBUTE = "name";
   private static final String SELECTED_ATTRIBUTE = "selected_item";
-
-  private final String name;
-  private final String description;
   protected final EnumMap<EnumType, ParameterSet> parametersMap;
   protected final boolean alwaysOpen;
-  private EnumType selectedValue;
+  private final String name;
+  private final String description;
+  private @Nullable EnumType selectedValue;
 
   public ModuleOptionsEnumComboParameter(final String name, final String description,
       @NotNull final EnumType defaultValue) {
@@ -105,12 +104,13 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
    * Used in clone parameter and to offer specialized parameter sets for some options, e.g., with
    * fewer choices in a specific context.
    *
-   * @param selectedValue the selected option
+   * @param selectedValue the selected option, null if none is selected, e.g., after loading a
+   *                      removed option. checkValue then requires the user to select one.
    * @param parameters    the options and their parameters, used as is (not cloned)
    * @param alwaysOpen    if the parameters of the selected option are always shown
    */
   public ModuleOptionsEnumComboParameter(final String name, final String description,
-      @NotNull final EnumType selectedValue,
+      @Nullable final EnumType selectedValue,
       @NotNull final EnumMap<EnumType, ParameterSet> parameters, final boolean alwaysOpen) {
     this.name = name;
     this.description = description;
@@ -182,6 +182,7 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
   }
 
   @Override
+  @Nullable
   public EnumType getValue() {
     return selectedValue;
   }
@@ -206,7 +207,8 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
       var cloneParam = copy.get(key).cloneParameterSet();
       copy.put(key, cloneParam);
     }
-    return new ModuleOptionsEnumComboParameter<>(name, description, selectedValue, copy, alwaysOpen);
+    return new ModuleOptionsEnumComboParameter<>(name, description, selectedValue, copy,
+        alwaysOpen);
   }
 
   @Override
