@@ -27,11 +27,11 @@
         {
           "name": "user-management-fx-1.0.0.jar",
           "url": "user-management-fx-1.0.0.jar",
-          "size": 76143,
-          "sha512": "cd3c8e3e796f9cfdd7b29d70f13c9000a762517147922f13f2b9983587a15b5b04caf2e71297ae70f1560380854b51f4825ee2781dbc325463ead37793654cef",
-          "sha256": "ead5740ccbcfb5823ed512174ae5ebc7cc3138db0699209f5f36b051bc6e6a5c",
-          "sha1": "38a271e74d8f9a6f9c7c361d646a3641f962dd40",
-          "md5": "6d5d8a16b6530a562161a532c97b0bd1"
+          "size": 76145,
+          "sha512": "2a75c47d1a1128ab9750dc929e551f56f18cbbb2dc4a7bd31a3c300ec43933d840fd329d34aa5e357550a8a090149143c1350f3a1d29d512c480189bd9a04b8b",
+          "sha256": "1251578e9fe8aa71d2a172e5b05a7a1e8472a91a3ca231681928cd32e884b8c1",
+          "sha1": "747ff1932693b9f66e696d909e556c4e49fff872",
+          "md5": "b7b3b346494c56fdf33a69975770f12a"
         }
       ]
     },
@@ -174,11 +174,11 @@
         {
           "name": "user-management-fx-1.0.0.jar",
           "url": "user-management-fx-1.0.0.jar",
-          "size": 76143,
-          "sha512": "cd3c8e3e796f9cfdd7b29d70f13c9000a762517147922f13f2b9983587a15b5b04caf2e71297ae70f1560380854b51f4825ee2781dbc325463ead37793654cef",
-          "sha256": "ead5740ccbcfb5823ed512174ae5ebc7cc3138db0699209f5f36b051bc6e6a5c",
-          "sha1": "38a271e74d8f9a6f9c7c361d646a3641f962dd40",
-          "md5": "6d5d8a16b6530a562161a532c97b0bd1"
+          "size": 76145,
+          "sha512": "2a75c47d1a1128ab9750dc929e551f56f18cbbb2dc4a7bd31a3c300ec43933d840fd329d34aa5e357550a8a090149143c1350f3a1d29d512c480189bd9a04b8b",
+          "sha256": "1251578e9fe8aa71d2a172e5b05a7a1e8472a91a3ca231681928cd32e884b8c1",
+          "sha1": "747ff1932693b9f66e696d909e556c4e49fff872",
+          "md5": "b7b3b346494c56fdf33a69975770f12a"
         }
       ]
     }
