@@ -32,6 +32,7 @@ import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.parameters.UserParameter;
 import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.util.XMLUtils;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -56,7 +57,7 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
   private static final ScopedValue<MZmineProject> LOADING_PROJECT = ScopedValue.newInstance();
 
   private List<Feature> value;
-  private @Nullable MZmineProject referenceProject;
+  private @Nullable WeakReference<MZmineProject> referenceProject;
   private List<FeatureReference> deferredReferences = List.of();
   private boolean unresolvedReference;
 
@@ -68,12 +69,13 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
   @Override
   public List<Feature> getValue() {
     if (referenceProject != null) {
-      if (referenceProject != ProjectService.getProject()) {
+      final var project = referenceProject.get();
+      if (project == null || project != ProjectService.getProject()) {
         return List.of();
       }
       if (unresolvedReference) {
         try {
-          value = resolveReferences(referenceProject, deferredReferences);
+          value = resolveReferences(project, deferredReferences);
           deferredReferences = List.of();
           unresolvedReference = false;
         } catch (IllegalArgumentException ignored) {
@@ -104,11 +106,16 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
   @Override
   public boolean checkValue(final @NotNull Collection<String> errorMessages) {
     getValue();
-    if (unresolvedReference || referenceProject != null && referenceProject != ProjectService.getProject()) {
+    if (unresolvedReference || !matchesProject()) {
       errorMessages.add(INVALID_REFERENCE);
       return false;
     }
     return true;
+  }
+
+  /** @return whether the selection belongs to the project currently open */
+  private boolean matchesProject() {
+    return referenceProject == null || referenceProject.get() == ProjectService.getProject();
   }
 
   /**
@@ -134,7 +141,7 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
       references.add(new FeatureReference(table, rowId(row), file));
     }
     if (!references.isEmpty() && LOADING_PROJECT.isBound()) {
-      referenceProject = LOADING_PROJECT.get();
+      referenceProject = new WeakReference<>(LOADING_PROJECT.get());
       deferredReferences = List.copyOf(references);
     } else {
       setValue(resolveReferences(ProjectService.getProject(), references));
@@ -232,7 +239,7 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
   @Override
   public void saveValueToXML(final @NotNull Element xmlElement) {
     final var features = getValue();
-    if (referenceProject != null && referenceProject != ProjectService.getProject()) {
+    if (!matchesProject()) {
       return;
     }
     if (unresolvedReference) {
