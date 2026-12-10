@@ -212,4 +212,40 @@ public class OtherDataTest {
         DataTypeTestUtils.saveAndLoad(new MrmTransitionListType(), mrmTransitionList, proj, flist,
             row, feature, file));
   }
+
+  /**
+   * Resolved features of the same chromatogram share one {@link MrmTransitionList} instance.
+   * Setting the quantifier of one feature must not change the quantifier of the others.
+   */
+  @Test
+  void testSetQuantifierOnSharedMrmTransitionList() {
+    final List<Scan> scans = IonTimeSeriesTest.makeSomeScans(file, 10);
+    scans.forEach(file::addScan);
+    final SimpleIonTimeSeries seriesA = new SimpleIonTimeSeries(null,
+        new double[]{127, 127, 127, 127, 127}, new double[]{1, 2, 5, 3, 4},
+        file.getScans().subList(3, 8));
+    final SimpleIonTimeSeries seriesB = new SimpleIonTimeSeries(null,
+        new double[]{127, 127, 127, 127, 127}, new double[]{4, 5, 10, 5, 4},
+        file.getScans().subList(3, 8));
+
+    final MrmTransition mrmA = new MrmTransition(127, 109, seriesA);
+    final MrmTransition mrmB = new MrmTransition(127, 110, seriesB);
+    final MrmTransitionList shared = new MrmTransitionList(List.of(mrmA, mrmB));
+    // most intense transition is the default quantifier
+    Assertions.assertEquals(mrmB, shared.quantifier());
+
+    // two resolved features of the same chromatogram, holding the same list instance
+    final ModularFeature first = new ModularFeature(flist, file, seriesB, FeatureStatus.DETECTED);
+    final ModularFeature second = new ModularFeature(flist, file, seriesB, FeatureStatus.DETECTED);
+    flist.addRow(new ModularFeatureListRow(flist, 2, first));
+    flist.addRow(new ModularFeatureListRow(flist, 3, second));
+    first.set(MrmTransitionListType.class, shared);
+    second.set(MrmTransitionListType.class, shared);
+
+    shared.setQuantifier(mrmA, second);
+
+    Assertions.assertEquals(mrmB, first.get(MrmTransitionListType.class).quantifier());
+    Assertions.assertEquals(mrmA, second.get(MrmTransitionListType.class).quantifier());
+    Assertions.assertEquals(5f, second.getHeight());
+  }
 }

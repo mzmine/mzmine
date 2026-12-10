@@ -286,6 +286,7 @@ public class MzMLCV {
   public static final String cvUnitsVoltPerMeter = "UO:0000268";
   public static final String cvUnitsMicroLiterPerMinute = "UO:0000271";
   public static final String cvUnitsPascal = "UO:0000110";
+  public static final String cvUnitsBar = "UO:0010069";
   public static final String cvUnitsDegreeKelvin = "UO:0000012";
   public static final String cvUnitsDegreeCelsius = "UO:0000027";
   public static final String cvUnitsMicrometer = "UO:0000017";

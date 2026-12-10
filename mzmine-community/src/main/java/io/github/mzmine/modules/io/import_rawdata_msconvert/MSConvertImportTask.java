@@ -31,6 +31,7 @@ import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.PolarityType;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.RawDataImportTask;
+import io.github.mzmine.gui.preferences.AgilentImportOptions;
 import io.github.mzmine.gui.preferences.MZminePreferences;
 import io.github.mzmine.gui.preferences.MassLynxImportOptions;
 import io.github.mzmine.gui.preferences.VendorImportParameters;
@@ -253,6 +254,12 @@ public class MSConvertImportTask extends AbstractTask implements RawDataImportTa
           vendorImportParameters.getValue(VendorImportParameters.massLynxImportChoice)
               != MassLynxImportOptions.MSCONVERT)) {
         // if waters mass lynx files are imported via the sdk, apply no remapping
+        return file;
+      }
+      if ((type == RawDataFileType.AGILENT_D || type == RawDataFileType.AGILENT_D_IMS)
+          && vendorImportParameters.getValue(VendorImportParameters.agilentImportChoice)
+          .getSelectedOption() != AgilentImportOptions.MSCONVERT) {
+        // agilent files imported by a native reader keep the .d path
         return file;
       }
       return getMzMLFileName(file);

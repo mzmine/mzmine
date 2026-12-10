@@ -69,7 +69,8 @@ public enum MzMLUnits {
   AMPERE(MzMLCV.cvAmpere, "A", "Current"), //
   MILLI_AMPERE(MzMLCV.cvMilliAmpere, "mA", "Current"), //
   MICRO_AMPERE(MzMLCV.cvMicroAmpere, "µA", "Current"), //
-  PICO_AMPERE(MzMLCV.cvPicoAmpere, "pA", "Current") //
+  PICO_AMPERE(MzMLCV.cvPicoAmpere, "pA", "Current"), //
+  BAR(MzMLCV.cvUnitsBar, "bar", "Pressure"),
   ;
 
   private static final Map<String, MzMLUnits> map = Arrays.stream(values())

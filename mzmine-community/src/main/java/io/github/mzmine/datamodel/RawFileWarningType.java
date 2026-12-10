@@ -45,7 +45,11 @@ public enum RawFileWarningType {
   EMPTY_SCANS(false, """
       Some MS1 scans were recognized as empty (no detected signals).
       The possible reason might be high noise levels influencing mzml conversion.
-      Files can be processed anyway, but consider re-converting if you encounter unexpected results.""");
+      Files can be processed anyway, but consider re-converting if you encounter unexpected results."""),
+
+  INCOMPLETE_SCAN_INDEX(true, """
+      The raw file contains fewer scans than its acquisition declares. The file may be incomplete,
+      e.g., after an interrupted copy or acquisition. The missing scans at the end of the run were not imported.""");
 
   private final boolean critical;
   private final @NotNull String description;
@@ -76,6 +80,7 @@ public enum RawFileWarningType {
       case DUPLICATE_MOBILITY_SCANS -> "Repeated mobility scans";
       case EMPTY_SCANS -> "Empty scan warning";
       case ZERO_INTENSITY_CENTROIDS -> "Zero intensity centroids warning";
+      case INCOMPLETE_SCAN_INDEX -> "Incomplete scans";
     };
   }
 }
