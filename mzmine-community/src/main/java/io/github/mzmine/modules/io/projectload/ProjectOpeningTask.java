@@ -33,6 +33,7 @@ import io.github.mzmine.modules.io.projectsave.RawDataFileSaveHandler;
 import io.github.mzmine.modules.io.projectsave.RawFileMetadataProjectIO;
 import io.github.mzmine.modules.visualization.projectmetadata.io.ProjectMetadataProjectIO;
 import io.github.mzmine.parameters.ParameterSet;
+import io.github.mzmine.parameters.parametertypes.selectors.FeaturesParameter;
 import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.project.impl.MZmineProjectImpl;
 import io.github.mzmine.taskcontrol.AbstractTask;
@@ -345,12 +346,14 @@ public class ProjectOpeningTask extends AbstractTask {
     copyMachine.copy(is, fileStream);
     fileStream.close();
 
-    try {
-      MZmineCore.getConfiguration().loadConfiguration(tempConfigFile, false);
-    } catch (Exception e) {
-      logger.warning(
-          "Could not load configuration from the project: " + ExceptionUtils.exceptionToString(e));
-    }
+    FeaturesParameter.loadProjectReferencesLater(newProject, () -> {
+      try {
+        MZmineCore.getConfiguration().loadConfiguration(tempConfigFile, false);
+      } catch (Exception e) {
+        logger.warning(
+            "Could not load configuration from the project: " + ExceptionUtils.exceptionToString(e));
+      }
+    });
 
     tempConfigFile.delete();
   }

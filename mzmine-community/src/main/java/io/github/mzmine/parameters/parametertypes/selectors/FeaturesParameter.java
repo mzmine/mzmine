@@ -53,7 +53,11 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
   private static final String INVALID_REFERENCE =
       "A selected feature no longer identifies a unique feature in the current project. Reselect the feature.";
 
+  private static final ScopedValue<MZmineProject> LOADING_PROJECT = ScopedValue.newInstance();
+
   private List<Feature> value;
+  private @Nullable MZmineProject referenceProject;
+  private List<FeatureReference> deferredReferences = List.of();
   private boolean unresolvedReference;
 
   @Override
@@ -63,6 +67,22 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
 
   @Override
   public List<Feature> getValue() {
+    if (referenceProject != null) {
+      if (referenceProject != ProjectService.getProject()) {
+        return List.of();
+      }
+      if (unresolvedReference) {
+        try {
+          value = resolveReferences(referenceProject, deferredReferences);
+          deferredReferences = List.of();
+          unresolvedReference = false;
+        } catch (IllegalArgumentException ignored) {
+          // decision: opening an archive loads configuration before its tables. Keep the references
+          // so a later lookup can resolve them without reloading the configuration.
+          return List.of();
+        }
+      }
+    }
     return value;
   }
 
@@ -72,6 +92,8 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
   @Override
   public void setValue(final @Nullable List<Feature> newValue) {
     value = newValue;
+    referenceProject = null;
+    deferredReferences = List.of();
     unresolvedReference = false;
   }
 
@@ -81,7 +103,8 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
    */
   @Override
   public boolean checkValue(final @NotNull Collection<String> errorMessages) {
-    if (unresolvedReference) {
+    getValue();
+    if (unresolvedReference || referenceProject != null && referenceProject != ProjectService.getProject()) {
       errorMessages.add(INVALID_REFERENCE);
       return false;
     }
@@ -94,10 +117,9 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
   @Override
   public void loadValueFromXML(final @NotNull Element xmlElement) {
     // decision: fail atomically without reusing an older selection when one reference is invalid.
-    value = List.of();
+    setValue(List.of());
     unresolvedReference = true;
-    final var features = new ArrayList<Feature>();
-    final var project = ProjectService.getProject();
+    final var references = new ArrayList<FeatureReference>();
     for (final var reference : XMLUtils.streamChildElementsByTagName(xmlElement, FEATURE).toList()) {
       final String table = referenceText(reference, TABLE_NAME);
       final String row = referenceText(reference, ROW_ID);
@@ -109,9 +131,35 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
       if (table.isBlank() || row.isBlank() || file.isBlank()) {
         throw new IllegalArgumentException(INVALID_REFERENCE);
       }
-      features.add(resolve(project, table, rowId(row), file));
+      references.add(new FeatureReference(table, rowId(row), file));
     }
-    setValue(List.copyOf(features));
+    if (!references.isEmpty() && LOADING_PROJECT.isBound()) {
+      referenceProject = LOADING_PROJECT.get();
+      deferredReferences = List.copyOf(references);
+    } else {
+      setValue(resolveReferences(ProjectService.getProject(), references));
+    }
+  }
+
+  /**
+   * @param project the archive being loaded
+   * @param loadConfiguration native configuration load performed before its tables are available
+   */
+  public static void loadProjectReferencesLater(final @NotNull MZmineProject project,
+      final @NotNull Runnable loadConfiguration) {
+    ScopedValue.where(LOADING_PROJECT, project).run(loadConfiguration);
+  }
+
+  /**
+   * @param project project containing the selected features
+   * @param references serialized references
+   * @return the complete selection if all references resolve
+   */
+  private static @NotNull List<Feature> resolveReferences(final @NotNull MZmineProject project,
+      final @NotNull List<FeatureReference> references) {
+    return references.stream()
+        .map(reference -> resolve(project, reference.table, reference.rowId, reference.file))
+        .toList();
   }
 
   /**
@@ -183,21 +231,38 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
    */
   @Override
   public void saveValueToXML(final @NotNull Element xmlElement) {
-    if (value == null) {
+    final var features = getValue();
+    if (referenceProject != null && referenceProject != ProjectService.getProject()) {
       return;
     }
-    for (final Feature feature : value) {
+    if (unresolvedReference) {
+      deferredReferences.forEach(reference -> writeReference(xmlElement, reference));
+      return;
+    }
+    if (features == null) {
+      return;
+    }
+    for (final Feature feature : features) {
       final FeatureList table = feature.getFeatureList();
       final FeatureListRow row = table == null ? null : table.getFeatureRow(feature);
       final var file = feature.getRawDataFile();
       if (row == null || file == null) {
         throw new IllegalArgumentException(INVALID_REFERENCE);
       }
-      final var reference = XMLUtils.appendElement(xmlElement, FEATURE);
-      XMLUtils.appendElement(reference, TABLE_NAME).setTextContent(table.getName());
-      XMLUtils.appendElement(reference, ROW_ID).setTextContent(Integer.toString(row.getID()));
-      XMLUtils.appendElement(reference, FILE_NAME).setTextContent(file.getName());
+      writeReference(xmlElement, new FeatureReference(table.getName(), row.getID(), file.getName()));
     }
+  }
+
+  /**
+   * @param xmlElement destination for the reference
+   * @param feature selected feature identifiers
+   */
+  private static void writeReference(final @NotNull Element xmlElement,
+      final @NotNull FeatureReference feature) {
+    final var reference = XMLUtils.appendElement(xmlElement, FEATURE);
+    XMLUtils.appendElement(reference, TABLE_NAME).setTextContent(feature.table);
+    XMLUtils.appendElement(reference, ROW_ID).setTextContent(Integer.toString(feature.rowId));
+    XMLUtils.appendElement(reference, FILE_NAME).setTextContent(feature.file);
   }
 
   @Override
@@ -231,8 +296,12 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
     if (value != null) {
       copy.value = new ArrayList<>(value);
     }
+    copy.referenceProject = referenceProject;
+    copy.deferredReferences = deferredReferences;
     copy.unresolvedReference = unresolvedReference;
     return copy;
   }
+
+  private record FeatureReference(@NotNull String table, int rowId, @NotNull String file) {}
 
 }

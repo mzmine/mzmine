@@ -7,6 +7,21 @@ import org.junit.jupiter.api.Test;
 class ComboFieldParameterTest {
 
   @Test
+  void clonedTextAndChoiceCompareByValue() {
+    final var original = new ComboFieldParameter<>("Filter", "Fixture", Mode.class, false,
+        new ComboFieldValue<>("95", Mode.PERCENT));
+    final var cloned = original.cloneParameter();
+    Assertions.assertTrue(original.valueEquals(cloned));
+
+    cloned.getValue().setValueType(Mode.COUNT);
+    Assertions.assertFalse(original.valueEquals(cloned));
+
+    cloned.getValue().setValueType(Mode.PERCENT);
+    cloned.getValue().setFieldText("75");
+    Assertions.assertFalse(original.valueEquals(cloned));
+  }
+
+  @Test
   void loadingDraftAndEditingClonedValueDoNotChangeOriginal() throws Exception {
     final var original = new ComboFieldParameter<>("Filter", "Fixture", Mode.class, false,
         new ComboFieldValue<>("95", Mode.PERCENT));

@@ -25,8 +25,10 @@
 
 package io.github.mzmine.parameters.parametertypes;
 
+import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.UserParameter;
 import java.util.Collection;
+import java.util.Objects;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.w3c.dom.Element;
@@ -81,6 +83,23 @@ public class ComboFieldParameter<E extends Enum<?>> implements UserParameter<Com
     final ComboFieldValue<E> copiedValue = value == null ? null
         : new ComboFieldValue<>(value.getFieldText(), value.getValueType());
     return new ComboFieldParameter<>(name, description, options, valueRequired, copiedValue);
+  }
+
+  /**
+   * @param other parameter to compare with this one
+   * @return whether the stored text and enum choice are equal
+   */
+  @Override
+  public boolean valueEquals(final @Nullable Parameter<?> other) {
+    if (!(other instanceof ComboFieldParameter<?> field) || getClass() != field.getClass()) {
+      return false;
+    }
+    final var otherValue = field.getValue();
+    if (value == null || otherValue == null) {
+      return value == otherValue;
+    }
+    return value.getValueType() == otherValue.getValueType()
+        && Objects.equals(value.getFieldText(), otherValue.getFieldText());
   }
 
   @Override

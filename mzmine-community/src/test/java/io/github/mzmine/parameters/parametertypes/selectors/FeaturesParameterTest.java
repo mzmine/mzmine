@@ -52,6 +52,37 @@ class FeaturesParameterTest {
   }
 
   @Test
+  void projectConfigurationCanRestoreSelectionAfterTheFeatureTableArrives() throws Exception {
+    final var parameter = new FeaturesParameter();
+    final var saved = reference(3);
+    project.removeFeatureList(table);
+
+    FeaturesParameter.loadProjectReferencesLater(project, () -> parameter.loadValueFromXML(saved));
+    final var copy = parameter.cloneParameter();
+    Assertions.assertFalse(copy.checkValue(new ArrayList<>()));
+    final var preserved = XMLUtils.newDocument().createElement("parameter");
+    copy.saveValueToXML(preserved);
+    Assertions.assertEquals("3", ((Element) preserved.getFirstChild())
+        .getElementsByTagName("peaklist_row_id").item(0).getTextContent());
+
+    project.addFeatureList(table);
+    Assertions.assertTrue(copy.checkValue(new ArrayList<>()));
+    Assertions.assertEquals(List.of(chosen), copy.getValue());
+    Assertions.assertEquals(List.of(chosen), parameter.getValue());
+  }
+
+  @Test
+  void deferredSelectionBelongsToTheProjectItWasLoadedFrom() throws Exception {
+    final var parameter = new FeaturesParameter();
+    final var saved = reference(3);
+    FeaturesParameter.loadProjectReferencesLater(project, () -> parameter.loadValueFromXML(saved));
+
+    ProjectService.getProjectManager().setCurrentProject(new MZmineProjectImpl());
+    Assertions.assertFalse(parameter.checkValue(new ArrayList<>()));
+    Assertions.assertTrue(parameter.getValue().isEmpty());
+  }
+
+  @Test
   void roundTripsSelectionByProjectTableRowIdAndRawFile() throws Exception {
     final var configured = new FeaturesParameter();
     configured.setValue(List.of(alternate, chosen));
