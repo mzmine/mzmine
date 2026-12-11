@@ -39,6 +39,7 @@ import io.github.mzmine.datamodel.identities.iontype.IonType;
 import io.github.mzmine.datamodel.identities.iontype.IonTypeParser;
 import io.github.mzmine.datamodel.structures.MolecularStructure;
 import io.github.mzmine.datamodel.structures.StructureParser;
+import java.io.File;
 import java.util.Map;
 import java.util.Optional;
 import java.util.logging.Level;
@@ -251,11 +252,45 @@ public interface SpectralLibraryEntry extends MassList {
     };
   }
 
+  /**
+   * @return the live library, if it is still reachable
+   */
   @Nullable SpectralLibrary getLibrary();
 
-  void setLibrary(@Nullable SpectralLibrary library);
+  /**
+   * @param library the destination library
+   * @return this entry if it belongs to the library, otherwise a copy sharing the spectrum buffers
+   */
+  @NotNull SpectralLibraryEntry withLibrary(@NotNull SpectralLibrary library);
 
-  @Nullable String getLibraryName();
+  /**
+   * @return the source metadata, if known
+   */
+  @Nullable SpectralLibraryReference getLibraryReference();
+
+  /**
+   * @return the source library name, if known
+   */
+  default @Nullable String getLibraryName() {
+    final SpectralLibraryReference reference = getLibraryReference();
+    return reference == null ? null : reference.name();
+  }
+
+  /**
+   * @return the source library file, if known
+   */
+  default @Nullable File getLibraryPath() {
+    final SpectralLibraryReference reference = getLibraryReference();
+    return reference == null ? null : reference.path();
+  }
+
+  /**
+   * @return the source library version, if known
+   */
+  default @Nullable String getLibraryVersion() {
+    final SpectralLibraryReference reference = getLibraryReference();
+    return reference == null ? null : reference.version();
+  }
 
   /**
    * @return Formula from the entered formula or from the structure if no formula provided

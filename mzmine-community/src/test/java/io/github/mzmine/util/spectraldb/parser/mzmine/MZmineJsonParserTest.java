@@ -70,9 +70,14 @@ class MZmineJsonParserTest {
     Assertions.assertEquals(202, first.getNumberOfDataPoints());
     Assertions.assertEquals(40.525691, first.getMzValue(0), 1e-9);
 
-    // every entry must carry a spectrum
-    for (final SpectralLibraryEntry entry : entries) {
+    // Every parsed entry can be added directly to its source library.
+    library.addEntries(entries);
+    Assertions.assertEquals(entries.size(), library.size());
+    for (int i = 0; i < entries.size(); i++) {
+      final SpectralLibraryEntry entry = entries.get(i);
       Assertions.assertTrue(entry.getNumberOfDataPoints() > 0);
+      Assertions.assertSame(library, entry.getLibrary());
+      Assertions.assertSame(entry, library.getEntries().get(i));
     }
   }
 }

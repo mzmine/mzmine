@@ -32,10 +32,122 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import io.github.mzmine.datamodel.identities.iontype.IonPartParsingException;
 import io.github.mzmine.datamodel.identities.iontype.IonType;
 import io.github.mzmine.datamodel.identities.iontype.IonTypeParser;
+import io.github.mzmine.datamodel.impl.AbstractStorableSpectrum;
+import io.github.mzmine.project.impl.MZmineProjectImpl;
+import io.github.mzmine.util.scans.ScanUtils;
+import java.io.File;
+import java.io.StringReader;
+import java.io.StringWriter;
+import java.util.List;
 import java.util.Map;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLOutputFactory;
+import javax.xml.stream.XMLStreamException;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class SpectralDBEntryTest {
+
+  @Test
+  void keepsSharedLibraryMetadataAfterWeakReferenceClears() {
+    final File path = new File("libraries/example.msp");
+    final SpectralLibrary library = new SpectralLibrary(null, "Example library", path, "v2");
+    final SpectralDBEntry first = new SpectralDBEntry(null, new double[0], new double[0], library);
+    final SpectralDBEntry second = new SpectralDBEntry(null, new double[0], new double[0], library);
+    final int hashBeforeAdding = first.hashCode();
+    library.addEntry(first);
+    library.addEntry(second);
+
+    Assertions.assertSame(first, library.getEntries().getFirst());
+    Assertions.assertSame(library, first.getLibrary());
+    Assertions.assertSame(first.getLibraryReference(), second.getLibraryReference());
+    Assertions.assertSame(first.getLibraryReference(),
+        SpectralLibraryReference.of("Example library", new File(path.getPath()), "v2"));
+    Assertions.assertNotSame(first.getLibraryReference(),
+        SpectralLibraryReference.of("Example library", path, "v3"));
+    Assertions.assertEquals(hashBeforeAdding, first.hashCode());
+    Assertions.assertEquals(new SpectralDBEntry(null, new double[0], new double[0]), first);
+
+    library.getWeakReference().clear();
+
+    Assertions.assertNull(first.getLibrary());
+    Assertions.assertEquals("Example library", first.getLibraryName());
+    Assertions.assertEquals(path, first.getLibraryPath());
+    Assertions.assertEquals("v2", first.getLibraryVersion());
+    Assertions.assertEquals("example.msp", ScanUtils.getSourceFile(first));
+  }
+
+  @Test
+  void subsetEntrySharesSpectrumAndLeavesOriginalProvenanceIntact() throws ReflectiveOperationException {
+    final SpectralLibrary source = new SpectralLibrary(null, new File("source.msp"));
+    final SpectralLibrary subset = new SpectralLibrary(null, new File("subset.msp"));
+    final SpectralDBEntry original = new SpectralDBEntry(null, new double[]{100, 110},
+        new double[]{50, 20}, Map.of(DBEntryField.NAME, "Original"), source);
+    source.addEntry(original);
+    subset.addEntries(source.getEntries());
+    final SpectralLibraryEntry copy = subset.getEntries().getFirst();
+
+    Assertions.assertNotSame(original, copy);
+    for (final String fieldName : List.of("mzValues", "intensityValues")) {
+      final var field = AbstractStorableSpectrum.class.getDeclaredField(fieldName);
+      field.setAccessible(true);
+      Assertions.assertSame(field.get(original), field.get(copy));
+    }
+    Assertions.assertSame(source, original.getLibrary());
+    Assertions.assertSame(source.getReference(), original.getLibraryReference());
+    Assertions.assertSame(subset, copy.getLibrary());
+    Assertions.assertSame(subset.getReference(), copy.getLibraryReference());
+    copy.putIfNotNull(DBEntryField.NAME, "Edited");
+    Assertions.assertEquals("Original", original.getOrElse(DBEntryField.NAME, ""));
+  }
+
+  @Test
+  void loadsLibraryMetadataFromProjectWithoutTheLibrary() throws XMLStreamException {
+    final SpectralLibrary library = new SpectralLibrary(null, "Example & spectra",
+        new File("libraries/example.msp"), "v2");
+    final SpectralDBEntry entry = new SpectralDBEntry(null, new double[]{100, 110},
+        new double[]{50, 20}, Map.of(DBEntryField.NAME, "Example compound"), library);
+    final StringWriter buffer = new StringWriter();
+    final var writer = XMLOutputFactory.newFactory().createXMLStreamWriter(buffer);
+    entry.saveToXML(writer);
+    writer.close();
+
+    final var reader = XMLInputFactory.newFactory()
+        .createXMLStreamReader(new StringReader(buffer.toString()));
+    reader.nextTag();
+    final SpectralLibraryEntry restored = SpectralDBEntry.loadFromXML(reader,
+        new MZmineProjectImpl());
+    reader.close();
+
+    Assertions.assertNull(restored.getLibrary());
+    Assertions.assertSame(library.getReference(), restored.getLibraryReference());
+    Assertions.assertEquals(Map.of(DBEntryField.NAME, "Example compound"), restored.getFields());
+    Assertions.assertEquals(entry, restored);
+  }
+
+  @Test
+  void resolvesLegacyProjectLibraryNameWithSize() throws XMLStreamException {
+    final String xml = """
+        <spectraldatabaseentry library_file="Legacy library (0 spectra)">
+          <mzs>100.0</mzs><intensities>50.0</intensities>
+          <databasefieldslist/>
+        </spectraldatabaseentry>
+        """;
+    final File path = new File("legacy.msp");
+    final SpectralLibrary library = new SpectralLibrary(null, "Legacy library", path);
+    final MZmineProjectImpl project = new MZmineProjectImpl();
+    project.addSpectralLibrary(library);
+
+    final var reader = XMLInputFactory.newFactory().createXMLStreamReader(new StringReader(xml));
+    reader.nextTag();
+    final SpectralLibraryEntry restored = SpectralDBEntry.loadFromXML(reader, project);
+    reader.close();
+
+    Assertions.assertSame(library, restored.getLibrary());
+    Assertions.assertEquals("Legacy library", restored.getLibraryName());
+    Assertions.assertEquals(path, restored.getLibraryPath());
+    Assertions.assertNull(restored.getLibraryVersion());
+  }
 
   @Test
   void getAdductTypeParsesLegacyStringValue() throws IonPartParsingException {

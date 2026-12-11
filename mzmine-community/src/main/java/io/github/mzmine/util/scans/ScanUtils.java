@@ -140,12 +140,12 @@ public class ScanUtils {
    * Source file of scan is defined of other MassSpectra may be undefined and return null
    */
   @Nullable
-  public static String getSourceFile(@NotNull MassSpectrum scan) {
+  public static String getSourceFile(@NotNull final MassSpectrum scan) {
     return switch (scan) {
       case Scan s -> s.getDataFile().getFileName();
       case SpectralLibraryEntry e -> {
-        var lib = e.getLibrary();
-        yield lib == null ? e.getLibraryName() : lib.getPath().getName();
+        final var path = e.getLibraryPath();
+        yield path == null ? e.getLibraryName() : path.getName();
       }
       default -> null;
     };

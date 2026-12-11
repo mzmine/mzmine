@@ -28,6 +28,7 @@ package io.github.mzmine.util.spectraldb.entry;
 import io.github.mzmine.datamodel.features.types.DataType;
 import io.github.mzmine.util.MemoryMapStorage;
 import java.io.File;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -46,8 +47,9 @@ import org.jetbrains.annotations.Nullable;
  */
 public class SpectralLibrary {
 
-  private final @NotNull String name;
   private final @NotNull File path;
+  private final @NotNull SpectralLibraryReference reference;
+  private final @NotNull WeakReference<SpectralLibrary> weakReference = new WeakReference<>(this);
   // spectra
   private final @NotNull ArrayList<SpectralLibraryEntry> entries = new ArrayList<>(1024);
 
@@ -62,9 +64,34 @@ public class SpectralLibrary {
 
   public SpectralLibrary(@Nullable MemoryMapStorage storage, @NotNull String name,
       @NotNull File path) {
+    this(storage, name, path, null);
+  }
+
+  /**
+   * @param storage storage for memory-mapped spectra, if used
+   * @param name    the library name
+   * @param path    the library file
+   * @param version the library version, if known
+   */
+  public SpectralLibrary(@Nullable final MemoryMapStorage storage, @NotNull final String name,
+      @NotNull final File path, @Nullable final String version) {
     this.storage = storage;
     this.path = path;
-    this.name = name;
+    reference = SpectralLibraryReference.of(name, path, version);
+  }
+
+  /**
+   * @return source metadata shared with entries from this library
+   */
+  public @NotNull SpectralLibraryReference getReference() {
+    return reference;
+  }
+
+  /**
+   * @return the weak reference shared by entries from this library
+   */
+  @NotNull WeakReference<SpectralLibrary> getWeakReference() {
+    return weakReference;
   }
 
   @NotNull
@@ -72,9 +99,11 @@ public class SpectralLibrary {
     return Collections.unmodifiableList(entries);
   }
 
-  public void addEntry(SpectralLibraryEntry entry) {
-    entry.setLibrary(this);
-    entries.add(entry);
+  /**
+   * @param entry the spectrum to add, copied if it belongs to a different source
+   */
+  public void addEntry(@NotNull final SpectralLibraryEntry entry) {
+    entries.add(entry.withLibrary(this));
   }
 
   public void addEntries(Collection<SpectralLibraryEntry> entries) {
@@ -96,13 +125,13 @@ public class SpectralLibrary {
 
   @NotNull
   public String getNameWithSize() {
-    return String.format("%s (%d spectra)", name, size());
+    return String.format("%s (%d spectra)", getName(), size());
   }
 
   @NotNull
   public String getName() {
     // used to return library name with size but better to use the library name without size by default
-    return name;
+    return reference.name();
   }
 
   public int size() {

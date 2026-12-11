@@ -27,7 +27,6 @@ package io.github.mzmine.util.spectraldb.parser;
 
 import io.github.mzmine.datamodel.DataPoint;
 import io.github.mzmine.taskcontrol.AbstractTask;
-import io.github.mzmine.util.MemoryMapStorage;
 import io.github.mzmine.util.scans.ScanUtils;
 import io.github.mzmine.util.spectraldb.entry.SpectralLibrary;
 import io.github.mzmine.util.spectraldb.entry.SpectralLibraryEntry;
@@ -84,12 +83,13 @@ public abstract class SpectralDBParser {
    * <p>
    * Caller should check for profile mode spectra with zero intensity signals
    *
-   * @param storage
-   * @param errors
-   * @param entry   handle parsed library entry
+   * @param library the source library, if known
+   * @param errors  collects parsing errors
+   * @param entry   parsed library entry
+   * @return whether the entry was imported
    */
-  protected boolean addLibraryEntry(@Nullable MemoryMapStorage storage, LibraryParsingErrors errors,
-      SpectralLibraryEntry entry) {
+  protected boolean addLibraryEntry(@Nullable final SpectralLibrary library,
+      @NotNull final LibraryParsingErrors errors, @NotNull final SpectralLibraryEntry entry) {
     // zero intensity may be due to normalization and then number formatting
     // or too many (50%) zero values may be profile spectrum
     final DataPoint[] zeroFiltered = ScanUtils.getFiltered(entry.getDataPoints(), 0);
@@ -104,15 +104,15 @@ public abstract class SpectralDBParser {
       errors.addUnknownException(
           "Skipped entry with >50% zero-intensity values (maybe profile spectrum).");
       return false;
-    } else {
-      // only a few zero values so maybe just bad formatting
-      entry = SpectralLibraryEntryFactory.create(storage, entry.getFields(), zeroFiltered);
     }
 
+    // decision: Create the published entry with its source library after filtering.
+    final SpectralLibraryEntry filtered = SpectralLibraryEntryFactory.create(
+        library == null ? null : library.getStorage(), entry.getFields(), zeroFiltered, library);
     synchronized (LOCK) {
       // need double lock as list changes inside
       synchronized (list) {
-        list.add(entry);
+        list.add(filtered);
         if (bufferEntries > 0) {
           if (list.size() % bufferEntries == 0) {
             // start new task for every 1000 entries

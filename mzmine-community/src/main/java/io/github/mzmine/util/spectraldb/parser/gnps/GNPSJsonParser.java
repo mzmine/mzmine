@@ -29,7 +29,6 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.mzmine.taskcontrol.AbstractTask;
-import io.github.mzmine.util.MemoryMapStorage;
 import io.github.mzmine.util.io.JsonUtils;
 import io.github.mzmine.util.spectraldb.entry.SpectralLibrary;
 import io.github.mzmine.util.spectraldb.entry.SpectralLibraryEntry;
@@ -94,14 +93,12 @@ public class GNPSJsonParser extends SpectralDBParser {
       if (jsonParser.nextToken() != JsonToken.START_ARRAY) {
         throw new IllegalStateException("Expected content to be an array");
       }
-      final MemoryMapStorage storage = library == null ? null : library.getStorage();
-
       // Iterate over the tokens until the end of the array
       while (jsonParser.nextToken() != JsonToken.END_ARRAY) {
         try {
           SpectralLibraryEntry entry = mapper.readValue(jsonParser, entryClass)
               .toSpectralLibraryEntry(library);
-          addLibraryEntry(storage, errors, entry);
+          addLibraryEntry(library, errors, entry);
         } catch (Exception ex) {
           errors.addUnknownException("GNPS json parsing error: " + ex.getMessage());
           int totalErrors = errors.addUnknownException("Total GNPS json parsing errors");
