@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2024 The MZmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -36,6 +36,7 @@ import java.io.IOException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javafx.beans.property.BooleanProperty;
+import org.jetbrains.annotations.NotNull;
 
 public final class ConfigService {
 
@@ -125,11 +126,12 @@ public final class ConfigService {
   }
 
   /**
-   * Centralizes the default structure render config. Might introduce parameters in the future to
-   * control how structures are rendered.
+   * Centralizes the default structure render config.
+   *
+   * @return the render config of {@link MZminePreferences#structureRendering}
    */
-  public static Structure2DRenderConfig getStructureRenderConfig() {
-    return Structure2DRenderConfig.DEFAULT_CONFIG;
+  public static @NotNull Structure2DRenderConfig getStructureRenderConfig() {
+    return getPreferences().getValue(MZminePreferences.structureRendering).createConfig();
   }
 
 }

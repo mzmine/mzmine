@@ -66,6 +66,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.CornerRadii;
+import javafx.scene.paint.Color;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jfree.chart.event.ChartProgressEvent;
@@ -222,20 +223,32 @@ final class SpectralMatchPeakSelection {
             "[" + signal.fragmentFormula() + "]" + IonUtils.getChargeString(explanation.charge());
         info.setText(prefix + evidence + " " + ionFormula + " · Loss " + signal.lossFormula());
         if (view != null && signal.match() != null) {
-          final var color = ConfigService.getDefaultColorPalette().getPositiveColorAWT();
           view.setMolecule(
               StructureHighlights.highlight(explanation.fragments().molecule(), signal.match(),
-                  color));
+                  view.getRenderConfig(), highlightColor()));
           final String note = matchNote(signal.match(), explanation.charge());
           if (!note.isEmpty()) {
-            final var glow = FxColorUtil.awtColorToFX(StructureHighlights.glowColor(color));
             matchNote.setBackground(
-                new Background(new BackgroundFill(glow, new CornerRadii(3), Insets.EMPTY)));
+                new Background(new BackgroundFill(noteColor(), new CornerRadii(3), Insets.EMPTY)));
             matchNote.setText(note);
           }
         }
       }
     }, Platform::runLater);
+  }
+
+  /**
+   * @return glow color of the remaining substructure
+   */
+  private static @NotNull java.awt.Color highlightColor() {
+    return ConfigService.getDefaultColorPalette().getPositiveColorAWT();
+  }
+
+  /**
+   * @return background of the match note, same as the glow of the remaining substructure
+   */
+  static @NotNull Color noteColor() {
+    return FxColorUtil.awtColorToFX(StructureHighlights.glowColor(highlightColor()));
   }
 
   /**
