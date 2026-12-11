@@ -34,11 +34,13 @@ import com.google.common.collect.Range;
 import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.RawDataImportTask;
+import io.github.mzmine.gui.preferences.VendorImportParameters;
 import io.github.mzmine.javafx.dialogs.DialogLoggerUtil;
 import io.github.mzmine.main.MZmineCore;
 import io.github.mzmine.modules.MZmineModule;
 import io.github.mzmine.modules.MZmineModuleCategory;
 import io.github.mzmine.modules.MZmineProcessingModule;
+import io.github.mzmine.modules.io.import_rawdata_agilent_d.AgilentImportTaskDelegator;
 import io.github.mzmine.modules.io.import_rawdata_all.spectral_processor.MsProcessor;
 import io.github.mzmine.modules.io.import_rawdata_all.spectral_processor.MsProcessorList;
 import io.github.mzmine.modules.io.import_rawdata_all.spectral_processor.ScanImportProcessorConfig;
@@ -97,7 +99,27 @@ public class AllSpectralDataImportModule implements MZmineProcessingModule {
   private static final String MODULE_DESCRIPTION = "This module combines the import of different MS data formats and provides advanced options";
 
   /**
-   * Define filters and processors for scans
+   * Creates the standard import task(s) without adding them to the task controller. This keeps
+   * native parameter validation and task construction reusable for callers with a separate review
+   * step.
+   */
+  public static @NotNull NativeImportSelection.ImportTaskPreparation prepareTasks(
+      final @NotNull MZmineProject project, final @NotNull ParameterSet parameters,
+      final @NotNull Instant moduleCallDate) {
+    final List<Task> tasks = new ArrayList<>();
+    final AllSpectralDataImportModule module = MZmineCore.getModuleInstance(
+        AllSpectralDataImportModule.class);
+    final ExitCode exitCode = (module == null ? new AllSpectralDataImportModule()
+        : module).runModule(project, parameters.cloneParameterSet(), tasks, moduleCallDate);
+    return new NativeImportSelection.ImportTaskPreparation(exitCode, tasks);
+  }
+
+  /**
+   * Define filters and processors for scans. Creates new processor instances, use one config per
+   * import task because processors may keep state.
+   *
+   * @param advanced the advanced import parameters or null for the default config
+   * @return a new config
    */
   public static @NotNull ScanImportProcessorConfig createSpectralProcessors(
       @Nullable final AdvancedSpectraImportParameters advanced) {
@@ -131,9 +153,7 @@ public class AllSpectralDataImportModule implements MZmineProcessingModule {
     }
 
     var scanFilter = advanced.getValue(AdvancedSpectraImportParameters.scanFilter);
-    var conf = new ScanImportProcessorConfig(scanFilter, new MsProcessorList(processors));
-    logger.info("Data import uses advanced direct data processing with these settings:\n" + conf);
-    return conf;
+    return new ScanImportProcessorConfig(scanFilter, new MsProcessorList(processors));
   }
 
   /**
@@ -145,7 +165,8 @@ public class AllSpectralDataImportModule implements MZmineProcessingModule {
    *                      of the imported file
    * @return the valid file that will be imported
    */
-  public static ImportFile validateToActualPath(File file, boolean keepConverted) {
+  public static ImportFile validateToActualPath(File file, boolean keepConverted,
+      @NotNull final VendorImportParameters vendorImportParameters) {
     file = validateBrukerPath(file);
 
     RawDataFileType type = RawDataFileTypeDetector.detectDataFileType(file);
@@ -162,7 +183,8 @@ public class AllSpectralDataImportModule implements MZmineProcessingModule {
     // MSconvert task can in theory convert thermo .raw so skip the method call instead of changing the way msconvert task works
     // TODO this will need to change with the data handling parameter that defines which SDK to use for each format.
     final File importedFile = type == RawDataFileType.THERMO_RAW ? file : //
-        MSConvertImportTask.applyMsConvertImportNameChanges(file, keepConverted, type);
+        MSConvertImportTask.applyMsConvertImportNameChanges(file, keepConverted, type,
+            vendorImportParameters);
     return new ImportFile(file, type, importedFile);
   }
 
@@ -254,7 +276,6 @@ public class AllSpectralDataImportModule implements MZmineProcessingModule {
   @Override
   public ExitCode runModule(final @NotNull MZmineProject project, @NotNull ParameterSet parameters,
       @NotNull Collection<Task> tasksToAdd, @NotNull Instant moduleCallDate) {
-
     // collect all tasks and run them on ThreadPoolTask
     List<Task> tasks = new ArrayList<>();
     // collect data import tasks to then load metadata once all data was loaded
@@ -277,7 +298,7 @@ public class AllSpectralDataImportModule implements MZmineProcessingModule {
     // change to the folder
     // skip files that are already loaded
     final ImportFile[] filesToImport = AllSpectralDataImportParameters.skipAlreadyLoadedFiles(
-        project, parameters);
+        project, (AllSpectralDataImportParameters) parameters);
 
     // after skipping already loaded
     if (checkDuplicateFilesInImportListAndProject(project, filesToImport)) {
@@ -286,8 +307,6 @@ public class AllSpectralDataImportModule implements MZmineProcessingModule {
 
     AdvancedSpectraImportParameters advancedParam = parameters.getEmbeddedParametersIfSelectedOrElse(
         AllSpectralDataImportParameters.advancedImport, null);
-
-    ScanImportProcessorConfig scanProcessorConfig = createSpectralProcessors(advancedParam);
 
     // start importing spectral libraries first
     final File[] libraryFiles = parameters.getValue(SpectralLibraryImportParameters.dataBaseFiles);
@@ -351,6 +370,14 @@ public class AllSpectralDataImportModule implements MZmineProcessingModule {
       final RawDataFileType fileType = fileToImport.type();
       logger.finest("File " + fileToImport.originalFile() + " type detected as " + fileType);
 
+      // decision: one processor config per file task. The files are imported in parallel and
+      // processors (e.g., mass detectors) may keep per spectrum state, so they are not shared.
+      final ScanImportProcessorConfig scanProcessorConfig = createSpectralProcessors(advancedParam);
+      if (i == 0 && advancedParam != null) {
+        logger.info("Data import uses advanced direct data processing with these settings:\n"
+            + scanProcessorConfig);
+      }
+
       final Task newTask;//
       if (advancedParam != null) {
         newTask = createAdvancedTask(fileType, project, fileToImport.originalFile(),
@@ -375,7 +402,8 @@ public class AllSpectralDataImportModule implements MZmineProcessingModule {
 //    var threadPoolTask = new ThreadPoolTask(description , nThreads, tasks);
 //    tasksToAdd.add(threadPoolTask);
 
-    AllSpectralDataImportMainTask mainTask = new AllSpectralDataImportMainTask(tasks, parameters);
+    final AllSpectralDataImportMainTask mainTask = new AllSpectralDataImportMainTask(project, tasks,
+        dataImportTasks, parameters);
     tasksToAdd.add(mainTask);
 
     return ExitCode.OK;
@@ -414,9 +442,8 @@ public class AllSpectralDataImportModule implements MZmineProcessingModule {
       case BRUKER_TDF -> // ims files are big, use own storage
           new TDFImportTask(project, file, storage, module, parameters, moduleCallDate);
       // MS
-      case MZML, MZML_IMS ->
-          new MSDKmzMLImportTask(project, file, scanProcessorConfig, module, parameters,
-              moduleCallDate, storage);
+      case MZML -> new MSDKmzMLImportTask(project, file, scanProcessorConfig, module, parameters,
+          moduleCallDate, storage);
       case MZXML -> new MzXMLImportTask(project, file, scanProcessorConfig, module, parameters,
           moduleCallDate, storage);
       case MZDATA ->
@@ -439,9 +466,12 @@ public class AllSpectralDataImportModule implements MZmineProcessingModule {
       case SCIEX_WIFF2, SCIEX_WIFF ->
           new Wiff2ImportTask(storage, moduleCallDate, file, parameters, project,
           scanProcessorConfig);
-      case AGILENT_D, AGILENT_D_IMS, SHIMADZU_LCD, MBI ->
+      case SHIMADZU_LCD, MBI ->
           new MSConvertImportTask(storage, moduleCallDate, file, scanProcessorConfig, project,
               module, parameters);
+      case AGILENT_D, AGILENT_D_IMS ->
+          new AgilentImportTaskDelegator(storage, moduleCallDate, file, scanProcessorConfig,
+              project, parameters, module);
       case WATERS_RAW, WATERS_RAW_IMS ->
           new MassLynxImportTaskDelegator(storage, moduleCallDate, file, scanProcessorConfig,
               project, parameters, module);
@@ -468,7 +498,7 @@ public class AllSpectralDataImportModule implements MZmineProcessingModule {
       case IMZML -> new ImzMLImportTask(project, file, scanProcessorConfig, module, parameters,
           moduleCallDate, storage);
       // MS
-      case MZML, MZML_IMS ->
+      case MZML ->
           new MSDKmzMLImportTask(project, file, null, scanProcessorConfig, module, parameters,
               moduleCallDate, storage);
       case MZXML -> new MzXMLImportTask(project, file, scanProcessorConfig, module, parameters,
@@ -490,11 +520,14 @@ public class AllSpectralDataImportModule implements MZmineProcessingModule {
               project, parameters, module);
       case SCIEX_WIFF2, SCIEX_WIFF ->
           new Wiff2ImportTask(storage, moduleCallDate, file, parameters, project,
-          scanProcessorConfig);
+              scanProcessorConfig);
       // When adding a new file type, also add to MSConvertImportTask#getSupportedFileTypes()
-      case AGILENT_D, AGILENT_D_IMS, SHIMADZU_LCD, MBI ->
+      case SHIMADZU_LCD, MBI ->
           new MSConvertImportTask(storage, moduleCallDate, file, scanProcessorConfig, project,
               module, parameters);
+      case AGILENT_D, AGILENT_D_IMS ->
+          new AgilentImportTaskDelegator(storage, moduleCallDate, file, scanProcessorConfig,
+              project, parameters, module);
       // all unsupported tasks are wrapped to apply import and mass detection separately
       case MZDATA, NETCDF, MZML_ZIP, MZML_GZIP, ICPMSMS_CSV ->
           createWrappedAdvancedTask(fileType, project, file, scanProcessorConfig, module,

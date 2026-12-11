@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2025 The mzmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -123,7 +123,7 @@ public class CenterMeasureParameter implements
   @Override
   public CenterMeasureParameter cloneParameter() {
     CenterMeasureParameter copy = new CenterMeasureParameter(name, description, choices, weighting,
-        value.getMeasure(), value.getWeightTransform());
+        value.measure(), value.weightTransform());
     copy.value = this.value;
     return copy;
   }
@@ -157,8 +157,8 @@ public class CenterMeasureParameter implements
       return;
     }
     xmlElement.setTextContent("CenterFunction");
-    xmlElement.setAttribute("measure", value.getMeasure().name());
-    xmlElement.setAttribute("weighting", value.getWeightTransform().name());
+    xmlElement.setAttribute("measure", value.measure().name());
+    xmlElement.setAttribute("weighting", value.weightTransform().name());
   }
 
   @Override

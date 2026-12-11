@@ -62,6 +62,32 @@ public class BatchModeModule implements MZmineProcessingModule {
   private static final String MODULE_DESCRIPTION = "This module allows execution of multiple processing tasks in a batch.";
 
   /**
+   * Creates a batch task for an already reviewed queue without submitting it. The caller can use
+   * the returned task for task-controller submission, monitoring, and cancellation.
+   *
+   * <p>The normal single-batch and project-opening guards are retained. The queue is cloned so
+   * later UI edits cannot change the prepared task.</p>
+   *
+   * @return a detached task, or {@code null} when normal batch preconditions are not met
+   */
+  public static @Nullable BatchTask prepareBatchTask(final @NotNull MZmineProject project,
+      final @NotNull BatchQueue queue, final @NotNull Instant moduleCallDate) {
+    if (MZmineCore.getTaskController().isTaskInstanceRunningOrQueued(BatchTask.class)) {
+      DialogLoggerUtil.showErrorDialog(MODULE_NAME,
+          "Cannot run a second batch while the current batch is not finished.");
+      return null;
+    }
+    if (MZmineCore.getTaskController().isTaskInstanceRunningOrQueued(ProjectOpeningTask.class)) {
+      DialogLoggerUtil.showErrorDialog(MODULE_NAME,
+          "Currently loading a project, cannot run a batch until project load is finished.");
+      return null;
+    }
+    final ParameterSet parameters = new BatchModeParameters();
+    parameters.getParameter(BatchModeParameters.batchQueue).setValue(queue.clone());
+    return new BatchTask(project, parameters, moduleCallDate);
+  }
+
+  /**
    * Run from batch file (usually in headless mode)
    *
    * @param batchFile                    local file
@@ -82,12 +108,12 @@ public class BatchModeModule implements MZmineProcessingModule {
       @NotNull Instant moduleCallDate, @Nullable File overrideProjectImport,
       @Nullable File overrideCsvDatabase) {
     if (MZmineCore.getTaskController().isTaskInstanceRunningOrQueued(BatchTask.class)) {
-      MZmineCore.getDesktop().displayErrorMessage(
+      DialogLoggerUtil.showErrorDialog(MODULE_NAME,
           "Cannot run a second batch while the current batch is not finished.");
       return null;
     }
     if (MZmineCore.getTaskController().isTaskInstanceRunningOrQueued(ProjectOpeningTask.class)) {
-      MZmineCore.getDesktop().displayErrorMessage(
+      DialogLoggerUtil.showErrorDialog(MODULE_NAME,
           "Currently loading a project, cannot run a batch until project load is finished.");
       return null;
     }
@@ -130,7 +156,8 @@ public class BatchModeModule implements MZmineProcessingModule {
    *                                     filename
    * @param overrideProjectFile          file to override the project import with.
    * @param overrideCompDb               file to override the compound db search with.
-   * @return the batch task if successful or null on error
+   * @return the batch task if successful or null on error, e.g., invalid step parameters. The
+   * headless caller exits on null.
    */
   public static @Nullable BatchTask runBatchQueue(BatchQueue newQueue,
       @NotNull MZmineProject project, @Nullable File @Nullable [] overrideDataFiles,
@@ -138,12 +165,12 @@ public class BatchModeModule implements MZmineProcessingModule {
       @Nullable String overrideOutBaseFile, @NotNull Instant moduleCallDate,
       @Nullable File overrideProjectFile, @Nullable File overrideCompDb) {
     if (MZmineCore.getTaskController().isTaskInstanceRunningOrQueued(BatchTask.class)) {
-      MZmineCore.getDesktop().displayErrorMessage(
+      DialogLoggerUtil.showErrorDialog(MODULE_NAME,
           "Cannot run a second batch while the current batch is not finished.");
       return null;
     }
     if (MZmineCore.getTaskController().isTaskInstanceRunningOrQueued(ProjectOpeningTask.class)) {
-      MZmineCore.getDesktop().displayErrorMessage(
+      DialogLoggerUtil.showErrorDialog(MODULE_NAME,
           "Currently loading a project, cannot run a batch until project load is finished.");
       return null;
     }
@@ -195,6 +222,15 @@ public class BatchModeModule implements MZmineProcessingModule {
 
     ParameterSet parameters = new BatchModeParameters();
     parameters.getParameter(BatchModeParameters.batchQueue).setValue(newQueue);
+
+    // check all steps before starting instead of failing at the invalid step after hours.
+    // Raw data and feature list selections are skipped, they are only set during the batch.
+    final List<String> errors = new ArrayList<>();
+    if (!parameters.getParameter(BatchModeParameters.batchQueue).checkValue(errors)) {
+      logger.severe("Cannot start batch, please check the parameters:" + String.join("\n", errors));
+      return null;
+    }
+
     BatchTask batchTask = new BatchTask(project, parameters, moduleCallDate);
     batchTask.run();
     return batchTask;
@@ -216,12 +252,12 @@ public class BatchModeModule implements MZmineProcessingModule {
       @NotNull Collection<Task> tasks, @NotNull Instant moduleCallDate) {
 
     if (MZmineCore.getTaskController().isTaskInstanceRunningOrQueued(BatchTask.class)) {
-      MZmineCore.getDesktop().displayErrorMessage(
+      DialogLoggerUtil.showErrorDialog(MODULE_NAME,
           "Cannot run a second batch while the current batch is not finished.");
       return ExitCode.ERROR;
     }
     if (MZmineCore.getTaskController().isTaskInstanceRunningOrQueued(ProjectOpeningTask.class)) {
-      MZmineCore.getDesktop().displayErrorMessage(
+      DialogLoggerUtil.showErrorDialog(MODULE_NAME,
           "Currently loading a project, cannot run a batch until project load is finished.");
       return ExitCode.ERROR;
     }

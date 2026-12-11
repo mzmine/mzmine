@@ -138,6 +138,7 @@ import javafx.collections.transformation.FilteredList;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -145,6 +146,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TreeItem;
+import javafx.scene.control.TreeTableCell;
 import javafx.scene.control.TreeTableColumn;
 import javafx.scene.control.TreeTablePosition;
 import javafx.scene.control.TreeTableView;
@@ -253,7 +255,7 @@ public class FeatureTableFX extends BorderPane {
 
     table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
     table.getSelectionModel().setCellSelectionEnabled(true);
-    setTableEditable(true);
+    table.setEditable(true);
 
     initFeatureListListener();
 
@@ -304,6 +306,8 @@ public class FeatureTableFX extends BorderPane {
       if (event.isControlDown() && event.getCode() == KeyCode.A) {
         // selecting everything causes feature table to freeze
         event.consume();
+      } else {
+        handleTableNavigationKey(event);
       }
     });
 
@@ -652,33 +656,63 @@ public class FeatureTableFX extends BorderPane {
     contextMenuHelper.getAdditionalMenuItems().add(item);
   }
 
-  private void setTableEditable(boolean state) {
-    table.setEditable(true);// when character or numbers pressed it will start edit in editable
-    // fields
+  /**
+   * Navigate between cells and parent rows, and handle the focused row's disclosure shortcuts.
+   *
+   * @param event key press dispatched to the table
+   */
+  private void handleTableNavigationKey(@NotNull final KeyEvent event) {
+    final KeyCode code = event.getCode();
+    final boolean left = code == KeyCode.LEFT || code == KeyCode.KP_LEFT;
+    final boolean right = code == KeyCode.RIGHT || code == KeyCode.KP_RIGHT;
+    final boolean enter = code == KeyCode.ENTER;
+    if ((!left && !right && !enter) || event.getTarget() != table || event.isShiftDown()
+        || event.isControlDown() || event.isAltDown() || event.isMetaDown()) {
+      return;
+    }
 
-    table.setOnKeyPressed(event -> {
-      if (event.getCode().isLetterKey() || event.getCode().isDigitKey()) {
-        editFocusedCell();
-      } else if (event.getCode() == KeyCode.RIGHT || event.getCode() == KeyCode.TAB) {
-        table.getSelectionModel().selectNext();
-        event.consume();
-      } else if (event.getCode() == KeyCode.LEFT) {
-        table.getSelectionModel().selectPrevious();
-        // work around due to
-        // TableView.getSelectionModel().selectPrevious() due to a bug
-        // stopping it from working on
-        // the first column in the last row of the table
-        // selectPrevious();
+    final TreeTablePosition<ModularFeatureListRow, ?> focused = table.getFocusModel()
+        .getFocusedCell();
+    final TreeTableColumn<ModularFeatureListRow, ?> focusedColumn = focused.getTableColumn();
+    final TreeItem<ModularFeatureListRow> item = focused.getTreeItem();
+    if (enter) {
+      if (focusedColumn == getDisclosureColumn() && item != null && !item.isLeaf()) {
+        item.setExpanded(!item.isExpanded());
         event.consume();
       }
-    });
-  }
+      return;
+    }
 
-  @SuppressWarnings("unchecked")
-  private void editFocusedCell() {
-    TreeTablePosition<ModularFeatureListRow, ?> focusedCell = table.focusModelProperty().get()
-        .focusedCellProperty().get();
-    table.edit(focusedCell.getRow(), focusedCell.getTableColumn());
+    event.consume();
+    final int columnIndex = table.getVisibleLeafIndex(focusedColumn);
+    if (focused.getRow() < 0 || columnIndex < 0) {
+      return;
+    }
+
+    final boolean rtl = table.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
+    final boolean towardFirstColumn = left != rtl;
+    final TreeTableColumn<ModularFeatureListRow, ?> nextColumn = table.getVisibleLeafColumn(
+        columnIndex + (towardFirstColumn ? -1 : 1));
+    if (nextColumn != null) {
+      table.getSelectionModel().clearAndSelect(focused.getRow(), nextColumn);
+      table.scrollToColumn(nextColumn);
+      return;
+    }
+
+    if (!towardFirstColumn || item == null) {
+      return;
+    }
+
+    if (!item.isLeaf() && item.isExpanded()) {
+      item.setExpanded(false);
+      return;
+    }
+
+    final int parentRow = table.getRow(item.getParent());
+    if (parentRow >= 0) {
+      table.getSelectionModel().clearAndSelect(parentRow, focusedColumn);
+      table.scrollTo(parentRow);
+    }
   }
 
 
@@ -1286,71 +1320,118 @@ public class FeatureTableFX extends BorderPane {
     table.getColumns().addAll(rawColumns);
   }
 
+  /**
+   * Keep cell actions on the click event and restrict JavaFX's branch toggle to the disclosure
+   * column.
+   */
   private void initHandleDoubleClicks() {
-    table.setOnMouseClicked(e -> {
-      TreeTablePosition<ModularFeatureListRow, ?> focusedCell = table.getFocusModel()
-          .getFocusedCell();
-      if (focusedCell == null) {
-        return;
-      }
-      TreeTableColumn<ModularFeatureListRow, ?> tableColumn = focusedCell.getTableColumn();
-      if (tableColumn == null) {
-        // double click on header (happens when sorting)
-        return;
-      }
-      handleClickOnCell(focusedCell, tableColumn, e);
-    });
+    table.addEventFilter(MouseEvent.MOUSE_PRESSED, this::suppressBranchDoubleClick);
+    table.addEventFilter(MouseEvent.MOUSE_RELEASED, this::suppressBranchDoubleClick);
+    table.setOnMouseClicked(this::handleClickOnCell);
   }
 
-  private void handleClickOnCell(final TreeTablePosition<ModularFeatureListRow, ?> focusedCell,
-      final TreeTableColumn<ModularFeatureListRow, ?> tableColumn, final MouseEvent e) {
+  /**
+   * Suppress JavaFX's branch toggle outside the disclosure column.
+   *
+   * @param event mouse press or release
+   */
+  private void suppressBranchDoubleClick(@NotNull final MouseEvent event) {
+    // decision: JavaFX toggles on even click counts, including the fourth click.
+    if (event.getButton() != MouseButton.PRIMARY || event.getClickCount() < 2
+        || event.getClickCount() % 2 != 0) {
+      return;
+    }
 
-    // changed to exactly two clicks - otherwise 3 clicks trigger 2 events with 2 and 3 clicks
-    if (e.getClickCount() == 2 && e.getButton() == MouseButton.PRIMARY) {
-      if (getFeatureList() == null) {
-        return;
-      }
+    final TreeTableCell<ModularFeatureListRow, ?> cell = getClickedCell(event);
+    if (cell != null && !cell.getTableRow().getTreeItem().isLeaf()
+        && cell.getTableColumn() != getDisclosureColumn()) {
+      event.consume();
+    }
+  }
 
-      e.consume();
-      logger.finest(() -> "Double click on " + e.getSource());
-
-      Object userData = tableColumn.getUserData();
-      final ObservableValue<?> observableValue = tableColumn.getCellObservableValue(
-          focusedCell.getTreeItem());
-      if (observableValue == null) {
-        return;
-      }
-      final Object cellValue = observableValue.getValue();
-
-      if (userData instanceof DataType<?> dataType) {
-        List<RawDataFile> files = new ArrayList<>();
-        ColumnID id = newColumnMap.get(tableColumn);
-        if (id == null) {
-          return;
+  /**
+   * Resolve the live table cell from the picked node, which can be a cell graphic.
+   *
+   * @param event mouse event in the table
+   * @return the picked cell if its row has an item, otherwise null
+   */
+  @SuppressWarnings("unchecked")
+  private @Nullable TreeTableCell<ModularFeatureListRow, ?> getClickedCell(
+      @NotNull final MouseEvent event) {
+    for (Node node = event.getPickResult().getIntersectedNode(); node != null && node != table;
+        node = node.getParent()) {
+      if (node instanceof TreeTableCell<?, ?> cell) {
+        if (cell.getTreeTableView() == table && cell.getTableRow() != null
+            && cell.getTableRow().getTreeItem() != null) {
+          return (TreeTableCell<ModularFeatureListRow, ?>) cell;
         }
-        if (id.getType() == ColumnType.ROW_TYPE) {
-          files.addAll(getFeatureList().getRawDataFiles());
-        } else {
-          RawDataFile file = id.getRaw();
-          if (file != null) {
-            files.add(file);
-          }
-        }
-
-        // if the data type is equal to the super type, it's not a subcolumn. If it's not equal,
-        // it's a subcolumn.
-        final DataType<?> superDataType =
-            id.getDataType().equals(dataType) ? null : id.getDataType();
-
-        final ModularFeatureListRow row = table.getSelectionModel().getSelectedItem().getValue();
-
-        final Runnable runnable = (dataType.getDoubleClickAction(this, row, files, superDataType,
-            cellValue));
-        if (runnable != null) {
-          MZmineCore.getTaskController().addTask(
-              new FeatureTableDoubleClickTask(runnable, getFeatureList(), (DataType<?>) userData));
-        }
+        return null;
       }
+    }
+    return null;
+  }
+
+  /**
+   * Find the column where JavaFX displays row disclosure.
+   *
+   * @return the configured tree column or the first visible column, if available
+   */
+  private @Nullable TreeTableColumn<ModularFeatureListRow, ?> getDisclosureColumn() {
+    final TreeTableColumn<ModularFeatureListRow, ?> treeColumn = table.getTreeColumn();
+    return treeColumn == null ? table.getVisibleLeafColumn(0) : treeColumn;
+  }
+
+  /**
+   * Run the double-click action associated with the picked row and column.
+   *
+   * @param event mouse click in the table
+   */
+  private void handleClickOnCell(@NotNull final MouseEvent event) {
+    if (event.getClickCount() != 2 || event.getButton() != MouseButton.PRIMARY) {
+      return;
+    }
+
+    final ModularFeatureList featureList = getFeatureList();
+    final TreeTableCell<ModularFeatureListRow, ?> cell = getClickedCell(event);
+    if (featureList == null || cell == null) {
+      return;
+    }
+
+    final TreeTableColumn<ModularFeatureListRow, ?> column = cell.getTableColumn();
+    final TreeItem<ModularFeatureListRow> treeItem = cell.getTableRow().getTreeItem();
+    final ModularFeatureListRow row = treeItem.getValue();
+    if (row == null || !(column.getUserData() instanceof DataType<?> dataType)) {
+      return;
+    }
+
+    // decision: JavaFX handles expansion in the disclosure cell before the click event arrives.
+    if (column == getDisclosureColumn() && (!treeItem.isLeaf()
+        || dataType instanceof CompoundIdType)) {
+      event.consume();
+      return;
+    }
+
+    final ColumnID id = newColumnMap.get(column);
+    final ObservableValue<?> value = column.getCellObservableValue(treeItem);
+    if (id == null || value == null) {
+      return;
+    }
+
+    final List<RawDataFile> files = new ArrayList<>();
+    if (id.getType() == ColumnType.ROW_TYPE) {
+      files.addAll(featureList.getRawDataFiles());
+    } else if (id.getRaw() != null) {
+      files.add(id.getRaw());
+    }
+
+    // Only subcolumns have a parent data type.
+    final DataType<?> superDataType = id.getDataType().equals(dataType) ? null : id.getDataType();
+    final Runnable action = dataType.getDoubleClickAction(this, row, files, superDataType,
+        value.getValue());
+    if (action != null) {
+      event.consume();
+      MZmineCore.getTaskController()
+          .addTask(new FeatureTableDoubleClickTask(action, featureList, dataType));
     }
   }
 

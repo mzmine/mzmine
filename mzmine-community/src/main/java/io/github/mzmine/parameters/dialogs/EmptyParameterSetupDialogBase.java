@@ -60,6 +60,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -85,6 +86,7 @@ public class EmptyParameterSetupDialogBase extends Stage {
   protected int widthExpandedBySubParameters;
   protected DoubleProperty maxExtraHeightExpanded = new SimpleDoubleProperty(0);
   protected DoubleProperty maxExtraWidthExpanded = new SimpleDoubleProperty(0);
+  private boolean mainWindowAsOwner = true;
 
   public EmptyParameterSetupDialogBase(boolean valueCheckRequired, ParameterSet parameters) {
     this(valueCheckRequired, parameters, null);
@@ -252,12 +254,36 @@ public class EmptyParameterSetupDialogBase extends Stage {
 
   @Override
   public void showAndWait() {
-    if (MZmineCore.getDesktop() != null) {
+    if (mainWindowAsOwner && MZmineCore.getDesktop() != null) {
       // this should prevent the main stage tool tips from bringing the main stage to the front.
-      Stage mainStage = MZmineCore.getDesktop().getMainWindow();
-      this.initOwner(mainStage);
+      // decision: a nested editor (e.g. a Setup button) belongs to the dialog it was opened from,
+      // so it stays above that dialog and closes with it. The chain still ends at the main window.
+      final Window parent = focusedParameterDialog();
+      this.initOwner(parent != null ? parent : MZmineCore.getDesktop().getMainWindow());
     }
     super.showAndWait();
+  }
+
+  /**
+   * @return the focused parameter dialog, which opens a nested editor from one of its controls, or
+   * null if no parameter dialog is focused
+   */
+  private static @Nullable EmptyParameterSetupDialogBase focusedParameterDialog() {
+    // assumption: the dialog whose button opened the nested editor still has focus at this point
+    return Window.getWindows().stream().filter(Window::isFocused)
+        .filter(EmptyParameterSetupDialogBase.class::isInstance)
+        .map(EmptyParameterSetupDialogBase.class::cast).findFirst().orElse(null);
+  }
+
+  /**
+   * Controls whether {@link #showAndWait()} assigns the mzmine main window, or the parameter dialog a
+   * nested editor was opened from, as this dialog's owner. The default keeps normal desktop dialogs
+   * owned by the main window.
+   *
+   * @param mainWindowAsOwner false to keep the owner set by the caller
+   */
+  public void setMainWindowAsOwner(final boolean mainWindowAsOwner) {
+    this.mainWindowAsOwner = mainWindowAsOwner;
   }
 
   public ParameterSetupPane getParamPane() {

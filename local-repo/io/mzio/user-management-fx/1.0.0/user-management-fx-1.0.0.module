@@ -27,11 +27,11 @@
         {
           "name": "user-management-fx-1.0.0.jar",
           "url": "user-management-fx-1.0.0.jar",
-          "size": 55923,
-          "sha512": "b5751a1b9f7d4c5b6514d48b8cf0434b0783053a1d9348fb6252452efd1cbc3788d99982bfc417fc3dc34941750fa8e865669dc18d80ca5f1ac066b51b388b35",
-          "sha256": "ae35d7d98e6f85c21041e96d9886e692c590ae2865436d332ae8f245185044f3",
-          "sha1": "a1fea6e8ef15005276b98a4eaa5d281d4ace62bc",
-          "md5": "57296b8329bd2ddc6d499aace9804c39"
+          "size": 76145,
+          "sha512": "2a75c47d1a1128ab9750dc929e551f56f18cbbb2dc4a7bd31a3c300ec43933d840fd329d34aa5e357550a8a090149143c1350f3a1d29d512c480189bd9a04b8b",
+          "sha256": "1251578e9fe8aa71d2a172e5b05a7a1e8472a91a3ca231681928cd32e884b8c1",
+          "sha1": "747ff1932693b9f66e696d909e556c4e49fff872",
+          "md5": "b7b3b346494c56fdf33a69975770f12a"
         }
       ]
     },
@@ -50,6 +50,13 @@
           "module": "annotations",
           "version": {
             "requires": "22.0.0"
+          }
+        },
+        {
+          "group": "org.openjfx",
+          "module": "jdk-jsobject",
+          "version": {
+            "requires": "26"
           }
         },
         {
@@ -167,11 +174,11 @@
         {
           "name": "user-management-fx-1.0.0.jar",
           "url": "user-management-fx-1.0.0.jar",
-          "size": 55923,
-          "sha512": "b5751a1b9f7d4c5b6514d48b8cf0434b0783053a1d9348fb6252452efd1cbc3788d99982bfc417fc3dc34941750fa8e865669dc18d80ca5f1ac066b51b388b35",
-          "sha256": "ae35d7d98e6f85c21041e96d9886e692c590ae2865436d332ae8f245185044f3",
-          "sha1": "a1fea6e8ef15005276b98a4eaa5d281d4ace62bc",
-          "md5": "57296b8329bd2ddc6d499aace9804c39"
+          "size": 76145,
+          "sha512": "2a75c47d1a1128ab9750dc929e551f56f18cbbb2dc4a7bd31a3c300ec43933d840fd329d34aa5e357550a8a090149143c1350f3a1d29d512c480189bd9a04b8b",
+          "sha256": "1251578e9fe8aa71d2a172e5b05a7a1e8472a91a3ca231681928cd32e884b8c1",
+          "sha1": "747ff1932693b9f66e696d909e556c4e49fff872",
+          "md5": "b7b3b346494c56fdf33a69975770f12a"
         }
       ]
     }

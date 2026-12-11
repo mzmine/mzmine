@@ -27,6 +27,7 @@ package io.github.mzmine.modules.dataprocessing.featdet_chromatogramdeconvolutio
 
 import io.github.mzmine.modules.dataprocessing.featdet_chromatogramdeconvolution.FeatureResolverModule;
 import io.github.mzmine.parameters.ParameterSet;
+import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,6 +39,14 @@ public class MinimumSearchFeatureResolverModule extends FeatureResolverModule {
   @Override
   public String getName() {
     return NAME;
+  }
+
+  /**
+   * @return alternative names for local minimum feature resolving
+   */
+  @Override
+  public @NotNull List<@NotNull String> getSearchTags() {
+    return List.of("chromatogram deconvolution", "local minimum search");
   }
 
   @Nullable

@@ -45,6 +45,7 @@ import io.github.mzmine.parameters.dialogs.GroupedParameterSetupPane.ParameterGr
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import io.github.mzmine.parameters.parametertypes.BooleanParameter;
 import io.github.mzmine.parameters.parametertypes.ComboParameter;
+import io.github.mzmine.parameters.parametertypes.combowithinput.ComboWithComboInputParameter;
 import io.github.mzmine.parameters.parametertypes.FontSpecs;
 import io.github.mzmine.parameters.parametertypes.HiddenParameter;
 import io.github.mzmine.parameters.parametertypes.OptOutParameter;
@@ -52,7 +53,7 @@ import io.github.mzmine.parameters.parametertypes.OptionalParameter;
 import io.github.mzmine.parameters.parametertypes.StringParameter;
 import io.github.mzmine.parameters.parametertypes.WindowSettingsParameter;
 import io.github.mzmine.parameters.parametertypes.colorpalette.ColorPaletteParameter;
-import io.github.mzmine.parameters.parametertypes.filenames.DirectoryParameter;
+import io.github.mzmine.parameters.parametertypes.filenames.DirectoryListParameter;
 import io.github.mzmine.parameters.parametertypes.filenames.FileNameParameter;
 import io.github.mzmine.parameters.parametertypes.filenames.FileNameWithDownloadParameter;
 import io.github.mzmine.parameters.parametertypes.paintscale.PaintScalePaletteParameter;
@@ -71,6 +72,7 @@ import io.github.mzmine.util.web.ProxyUtils;
 import io.github.mzmine.util.web.proxy.FullProxyConfig;
 import io.github.mzmine.util.web.proxy.ManualProxyConfig;
 import io.github.mzmine.util.web.proxy.ProxyConfigOption;
+import io.mzio.users.gui.fx.LoginBrowserOption;
 import io.mzio.users.gui.fx.UsersController;
 import java.io.File;
 import java.text.DecimalFormat;
@@ -137,6 +139,12 @@ public class MZminePreferences extends SimpleParameterSet {
       Default is true (checked).""", true);
 
   public static final ProxyConfigParameter proxyConfig = new ProxyConfigParameter();
+  public static final ComboParameter<LoginBrowserOption> loginBrowser = new ComboParameter<>(
+      "User login in", """
+      Where the user sign in page opens.
+      mzmine: internal browser, continues in the system browser if the page cannot be loaded or shows an error.
+      System browser: always the default system browser.""", LoginBrowserOption.values(),
+      LoginBrowserOption.MZMINE);
   public static final WindowSettingsParameter windowSettings = new WindowSettingsParameter();
 
   //  public static final BooleanParameter sendStatistics = new BooleanParameter(
@@ -178,12 +186,18 @@ public class MZminePreferences extends SimpleParameterSet {
   public static final BooleanParameter presentationMode = new BooleanParameter("Presentation mode",
       "If checked, fonts in the mzmine gui will be enlarged. The chart fonts are still controlled by the chart theme.",
       false);
-  public static final DirectoryParameter tempDirectory = new DirectoryParameter(
-      "Temporary file directory", "Directory where temporary files"
-      + " will be stored. Directory should be located on a drive with fast read and write "
-      + "(e.g., an SSD). Requires a restart of mzmine to take effect (the program argument --temp "
-      + "overrides this parameter, if set: --temp D:\\your_tmp_dir\\)",
-      System.getProperty("java.io.tmpdir"));
+  public static final DirectoryListParameter tempDirectory = new DirectoryListParameter(
+      "Temporary file directory", """
+      Directories where temporary files will be stored, in priority order.
+      Click the field to reorder or remove directories; use + to add a directory.
+      Use drives with fast read and write access (e.g., SSDs). mzmine keeps using a directory while
+      its drive has at least 10 GB of usable space beyond the new file. Otherwise, or if a file
+      cannot be created, it checks the list from the beginning and uses the first working
+      directory with enough space. Changes apply to newly created files.
+      The mzmine settings folder (.mzmine in the user directory) cannot be used.
+      The program argument --temp overrides this list, e.g., --temp D:\\temp --temp E:\\temp.
+      You may repeat --temp or separate paths with ; (Windows) or : (Linux, macOS).
+      Quote paths with spaces.""", FileAndPathUtil.getTempDirs());
   public static final ComboParameter<KeepInMemory> memoryOption = new ComboParameter<>(
       "Keep in memory", String.format(
       "Specifies the objects that are kept in memory rather than memory mapping "
@@ -242,6 +256,8 @@ public class MZminePreferences extends SimpleParameterSet {
       .cloneParameter();
   public static final ComboParameter<MassLynxImportOptions> massLynxImportChoice = VendorImportParameters.massLynxImportChoice.getEmbeddedParameter()
       .cloneParameter();
+  public static final ComboWithComboInputParameter<AgilentImportOptions, AgilentCentroidingOption> agilentImportChoice = VendorImportParameters.agilentImportChoice.getEmbeddedParameter()
+      .cloneParameter();
   public static final BooleanParameter excludeThermoExceptionMasses = VendorImportParameters.excludeThermoExceptionMasses.getEmbeddedParameter()
       .cloneParameter();
   public static final ComboParameter<TdfPressureCompensation> brukerPressureComp = VendorImportParameters.applyTimsPressureCompensation.getEmbeddedParameter()
@@ -260,6 +276,11 @@ public class MZminePreferences extends SimpleParameterSet {
               + "used to process ion mobility data."));
   public static final HiddenParameter<Map<String, Boolean>> siriusCountWarningOptOut = new HiddenParameter<>(
       new OptOutParameter("Sirius feature count warning", ""));
+  /**
+   * If this map holds true, the user opted out of showing the message.
+   */
+  public static final HiddenParameter<Map<String, Boolean>> otherOptOutWarnings = new HiddenParameter<>(
+      new OptOutParameter("Message opt out", "Collects opt out choices other than IMS and Sirius"));
 
   // ---------------------------------------------- Hidden parameters
   private static final NumberFormats exportFormat = new NumberFormats(new DecimalFormat("0.#####"),
@@ -283,7 +304,7 @@ public class MZminePreferences extends SimpleParameterSet {
   public MZminePreferences() {
     super(// start with performance
         new Parameter[]{numOfThreads, memoryOption, imsOptimization, tempDirectory,
-            runGCafterBatchStep, deleteTempFiles, proxyConfig,
+            runGCafterBatchStep, deleteTempFiles, proxyConfig, loginBrowser,
             /*applyTimsPressureCompensation,*/
             // visuals
             // number formats
@@ -297,9 +318,10 @@ public class MZminePreferences extends SimpleParameterSet {
             imsModuleWarnings, windowSettings, useTabSubtitles,
             // silent parameters without controls
             showTempFolderAlert, username, showQuickStart, siriusCountWarningOptOut,
+            otherOptOutWarnings,
             // conversion, data handling
-            applyVendorCentroiding, watersLockmass, massLynxImportChoice, msConvertPath,
-            keepConvertedFile, thermoRawFileParserPath, excludeThermoExceptionMasses,
+            applyVendorCentroiding, watersLockmass, massLynxImportChoice, agilentImportChoice,
+            msConvertPath, keepConvertedFile, thermoRawFileParserPath, excludeThermoExceptionMasses,
             brukerPressureComp},
         "https://mzmine.github.io/mzmine_documentation/performance.html#preferences");
 
@@ -327,7 +349,7 @@ public class MZminePreferences extends SimpleParameterSet {
 
     final List<ParameterGroup> groups = List.of( //
         new ParameterGroup("General", numOfThreads, memoryOption, imsOptimization, tempDirectory,
-            runGCafterBatchStep, deleteTempFiles, proxyConfig
+            runGCafterBatchStep, deleteTempFiles, proxyConfig, loginBrowser
             /*, applyTimsPressureCompensation*/), //
         new ParameterGroup("Formats", mzFormat, rtFormat, mobilityFormat, ccsFormat,
             intensityFormat, ppmFormat, scoreFormat, percentFormat, unitFormat), //
@@ -335,8 +357,8 @@ public class MZminePreferences extends SimpleParameterSet {
             chartParam, themeStyle, themeColors, presentationMode, showPrecursorWindow,
             imageTransformation, imageNormalization, windowSettings), //
         new ParameterGroup("MS data import", applyVendorCentroiding, massLynxImportChoice,
-            watersLockmass, msConvertPath, keepConvertedFile, thermoRawFileParserPath,
-            excludeThermoExceptionMasses, brukerPressureComp) //
+            agilentImportChoice, watersLockmass, msConvertPath, keepConvertedFile,
+            thermoRawFileParserPath, excludeThermoExceptionMasses, brukerPressureComp) //
     );
     // imsModuleWarnings, showTempFolderAlert, showQuickStart  are hidden parameters
 
@@ -367,6 +389,7 @@ public class MZminePreferences extends SimpleParameterSet {
   public void applyConfig(final @Nullable Themes previousTheme) {
     // Update proxy settings
     updateSystemProxySettings();
+    UsersController.setLoginBrowser(getValue(MZminePreferences.loginBrowser));
 
     // enforce memory option (only applies to new data)
     final KeepInMemory keepInMemory = getValue(MZminePreferences.memoryOption);
@@ -394,13 +417,11 @@ public class MZminePreferences extends SimpleParameterSet {
 
     updateGuiFormat();
 
-    final File tempDir = getValue(MZminePreferences.tempDirectory);
-    if (tempDir != null && tempDir.isDirectory()) {
-      if (!tempDir.exists()) {
-        tempDir.mkdirs();
-      }
-      FileAndPathUtil.setTempDir(tempDir);
-    }
+    final File[] tempDirs = getValue(MZminePreferences.tempDirectory);
+    // removes the .mzmine dir, returns without disk access if the list did not change
+    final File[] actuallySetTemp = FileAndPathUtil.setTempDirs(tempDirs);
+    setParameter(MZminePreferences.tempDirectory, actuallySetTemp);
+
     // delete temp files as soon as possible
     FileAndPathUtil.setEarlyTempFileCleanup(getValue(MZminePreferences.deleteTempFiles));
 
@@ -531,6 +552,8 @@ public class MZminePreferences extends SimpleParameterSet {
   public void handleLoadedParameters(final Map<String, Parameter<?>> loadedParams,
       final int loadedVersion) {
     updateSystemProxySettings();
+    // set before the stored user is loaded, which may start a sign-in
+    UsersController.setLoginBrowser(getValue(MZminePreferences.loginBrowser));
     updateGuiFormat();
     darkModeProperty.set(getThemeConfig().isDark());
     String username = ConfigService.getPreference(MZminePreferences.username);
@@ -632,10 +655,16 @@ public class MZminePreferences extends SimpleParameterSet {
   @Override
   public boolean checkParameterValues(Collection<String> errorMessages,
       boolean skipRawDataAndFeatureListParameters) {
-    final boolean superCheck = super.checkParameterValues(errorMessages,
-        skipRawDataAndFeatureListParameters);
+    boolean valid = super.checkParameterValues(errorMessages, skipRawDataAndFeatureListParameters);
 
-    return superCheck;
+    for (File dir : getValue(MZminePreferences.tempDirectory)) {
+      if (FileAndPathUtil.isInMzmineDir(dir)) {
+        errorMessages.add(
+            "The mzmine settings folder cannot be used as temporary file directory: " + dir);
+        valid = false;
+      }
+    }
+    return valid;
   }
 
   @Override

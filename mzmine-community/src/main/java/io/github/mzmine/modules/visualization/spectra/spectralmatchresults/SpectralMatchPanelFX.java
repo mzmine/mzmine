@@ -42,6 +42,7 @@ import io.github.mzmine.javafx.util.color.ColorScaleUtil;
 import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.main.MZmineCore;
 import io.github.mzmine.modules.visualization.molstructure.Structure2DComponent;
+import io.github.mzmine.modules.visualization.molstructure.StructureHighlights;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.filenames.FileNameParameter;
 import io.github.mzmine.util.MirrorChartFactory;
@@ -149,14 +150,13 @@ public class SpectralMatchPanelFX extends GridPane {
 
     var pnTitle = createTitlePane();
 
-    metaDataScroll = createMetaDataPane();
-
     mirrorChart = MirrorChartFactory.createMirrorPlotFromSpectralDBPeakIdentity(hit);
     MZmineCore.getConfiguration().getDefaultChartTheme().apply(mirrorChart.getChart());
     mirrorChartWrapper = new BorderPane();
     mirrorChartWrapper.setCenter(mirrorChart);
 
     coupleZoomYListener();
+    metaDataScroll = createMetaDataPane();
 
     // put into main
     ColumnConstraints ccSpectrum = new ColumnConstraints(400, -1, Region.USE_COMPUTED_SIZE,
@@ -291,7 +291,8 @@ public class SpectralMatchPanelFX extends GridPane {
     // try to draw the component
     if (molecule != null) {
       try {
-        final Structure2DComponent structureViewer = new Structure2DComponent(molecule.structure());
+        final Structure2DComponent structureViewer = new Structure2DComponent(molecule.structure(),
+            StructureHighlights.createGlowRenderer());
         // larger structures here because more space and single structure
         structureViewer.setRenderConfig(ConfigService.getStructureRenderConfig().multiplyZoom(2));
         if (hit.isAnalogMatch()) {
@@ -308,6 +309,20 @@ public class SpectralMatchPanelFX extends GridPane {
 
       metaDataPanel.getChildren().add(pnPreview2D);
     }
+
+    final Label peakInfo = FxLabels.newLabel(SpectralMatchPeakSelection.PROMPT);
+    peakInfo.setId("peak-info");
+    peakInfo.setWrapText(true);
+    VBox.setMargin(peakInfo, new Insets(2, 8, 4, 8));
+    final Label matchNote = FxLabels.bindVisibleToText(FxLabels.newBoldLabel(""), true);
+    matchNote.setId("fragment-match-note");
+    matchNote.setPadding(new Insets(1, 5, 1, 5));
+    matchNote.setTextFill(Color.BLACK);
+    VBox.setMargin(matchNote, new Insets(0, 8, 4, 8));
+    metaDataPanel.getChildren().addAll(peakInfo, matchNote);
+    new SpectralMatchPeakSelection(hit, queryPlot, libraryPlot,
+        newComponent instanceof Structure2DComponent view ? view : null, peakInfo,
+        matchNote).attach(mirrorChart);
 
     ColumnConstraints ccMetadata1 = new ColumnConstraints(META_WIDTH / 2d, -1, Double.MAX_VALUE,
         Priority.ALWAYS, HPos.LEFT, false);
@@ -359,7 +374,8 @@ public class SpectralMatchPanelFX extends GridPane {
     metaDataScroll.setFitToWidth(true);
 //    metaDataScroll.setFitToHeight(true); // this disables the scrolling option, leading to unreadable fields
     int margin = 20;
-    metaDataScroll.setMinSize(META_WIDTH + margin, ENTRY_HEIGHT + margin);
+    // no min height, so the box scrolls when the pane is smaller, e.g., in a list
+    metaDataScroll.setMinSize(META_WIDTH + margin, 0);
     metaDataScroll.setMaxSize(META_WIDTH + margin, ENTRY_HEIGHT + margin);
     metaDataScroll.setPrefSize(META_WIDTH + margin, ENTRY_HEIGHT + margin);
 
