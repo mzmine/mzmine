@@ -41,6 +41,7 @@ import io.github.mzmine.datamodel.features.types.numbers.scores.LipidOverallQual
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.matched_levels.MatchedLipid;
 import io.github.mzmine.modules.io.projectload.version_3_0.CONST;
 import io.github.mzmine.util.FormulaUtils;
+import io.github.mzmine.util.MathUtils;
 import java.util.ArrayList;
 import java.util.List;
 import javax.xml.stream.XMLStreamException;
@@ -88,9 +89,9 @@ public class LipidMatchListType extends ListWithSubsType<MatchedLipid> implement
       case CommentType __ -> match.getComment() != null ? match.getComment() : "";
       case LipidSpectrumType __ -> true;
       case MzPpmDifferenceType __ -> {
-        // calc ppm error?
-        double exactMass = MatchedLipid.getExactMass(match);
-        yield (float) ((exactMass - match.getAccurateMz()) / exactMass) * 1000000;
+        // decision: same sign convention as all other annotations: (measured - exact) / exact
+        final double exactMass = MatchedLipid.getExactMass(match);
+        yield (float) MathUtils.getPpmDiff(exactMass, match.getAccurateMz());
       }
       case LipidOverallQualityScoreType _ -> match.getOverallQualityScore();
       case AnnotationSummaryType _ -> null; // created on demand in cell factory
