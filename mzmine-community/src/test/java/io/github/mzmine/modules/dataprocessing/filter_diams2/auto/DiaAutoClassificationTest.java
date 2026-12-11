@@ -112,8 +112,7 @@ class DiaAutoClassificationTest {
     MZmineTestUtil.importFiles(List.of("rawdatafiles/additional/" + file), 60);
     final RawDataFile raw = ProjectService.getProject().getDataFiles()[0];
 
-    Assertions.assertEquals(sciex,
-        AcquisitionModeClassifier.classify(raw, null) == AcquisitionMode.ZTSCAN,
+    Assertions.assertEquals(sciex, AcquisitionModeClassifier.isSciex(raw),
         "vendor of " + file);
     // DiaMs2RtCorrTask uses its own per cycle check during processing, both have to agree
     Assertions.assertEquals(slidingWindows, DiaMs2RtCorrTask.isSlidingQuadWindow(raw, null),
