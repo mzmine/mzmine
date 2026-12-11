@@ -27,7 +27,11 @@ package io.github.mzmine.datamodel.features.rawfiletypes;
 
 import io.github.mzmine.datamodel.AcquisitionMode;
 import io.github.mzmine.datamodel.features.types.abstr.EnumDataType;
+import io.github.mzmine.datamodel.utils.UniqueIdSupplier;
+import java.util.Arrays;
+import java.util.function.Function;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * MS2 acquisition mode of a raw data file, classified on import from all MS2 scans.
@@ -47,5 +51,15 @@ public class AcquisitionModeType extends EnumDataType<AcquisitionMode> {
   @Override
   public Class<AcquisitionMode> getValueClass() {
     return AcquisitionMode.class;
+  }
+
+  /**
+   * @return parses the formatted display text, the enum name or the unique ID
+   */
+  @Override
+  public @NotNull Function<@Nullable String, @Nullable AcquisitionMode> getMapper() {
+    // display text differs from name and unique ID, formatted strings must map back
+    return s -> Arrays.stream(enumValues()).filter(mode -> mode.toString().equalsIgnoreCase(s))
+        .findFirst().orElseGet(() -> UniqueIdSupplier.parseOrElse(s, enumValues(), null));
   }
 }
