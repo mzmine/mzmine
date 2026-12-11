@@ -101,7 +101,11 @@ public class FragmentScanNumbersType extends ScanNumbersType {
       }
 
       if(reader.getLocalName().equals(CONST.XML_RAW_FILE_SCAN_ELEMENT)) {
-        msmsSpectra.add(Scan.loadScanFromXML(reader, currentRawDataFiles));
+        // null if a shared spectrum failed to load
+        final Scan scan = Scan.loadScanFromXML(reader, currentRawDataFiles);
+        if (scan != null) {
+          msmsSpectra.add(scan);
+        }
       }
     }
 

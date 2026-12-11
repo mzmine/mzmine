@@ -101,6 +101,13 @@ public class CONST {
   public static final String XML_OTHER_TIME_VALUES_ELEMENT = "otherdata_times";
   public static final String XML_OTHER_FILE_DESC_ATTR = "otherdata_filedesc";
   public static final String XML_OTHER_TIME_SERIES_NAME_ATTR = "otherdata_timeseriesname";
+  /**
+   * Shared spectra: written once per project and referenced by id from the feature list data
+   */
+  public static final String XML_SHARED_SPECTRA_ELEMENT = "sharedspectra";
+  public static final String XML_SHARED_SPECTRUM_ELEMENT = "sharedspectrum";
+  public static final String XML_SHARED_SPECTRUM_ID_ATTR = "id";
+  public static final String XML_SHARED_SPECTRUM_REF_ATTR = "shared_ref";
 
   /**
    *

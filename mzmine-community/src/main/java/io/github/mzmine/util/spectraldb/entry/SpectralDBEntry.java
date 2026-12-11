@@ -33,6 +33,8 @@ import io.github.mzmine.datamodel.impl.masslist.SimpleMassList;
 import io.github.mzmine.datamodel.structures.MolecularStructure;
 import io.github.mzmine.datamodel.structures.StructureParser;
 import io.github.mzmine.modules.io.projectload.version_3_0.CONST;
+import io.github.mzmine.modules.io.projectload.version_3_0.SharedSpectraLoader;
+import io.github.mzmine.modules.io.projectsave.SharedSpectraSaver;
 import io.github.mzmine.modules.tools.isotopeprediction.IsotopePatternCalculator;
 import io.github.mzmine.util.FormulaUtils;
 import io.github.mzmine.util.MemoryMapStorage;
@@ -116,11 +118,25 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
     this(storage, mzValues, intensityValues, null, null);
   }
 
-  public static SpectralLibraryEntry loadFromXML(XMLStreamReader reader, MZmineProject project)
-      throws XMLStreamException {
+  /**
+   * During a project load the entry is replaced by the identical entry of its loaded library or its
+   * signals are stored in mapped memory, see
+   * {@link SharedSpectraLoader#reuseOrMapLibraryEntry(XMLStreamReader, SpectralDBEntry)}.
+   *
+   * @param reader  positioned at the start of the entry element
+   * @param project to find the library of the entry
+   * @return the loaded entry. Null if the element references a shared entry that failed to load,
+   * see {@link SharedSpectraLoader}.
+   */
+  public static @Nullable SpectralLibraryEntry loadFromXML(XMLStreamReader reader,
+      MZmineProject project) throws XMLStreamException {
     if (!(reader.isStartElement() && reader.getLocalName().equals(XML_ELEMENT_ENTRY))) {
       throw new IllegalStateException(
           "Cannot load spectral db entry from the current element. Wrong name.");
+    }
+
+    if (SharedSpectraLoader.isReference(reader)) {
+      return SharedSpectraLoader.resolveReference(reader, SpectralLibraryEntry.class);
     }
 
     double[] mzs = null;
@@ -149,15 +165,16 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
     assert mzs != null && intensities != null;
     assert mzs.length == intensities.length;
 
+    SpectralLibrary library = null;
     if (libraryFileName != null) {
       // library.name used to contain the size as well, therefore match for both name with size and without
-      final SpectralLibrary library = project.getCurrentSpectralLibraries().stream().filter(
+      library = project.getCurrentSpectralLibraries().stream().filter(
               l -> l.getName().equals(libraryFileName) || l.getNameWithSize().equals(libraryFileName))
           .findFirst().orElse(null);
-      return new SpectralDBEntry(null, mzs, intensities, fields, library);
-    } else {
-      return new SpectralDBEntry(null, mzs, intensities, fields);
     }
+    final SpectralDBEntry loaded = new SpectralDBEntry(null, mzs, intensities, fields, library);
+    // during a project load: the identical library entry or a copy in mapped memory
+    return SharedSpectraLoader.reuseOrMapLibraryEntry(reader, loaded);
   }
 
   private static Map<DBEntryField, Object> loadDBEntriesFromXML(XMLStreamReader reader)
@@ -257,6 +274,11 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
 
   @Override
   public void saveToXML(XMLStreamWriter writer) throws XMLStreamException {
+    // during project save, the entry is written once and referenced by all matches
+    if (SharedSpectraSaver.writeReference(writer, XML_ELEMENT_ENTRY, this)) {
+      return;
+    }
+
     writer.writeStartElement(XML_ELEMENT_ENTRY);
     if (getLibraryName() != null) {
       writer.writeAttribute(XML_LIBRARY_FILE_NAME_ATTR, getLibraryName());

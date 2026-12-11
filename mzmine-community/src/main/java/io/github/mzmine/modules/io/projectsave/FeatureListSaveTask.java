@@ -90,14 +90,28 @@ public class FeatureListSaveTask extends AbstractTask {
 
   private final ModularFeatureList flist;
   private final ZipOutputStream zos;
+  private final @Nullable SharedSpectraSaver sharedSpectra;
   private final int rows;
   private final StreamCopy copy;
   private int processedRows = 0;
 
+  /**
+   * Writes all spectra inline, so the saved feature list is complete on its own.
+   */
   public FeatureListSaveTask(ModularFeatureList flist, ZipOutputStream zos) {
+    this(flist, zos, null);
+  }
+
+  /**
+   * @param sharedSpectra collects the spectra of all feature lists of the project, so each is
+   *                      written only once after all feature lists. Null writes them inline.
+   */
+  public FeatureListSaveTask(ModularFeatureList flist, ZipOutputStream zos,
+      @Nullable SharedSpectraSaver sharedSpectra) {
     super(null, Instant.now());
     this.flist = flist;
     this.zos = zos;
+    this.sharedSpectra = sharedSpectra;
     rows = flist.getNumberOfRows();
     copy = new StreamCopy();
   }
@@ -296,7 +310,10 @@ public class FeatureListSaveTask extends AbstractTask {
 
     try (OutputStream os = new FileOutputStream(tempFile)) {
       final XMLOutputFactory xof = XMLOutputFactory.newInstance();
-      final XMLStreamWriter writer = new IndentingXMLStreamWriter(xof.createXMLStreamWriter(os));
+      final XMLStreamWriter raw = xof.createXMLStreamWriter(os);
+      // the project save writes merged spectra and library entries as shared references
+      final XMLStreamWriter writer =
+          sharedSpectra != null ? sharedSpectra.createWriter(raw) : new IndentingXMLStreamWriter(raw);
       writer.writeStartDocument("UTF-8", "1.0");
 
       writer.writeStartElement("featurelist");
