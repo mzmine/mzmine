@@ -99,8 +99,7 @@ public class BatchModuleTreePane extends BorderPane {
     // interactions
     searchField.textProperty().addListener((observable, oldValue, newValue) -> {
       // filter, expand, and select
-      TreeItemPredicate<Object> predicate = TreeItemPredicate.createSubStringPredicate(
-          newValue.split(" "));
+      final TreeItemPredicate<Object> predicate = BatchModuleWrapper.createSearchPredicate(newValue);
 
       var firstMatchingNode = originalRoot.expandAllMatches(predicate);
       treeView.getSelectionModel().select(firstMatchingNode);

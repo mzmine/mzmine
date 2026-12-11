@@ -788,12 +788,21 @@ public class FeatureTableContextMenu extends ContextMenu {
     showDiaMirror.visibleProperty().bind(hasIonMobilityData);
     showDiaMirror.setOnAction(_ -> showDiaMirror());
 
-    final MenuItem showMSMSMirrorItem = new ConditionalMenuItem("Spectral mirror (2 rows)",
-        () -> selectedRows.size() == 2 && getNumberOfRowsWithFragmentScans(selectedRows) == 2);
+    final MenuItem showMSMSMirrorItem = new ConditionalMenuItem("Spectral mirror (2 rows/features)",
+        () -> (selectedRows.size() == 2 && getNumberOfRowsWithFragmentScans(selectedRows) == 2)
+            || twoFeaturesHaveFragmentScans());
     showMSMSMirrorItem.setOnAction(_ -> {
       MirrorScanWindowFXML mirrorScanTab = new MirrorScanWindowFXML();
-      mirrorScanTab.getController().setScans(selectedRows.get(0).getMostIntenseFragmentScan(),
-          selectedRows.get(1).getMostIntenseFragmentScan());
+      if (getNumberOfRowsWithFragmentScans(selectedRows) == 2) {
+        mirrorScanTab.getController().setScans(selectedRows.get(0).getMostIntenseFragmentScan(),
+            selectedRows.get(1).getMostIntenseFragmentScan());
+      } else if (twoFeaturesHaveFragmentScans()) {
+        mirrorScanTab.getController()
+            .setScans(selectedFeatures.getFirst().getMostIntenseFragmentScan(),
+                selectedFeatures.getLast().getMostIntenseFragmentScan());
+      } else {
+        return;
+      }
       mirrorScanTab.show();
     });
 
@@ -840,6 +849,11 @@ public class FeatureTableContextMenu extends ContextMenu {
             new SeparatorMenuItem(), showIsotopePatternItem, showCompoundDBResults,
             showSpectralDBResults, showMatchedLipidSignals, new SeparatorMenuItem(),
             showCorrelatedImageFeaturesItem);
+  }
+
+  private boolean twoFeaturesHaveFragmentScans() {
+    return selectedFeatures.size() == 2 && selectedFeatures.getFirst().hasMs2Fragmentation()
+        && selectedFeatures.getLast().hasMs2Fragmentation();
   }
 
   /**

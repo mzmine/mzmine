@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2022 The MZmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -125,8 +125,9 @@ public class CenterMeasureComponent extends FlowPane {
       comboTransform.getSelectionModel().clearSelection();
       return;
     }
-    comboCenterMeasure.getSelectionModel().select(newValue.getMeasure());
-    if (comboTransform != null)
-      comboTransform.getSelectionModel().select(newValue.getWeightTransform());
+    comboCenterMeasure.getSelectionModel().select(newValue.measure());
+    if (comboTransform != null) {
+      comboTransform.getSelectionModel().select(newValue.weightTransform());
+    }
   }
 }
