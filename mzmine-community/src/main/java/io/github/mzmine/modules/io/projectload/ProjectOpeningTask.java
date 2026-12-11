@@ -67,6 +67,7 @@ public class ProjectOpeningTask extends AbstractTask {
   private final boolean mergeOntoExisting;
   private final boolean keepCurrentLibraries;
   private final boolean loadProjectConfiguration;
+  private final boolean importProjectLibraries;
 
   private File openFile;
   private final ParameterSet parameters;
@@ -93,6 +94,7 @@ public class ProjectOpeningTask extends AbstractTask {
     keepCurrentLibraries = parameters.getValue(ProjectLoaderParameters.keepLibraries);
     loadProjectConfiguration = parameters.getValue(
         ProjectLoaderParameters.loadProjectConfiguration);
+    importProjectLibraries = parameters.getValue(ProjectLoaderParameters.importProjectLibraries);
   }
 
   /**
@@ -185,7 +187,12 @@ public class ProjectOpeningTask extends AbstractTask {
             && loadProjectConfiguration) {
           loadConfiguration(cis);
         } else if (entryName.equals(RawDataFileSaveHandler.RAW_DATA_IMPORT_BATCH_FILENAME)) {
-          loadRawDataFiles(cis, zipFile);
+          if (!loadRawDataFiles(cis, zipFile)) {
+            // stop right away: if the import batch is the last entry, the cancel check at the
+            // start of the loop never runs and the metadata and feature lists would still load
+            zipFile.close();
+            return;
+          }
         } else if (entryName.equals(ProjectSavingTask.STANDALONE_FILENAME)) {
           newProject.setStandalone(true);
         }
@@ -375,8 +382,11 @@ public class ProjectOpeningTask extends AbstractTask {
     rawDataFileOpenHandler.setBatchFileStream(is);
     rawDataFileOpenHandler.setProject(newProject);
     rawDataFileOpenHandler.setZipFile(zipFile);
+    rawDataFileOpenHandler.setImportSpectralLibraries(importProjectLibraries);
 
     AtomicBoolean finished = new AtomicBoolean(false);
+    // set this task's status before finished: the waiting loop below returns as soon as finished
+    // is set and run() then stops, which must not happen while this task is still processing
     ((AbstractTask) rawDataFileOpenHandler).addTaskStatusListener((task, newStatus, oldStatus) -> {
       switch (newStatus) {
         case WAITING, PROCESSING -> {
@@ -385,13 +395,16 @@ public class ProjectOpeningTask extends AbstractTask {
           finished.set(true);
         }
         case CANCELED -> {
-          finished.set(true);
           setStatus(TaskStatus.CANCELED);
+          finished.set(true);
         }
         case ERROR -> {
-          finished.set(true);
-          setErrorMessage("Error while opening raw data files.");
+          // forward the cause so batch mode reports it, e.g., missing spectral libraries
+          final String cause = task.getErrorMessage();
+          setErrorMessage(cause == null || cause.isBlank() ? "Error while opening raw data files."
+              : "Error while opening raw data files: " + cause);
           setStatus(TaskStatus.ERROR);
+          finished.set(true);
         }
       }
     });

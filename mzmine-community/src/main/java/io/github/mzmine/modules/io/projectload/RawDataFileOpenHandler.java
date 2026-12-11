@@ -46,4 +46,12 @@ public interface RawDataFileOpenHandler extends Task {
 
   void setZipFile(ZipFile zipFile);
 
+  /**
+   * Controls whether the spectral libraries listed in the replayed MS data import steps are
+   * imported again. Off by default.
+   *
+   * @param importSpectralLibraries true to import the libraries of the project again
+   */
+  void setImportSpectralLibraries(boolean importSpectralLibraries);
+
 }

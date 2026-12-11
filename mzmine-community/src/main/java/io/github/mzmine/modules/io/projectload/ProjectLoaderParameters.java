@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import javafx.stage.FileChooser.ExtensionFilter;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class ProjectLoaderParameters extends SimpleParameterSet {
 
@@ -54,8 +55,9 @@ public class ProjectLoaderParameters extends SimpleParameterSet {
       project, not as a referencing project.""", false);
 
   public static final BooleanParameter keepLibraries = new BooleanParameter(
-      "Keep current spectral libraries",
-      "If selected the currently loaded spectral libraries will be removed.", false);
+      "Keep current spectral libraries", """
+      If selected, the spectral libraries that are currently loaded are kept.
+      Otherwise, they are removed before the project is opened.""", false);
 
   public static final BooleanParameter loadProjectConfiguration = new BooleanParameter(
       "Load configuration from project", """
@@ -63,11 +65,35 @@ public class ProjectLoaderParameters extends SimpleParameterSet {
       e.g., the batch queue and all module settings at the time the project was saved.
       Otherwise, the current configuration is kept.""", false);
 
+  public static final BooleanParameter importProjectLibraries = new BooleanParameter(
+      "Import spectral libraries of the project", """
+      If selected, the spectral libraries listed in the MS data import of the project are imported
+      again from their original file paths. Libraries that cannot be found are skipped with a
+      notification in the graphical interface and stop the project import in headless batch mode.
+      Library matches stored in the project are loaded either way.""", false);
+
 
   public ProjectLoaderParameters() {
     super(
         "https://mzmine.github.io/mzmine_documentation/module_docs/project_io/project_io.html#open-project",
-        projectFile, mergeOntoExisting, keepLibraries, loadProjectConfiguration);
+        projectFile, mergeOntoExisting, keepLibraries, loadProjectConfiguration,
+        importProjectLibraries);
+  }
+
+  @Override
+  public int getVersion() {
+    return 2;
+  }
+
+  @Override
+  public @Nullable String getVersionMessage(final int version) {
+    return switch (version) {
+      case 2 -> """
+          Opening a project no longer imports the spectral libraries listed in its MS data import.
+          Select "%s" in the "Open project" step to import them.""".formatted(
+          importProjectLibraries.getName());
+      default -> null;
+    };
   }
 
   @Override
@@ -84,22 +110,44 @@ public class ProjectLoaderParameters extends SimpleParameterSet {
     if (!loadedParams.containsKey(loadProjectConfiguration.getName())) {
       setParameter(loadProjectConfiguration, true);
     }
+    // decision: older batches imported the project libraries again on every open. The user
+    // decided that they do not anymore, getVersionMessage informs about the change.
+    if (!loadedParams.containsKey(importProjectLibraries.getName())) {
+      setParameter(importProjectLibraries, false);
+    }
   }
 
-  public static ProjectLoaderParameters create(@NotNull File file, boolean mergeOntoExisting,
-      boolean keepCurrentLibraries) {
-    ParameterSet parameterSet = new ProjectLoaderParameters().cloneParameterSet();
+  /**
+   * Creates parameters to open a project.
+   *
+   * @param file                   the project file
+   * @param mergeOntoExisting      merge the loaded project into the current one
+   * @param keepCurrentLibraries   keep the spectral libraries that are currently loaded
+   * @param importProjectLibraries import the spectral libraries listed in the MS data import of
+   *                               the project again
+   * @return the new parameters
+   */
+  public static @NotNull ProjectLoaderParameters create(@NotNull final File file,
+      final boolean mergeOntoExisting, final boolean keepCurrentLibraries,
+      final boolean importProjectLibraries) {
+    final ParameterSet parameterSet = new ProjectLoaderParameters().cloneParameterSet();
     parameterSet.getParameter(projectFile).setValue(file);
     parameterSet.getParameter(ProjectLoaderParameters.mergeOntoExisting)
         .setValue(mergeOntoExisting);
     parameterSet.getParameter(keepLibraries).setValue(keepCurrentLibraries);
+    parameterSet.getParameter(ProjectLoaderParameters.importProjectLibraries)
+        .setValue(importProjectLibraries);
     return (ProjectLoaderParameters) parameterSet;
   }
 
   /**
-   * Default is to replace project and to keep spectral libraries
+   * Default is to replace the project, to keep the current spectral libraries and not to import the
+   * spectral libraries of the project.
+   *
+   * @param file the project file
+   * @return the new parameters
    */
-  public static ProjectLoaderParameters create(@NotNull File file) {
-    return create(file, false, true);
+  public static @NotNull ProjectLoaderParameters create(@NotNull final File file) {
+    return create(file, false, true, false);
   }
 }

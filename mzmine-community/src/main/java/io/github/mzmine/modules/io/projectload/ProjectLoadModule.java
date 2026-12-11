@@ -100,14 +100,17 @@ public class ProjectLoadModule implements MZmineProcessingModule {
     }
 
     // keep libraries in quick open as most people have a single library they want to use for all
-    ProjectLoaderParameters param = ProjectLoaderParameters.create(selectedFile, false, true);
+    // decision: quick open does not import the libraries of the project, library matches load
+    // without them
+    ProjectLoaderParameters param = ProjectLoaderParameters.create(selectedFile, false, true,
+        false);
 
     MZmineCore.runMZmineModule(ProjectLoadModule.class, param);
   }
 
   public static void showImportDialog(@NotNull File file) {
     ProjectLoaderParameters projectLoaderParameters = ProjectLoaderParameters.create(file, false,
-        true);
+        true, false);
     ExitCode exitCode = projectLoaderParameters.showSetupDialog(true);
     if (exitCode == OK) {
       MZmineCore.runMZmineModule(ProjectLoadModule.class, projectLoaderParameters);
