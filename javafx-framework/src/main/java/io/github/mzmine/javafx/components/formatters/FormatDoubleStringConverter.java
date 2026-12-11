@@ -25,6 +25,7 @@
 
 package io.github.mzmine.javafx.components.formatters;
 
+import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
@@ -32,6 +33,8 @@ import java.text.ParseException;
 import java.util.Locale;
 import javafx.util.StringConverter;
 import javafx.util.converter.NumberStringConverter;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Similar to {@link NumberStringConverter}
@@ -88,6 +91,40 @@ public class FormatDoubleStringConverter extends StringConverter<Double> {
    */
   public FormatDoubleStringConverter(NumberFormat numberFormat) {
     this(null, null, numberFormat);
+  }
+
+  /**
+   * @param displayFormat format supplying the notation, locale and units of an editable value
+   * @return a converter that retains enough fractional digits to read the same double back
+   */
+  public static @NotNull FormatDoubleStringConverter forEditing(
+      final @NotNull NumberFormat displayFormat) {
+    final var editFormat = (NumberFormat) displayFormat.clone();
+    // DecimalFormat supports up to 340 fractional digits for a double, including subnormal values.
+    editFormat.setMaximumFractionDigits(340);
+    if (!(editFormat instanceof DecimalFormat decimal) || decimal.getMultiplier() == 1) {
+      return new FormatDoubleStringConverter(editFormat);
+    }
+
+    // Scale percent and per-mille values in decimal before converting back to a binary double.
+    decimal.setParseBigDecimal(true);
+    final var displayConverter = new FormatDoubleStringConverter(displayFormat);
+    return new FormatDoubleStringConverter(decimal) {
+      @Override
+      public @NotNull String toString(final @Nullable Double value) {
+        if (value == null || value == 0d || !Double.isFinite(value)) {
+          return super.toString(value);
+        }
+        return decimal.format(BigDecimal.valueOf(value));
+      }
+
+      @Override
+      public @Nullable Double fromString(final @Nullable String text) {
+        final Double value = super.fromString(text);
+        // BigDecimal discards the sign on zero.
+        return value != null && value == 0d ? displayConverter.fromString(text) : value;
+      }
+    };
   }
 
   FormatDoubleStringConverter(Locale locale, String pattern, NumberFormat numberFormat) {
