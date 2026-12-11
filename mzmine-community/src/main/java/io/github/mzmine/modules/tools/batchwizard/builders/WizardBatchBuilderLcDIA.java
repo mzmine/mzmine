@@ -34,13 +34,16 @@ import io.github.mzmine.modules.dataprocessing.featdet_mobilityscanmerger.Mobili
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaCorrelationOptions;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaMs2CorrModule;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaMs2CorrParameters;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.auto.DiaAutoParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrParameters;
 import io.github.mzmine.modules.impl.MZmineProcessingStepImpl;
 import io.github.mzmine.modules.tools.batchwizard.WizardPart;
 import io.github.mzmine.modules.tools.batchwizard.WizardSequence;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.IonInterfaceHplcWizardParameters;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.WizardStepParameters;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.WizardDiaRtCorrelationParameters;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.WorkflowDiaWizardParameters;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.custom_parameters.WizardDiaPseudoMs2Options;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.OptionalValue;
 import io.github.mzmine.parameters.parametertypes.combowithinput.MsLevelFilter;
@@ -49,12 +52,13 @@ import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelectio
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesSelectionType;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
-import io.github.mzmine.parameters.parametertypes.submodules.ModuleOptionsEnumComboParameter;
+import io.github.mzmine.parameters.parametertypes.submodules.ValueWithParameters;
 import io.github.mzmine.parameters.parametertypes.tolerances.RTTolerance;
 import io.github.mzmine.util.maths.Weighting;
 import io.github.mzmine.util.scans.SpectraMerging.IntensityMergingType;
 import java.io.File;
 import java.util.Optional;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class WizardBatchBuilderLcDIA extends BaseWizardBatchBuilder {
@@ -72,8 +76,7 @@ public class WizardBatchBuilderLcDIA extends BaseWizardBatchBuilder {
   private final Boolean exportSirius;
   private final File exportPath;
   private final Boolean rtSmoothing;
-  private final Double minPearson;
-  private final Integer minCorrelatedPoints;
+  private final ValueWithParameters<WizardDiaPseudoMs2Options> pseudoMs2Algorithm;
   private final Boolean exportAnnotationGraphics;
   private final boolean analogSearch;
 
@@ -102,8 +105,8 @@ public class WizardBatchBuilderLcDIA extends BaseWizardBatchBuilder {
     exportSirius = getValue(params, WorkflowDiaWizardParameters.exportSirius);
     exportAnnotationGraphics = getValue(params,
         WorkflowDiaWizardParameters.exportAnnotationGraphics);
-    minPearson = getValue(params, WorkflowDiaWizardParameters.minPearson);
-    minCorrelatedPoints = getValue(params, WorkflowDiaWizardParameters.minCorrelatedPoints);
+    pseudoMs2Algorithm = params.orElseThrow()
+        .getParameter(WorkflowDiaWizardParameters.pseudoMs2Algorithm).getValueWithParameters();
     analogSearch = getValue(params, WorkflowDiaWizardParameters.analogSearch);
   }
 
@@ -165,30 +168,29 @@ public class WizardBatchBuilderLcDIA extends BaseWizardBatchBuilder {
     return q;
   }
 
-  private void makeAndAddDiaMs2GroupingStep(BatchQueue q) {
-    final var param = MZmineCore.getConfiguration().getModuleParameters(DiaMs2CorrModule.class)
-        .cloneParameterSet();
-
-    param.setParameter(DiaMs2CorrParameters.ms2ScanSelection,
-        new ScanSelection(MsLevelFilter.of(2)));
-
-    param.setParameter(DiaMs2CorrParameters.flists,
-        new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS));
-    param.setParameter(DiaMs2CorrParameters.algorithm, DiaCorrelationOptions.RT_CORRELATION);
-
-    ModuleOptionsEnumComboParameter<DiaCorrelationOptions> algorithmParameter = param.getParameter(
-        DiaMs2CorrParameters.algorithm);
-
-    final ParameterSet ms2RtParam = new DiaMs2RtCorrParameters().cloneParameterSet();
-    ms2RtParam.setParameter(DiaMs2RtCorrParameters.ms2ScanToScanAccuracy, mzTolScans);
-    ms2RtParam.setParameter(DiaMs2RtCorrParameters.minMs1Intensity, minFeatureHeight);
-    ms2RtParam.setParameter(DiaMs2RtCorrParameters.minMs2Intensity,
-        Math.max(minFeatureHeight * 0.1, massDetectorOption.getMs1NoiseLevel()));
-    ms2RtParam.setParameter(DiaMs2RtCorrParameters.minPearson, minPearson);
-    ms2RtParam.setParameter(DiaMs2RtCorrParameters.numCorrPoints, minCorrelatedPoints);
-    ms2RtParam.setParameter(DiaMs2RtCorrParameters.advanced, false);
-
-    algorithmParameter.setEmbeddedParameters(ms2RtParam);
+  /**
+   * Adds the DIA pseudo MS2 builder. Auto and ZT Scan use the auto option, which sets the
+   * correlation parameters per file. RT correlation uses the wizard values.
+   *
+   * @param q the batch queue
+   */
+  private void makeAndAddDiaMs2GroupingStep(@NotNull final BatchQueue q) {
+    final FeatureListsSelection flists = new FeatureListsSelection(
+        FeatureListsSelectionType.BATCH_LAST_FEATURELISTS);
+    final ScanSelection ms2Scans = new ScanSelection(MsLevelFilter.of(2));
+    final double minMs2Intensity = Math.max(minFeatureHeight * 0.1,
+        massDetectorOption.getMs1NoiseLevel());
+    final DiaMs2CorrParameters param = switch (pseudoMs2Algorithm.value()) {
+      case AUTO, ZT_SCAN -> DiaMs2CorrParameters.create(flists, ms2Scans, DiaCorrelationOptions.AUTO,
+          DiaAutoParameters.create(minFeatureHeight, minMs2Intensity, mzTolScans));
+      case RT_CORRELATION -> {
+        final ParameterSet rt = pseudoMs2Algorithm.parameters();
+        yield DiaMs2CorrParameters.create(flists, ms2Scans, DiaCorrelationOptions.RT_CORRELATION,
+            DiaMs2RtCorrParameters.create(minFeatureHeight, minMs2Intensity,
+                rt.getValue(WizardDiaRtCorrelationParameters.minCorrelatedPoints),
+                rt.getValue(WizardDiaRtCorrelationParameters.minPearson), mzTolScans, null));
+      }
+    };
 
     q.add(new MZmineProcessingStepImpl<>(MZmineCore.getModuleInstance(DiaMs2CorrModule.class),
         param));

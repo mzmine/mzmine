@@ -31,11 +31,13 @@ import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import io.github.mzmine.parameters.parametertypes.AdvancedParametersParameter;
 import io.github.mzmine.parameters.parametertypes.DoubleParameter;
 import io.github.mzmine.parameters.parametertypes.IntegerParameter;
+import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZToleranceParameter;
 import io.github.mzmine.parameters.parametertypes.tolerances.ToleranceType;
 import java.text.DecimalFormat;
 import java.util.Map;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class DiaMs2RtCorrParameters extends SimpleParameterSet {
 
@@ -67,6 +69,35 @@ public class DiaMs2RtCorrParameters extends SimpleParameterSet {
   public DiaMs2RtCorrParameters() {
     super(minMs1Intensity, minMs2Intensity, numCorrPoints, minPearson, ms2ScanToScanAccuracy,
         advanced);
+  }
+
+  /**
+   * Sets every parameter, add new parameters here so all callers set them.
+   *
+   * @param minMs1Intensity       minimum MS1 feature intensity
+   * @param minMs2Intensity       minimum fragment intensity
+   * @param numCorrPoints         number of correlated points
+   * @param minPearson            minimum pearson correlation
+   * @param ms2ScanToScanAccuracy scan to scan m/z tolerance
+   * @param advancedParameters    the advanced parameters, null to disable them
+   * @return parameters with all values set
+   */
+  public static @NotNull DiaMs2RtCorrParameters create(final double minMs1Intensity,
+      final double minMs2Intensity, final int numCorrPoints, final double minPearson,
+      @NotNull final MZTolerance ms2ScanToScanAccuracy,
+      @Nullable final DiaMs2RtCorrAdvancedParameters advancedParameters) {
+    final DiaMs2RtCorrParameters params = (DiaMs2RtCorrParameters) new DiaMs2RtCorrParameters().cloneParameterSet();
+    params.setParameter(DiaMs2RtCorrParameters.minMs1Intensity, minMs1Intensity);
+    params.setParameter(DiaMs2RtCorrParameters.minMs2Intensity, minMs2Intensity);
+    params.setParameter(DiaMs2RtCorrParameters.numCorrPoints, numCorrPoints);
+    params.setParameter(DiaMs2RtCorrParameters.minPearson, minPearson);
+    params.setParameter(DiaMs2RtCorrParameters.ms2ScanToScanAccuracy, ms2ScanToScanAccuracy);
+    params.setParameter(DiaMs2RtCorrParameters.advanced, advancedParameters != null);
+    if (advancedParameters != null) {
+      params.getParameter(DiaMs2RtCorrParameters.advanced)
+          .setEmbeddedParameters(advancedParameters);
+    }
+    return params;
   }
 
   @Override

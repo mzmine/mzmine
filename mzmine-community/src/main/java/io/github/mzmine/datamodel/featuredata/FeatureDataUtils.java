@@ -289,13 +289,18 @@ public class FeatureDataUtils {
    * {@link IonMobilogramTimeSeries}, the intensities in one frame are summed.).
    */
   public static float calculateArea(IntensityTimeSeries series) {
-    if (series.getNumberOfValues() <= 1) {
+    return calculateArea(series, 0, series.getNumberOfValues());
+  }
+
+  public static float calculateArea(IntensityTimeSeries series, final int startInclusive,
+      final int endExclusive) {
+    if (series.getNumberOfValues() <= 1 || endExclusive - startInclusive <= 1) {
       return 0f;
     }
     float area = 0f;
-    double lastIntensity = series.getIntensity(0);
-    float lastRT = series.getRetentionTime(0);
-    for (int i = 1; i < series.getNumberOfValues(); i++) {
+    double lastIntensity = series.getIntensity(startInclusive);
+    float lastRT = series.getRetentionTime(startInclusive);
+    for (int i = startInclusive + 1; i < endExclusive; i++) {
       final double thisIntensity = series.getIntensity(i);
       final float thisRT = series.getRetentionTime(i);
       area += (thisRT - lastRT) * ((float) (thisIntensity + lastIntensity)) / 2.0;

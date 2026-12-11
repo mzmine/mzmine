@@ -1,0 +1,1233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mzML xmlns="http://psi.hupo.org/ms/mzml" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="excerpt" version="1.1.0" xsi:schemaLocation="http://psi.hupo.org/ms/mzml http://psidev.info/files/ms/mzML/xsd/mzML1.1.0.xsd">
+<cvList count="2">
+<cv fullName="Proteomics Standards Initiative Mass Spectrometry Ontology" id="MS" version="4.1.182" URI="https://raw.githubusercontent.com/HUPO-PSI/psi-ms-CV/master/psi-ms.obo"></cv>
+<cv fullName="Unit Ontology" id="UO" version="09:04:2014" URI="https://raw.githubusercontent.com/bio-ontology-research-group/unit-ontology/master/unit.obo"></cv></cvList>
+<fileDescription>
+<fileContent>
+<cvParam name="MS1 spectrum" cvRef="MS" accession="MS:1000579" value=""></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam></fileContent>
+<sourceFileList count="1">
+<sourceFile name="sciex_dda.wiff" location="file:///" id="source1">
+<cvParam name="WIFF nativeID format" cvRef="MS" accession="MS:1000770" value=""></cvParam>
+<cvParam name="ABI WIFF format" cvRef="MS" accession="MS:1000562" value=""></cvParam></sourceFile></sourceFileList></fileDescription>
+<softwareList count="2">
+<software id="Analyst" version="unknown">
+<cvParam name="Analyst" cvRef="MS" accession="MS:1000551" value=""></cvParam></software>
+<software id="pwiz_Reader_ABI" version="3.0.25040">
+<cvParam name="ProteoWizard software" cvRef="MS" accession="MS:1000615" value=""></cvParam></software></softwareList>
+<instrumentConfigurationList count="1">
+<instrumentConfiguration id="IC1">
+<cvParam name="ZenoTOF 7600" cvRef="MS" accession="MS:1003293" value=""></cvParam>
+<componentList count="5">
+<source order="1">
+<cvParam name="electrospray ionization" cvRef="MS" accession="MS:1000073" value=""></cvParam></source>
+<analyzer order="2">
+<cvParam name="quadrupole" cvRef="MS" accession="MS:1000081" value=""></cvParam></analyzer>
+<analyzer order="3">
+<cvParam name="quadrupole" cvRef="MS" accession="MS:1000081" value=""></cvParam></analyzer>
+<analyzer order="4">
+<cvParam name="time-of-flight" cvRef="MS" accession="MS:1000084" value=""></cvParam></analyzer>
+<detector order="5">
+<cvParam name="electron multiplier" cvRef="MS" accession="MS:1000253" value=""></cvParam></detector></componentList>
+<softwareRef ref="Analyst"></softwareRef></instrumentConfiguration></instrumentConfigurationList>
+<dataProcessingList count="1">
+<dataProcessing id="pwiz_Reader_ABI_conversion">
+<processingMethod softwareRef="pwiz_Reader_ABI" order="0">
+<cvParam name="Conversion to mzML" cvRef="MS" accession="MS:1000544" value=""></cvParam></processingMethod>
+<processingMethod softwareRef="pwiz_Reader_ABI" order="1">
+<cvParam name="peak picking" cvRef="MS" accession="MS:1000035" value=""></cvParam>
+<userParam name="ABI/Analyst peak picking"></userParam></processingMethod></dataProcessing></dataProcessingList>
+<run defaultSourceFileRef="source1" id="run" defaultInstrumentConfigurationRef="IC1">
+<spectrumList defaultDataProcessingRef="pwiz_Reader_ABI_conversion" count="41">
+<spectrum defaultArrayLength="0" index="0" id="sample=1 period=1 cycle=437 experiment=1">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="1"></cvParam>
+<cvParam name="MS1 spectrum" cvRef="MS" accession="MS:1000579" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.798766666667"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="1"></cvParam></scan></scanList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="1" id="sample=1 period=1 cycle=437 experiment=2">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.801"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="2"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="740.521965933609"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="740.521965933609"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="2" id="sample=1 period=1 cycle=437 experiment=3">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.802783333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="3"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="758.569330532976"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="758.569330532976"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="3" id="sample=1 period=1 cycle=437 experiment=4">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.804583333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="4"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="816.623113689423"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="816.623113689423"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="4" id="sample=1 period=1 cycle=438 experiment=1">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="1"></cvParam>
+<cvParam name="MS1 spectrum" cvRef="MS" accession="MS:1000579" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.808716666667"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="1"></cvParam></scan></scanList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="5" id="sample=1 period=1 cycle=438 experiment=2">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.811333333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="2"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="651.342983970286"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="651.342983970286"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="6" id="sample=1 period=1 cycle=438 experiment=3">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.813116666667"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="3"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="746.570973438472"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="746.570973438472"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="7" id="sample=1 period=1 cycle=438 experiment=4">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.814916666667"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="4"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="784.585015531252"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="784.585015531252"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="8" id="sample=1 period=1 cycle=439 experiment=1">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="1"></cvParam>
+<cvParam name="MS1 spectrum" cvRef="MS" accession="MS:1000579" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.819033333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="1"></cvParam></scan></scanList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="9" id="sample=1 period=1 cycle=439 experiment=2">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.8213"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="2"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="651.345282042009"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="651.345282042009"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="10" id="sample=1 period=1 cycle=439 experiment=3">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.823083333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="3"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="740.521492007727"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="740.521492007727"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="11" id="sample=1 period=1 cycle=439 experiment=4">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.824883333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="4"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="832.583384921115"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="832.583384921115"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="12" id="sample=1 period=1 cycle=440 experiment=1">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="1"></cvParam>
+<cvParam name="MS1 spectrum" cvRef="MS" accession="MS:1000579" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.829083333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="1"></cvParam></scan></scanList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="13" id="sample=1 period=1 cycle=440 experiment=2">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.8314"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="2"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="398.397886171412"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="398.397886171412"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="14" id="sample=1 period=1 cycle=440 experiment=3">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.833183333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="3"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="651.344348466254"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="651.344348466254"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="15" id="sample=1 period=1 cycle=440 experiment=4">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.834983333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="4"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="716.521325101052"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="716.521325101052"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="16" id="sample=1 period=1 cycle=441 experiment=1">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="1"></cvParam>
+<cvParam name="MS1 spectrum" cvRef="MS" accession="MS:1000579" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.8394"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="1"></cvParam></scan></scanList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="17" id="sample=1 period=1 cycle=441 experiment=2">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.8417"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="2"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="398.399211246281"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="398.399211246281"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="18" id="sample=1 period=1 cycle=441 experiment=3">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.843483333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="3"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="651.344527123138"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="651.344527123138"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="19" id="sample=1 period=1 cycle=441 experiment=4">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.845283333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="4"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="716.525288031075"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="716.525288031075"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="20" id="sample=1 period=1 cycle=442 experiment=1">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="1"></cvParam>
+<cvParam name="MS1 spectrum" cvRef="MS" accession="MS:1000579" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.849383333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="1"></cvParam></scan></scanList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="21" id="sample=1 period=1 cycle=442 experiment=2">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.851983333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="2"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="716.524148896227"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="716.524148896227"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="22" id="sample=1 period=1 cycle=442 experiment=3">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.853783333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="3"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="790.572626257632"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="790.572626257632"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="23" id="sample=1 period=1 cycle=442 experiment=4">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.855566666667"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="4"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="796.58466699093"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="796.58466699093"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="24" id="sample=1 period=1 cycle=443 experiment=1">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="1"></cvParam>
+<cvParam name="MS1 spectrum" cvRef="MS" accession="MS:1000579" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.859666666667"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="1"></cvParam></scan></scanList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="25" id="sample=1 period=1 cycle=443 experiment=2">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.8621"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="2"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="731.605635010723"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="731.605635010723"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="26" id="sample=1 period=1 cycle=443 experiment=3">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.863883333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="3"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="772.586003548697"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="772.586003548697"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="27" id="sample=1 period=1 cycle=443 experiment=4">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.865683333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="4"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="784.584561188157"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="784.584561188157"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="28" id="sample=1 period=1 cycle=444 experiment=1">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="1"></cvParam>
+<cvParam name="MS1 spectrum" cvRef="MS" accession="MS:1000579" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.869783333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="1"></cvParam></scan></scanList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="29" id="sample=1 period=1 cycle=444 experiment=2">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.8722"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="2"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="641.302871018224"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="641.302871018224"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="30" id="sample=1 period=1 cycle=444 experiment=3">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.874"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="3"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="753.586830099832"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="753.586830099832"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="31" id="sample=1 period=1 cycle=444 experiment=4">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.875783333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="4"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="772.584912450999"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="772.584912450999"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="32" id="sample=1 period=1 cycle=445 experiment=1">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="1"></cvParam>
+<cvParam name="MS1 spectrum" cvRef="MS" accession="MS:1000579" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.88"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="1"></cvParam></scan></scanList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="33" id="sample=1 period=1 cycle=445 experiment=2">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.882266666667"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="2"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="641.303492103843"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="641.303492103843"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="34" id="sample=1 period=1 cycle=445 experiment=3">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.884066666667"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="3"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="731.604874448895"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="731.604874448895"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="35" id="sample=1 period=1 cycle=445 experiment=4">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.88585"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="4"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="772.585137079415"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="772.585137079415"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="36" id="sample=1 period=1 cycle=446 experiment=1">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="1"></cvParam>
+<cvParam name="MS1 spectrum" cvRef="MS" accession="MS:1000579" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.889966666667"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="1"></cvParam></scan></scanList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="37" id="sample=1 period=1 cycle=446 experiment=2">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.892583333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="2"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="641.302780758489"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="641.302780758489"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="38" id="sample=1 period=1 cycle=446 experiment=3">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.894383333333"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="3"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="734.568973532672"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="734.568973532672"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="39" id="sample=1 period=1 cycle=446 experiment=4">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="2"></cvParam>
+<cvParam name="MSn spectrum" cvRef="MS" accession="MS:1000580" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.896166666667"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="4"></cvParam></scan></scanList>
+<precursorList count="1">
+<precursor>
+<isolationWindow>
+<cvParam unitCvRef="MS" unitName="m/z" name="isolation window target m/z" cvRef="MS" accession="MS:1000827" unitAccession="MS:1000040" value="772.583702258776"></cvParam></isolationWindow>
+<selectedIonList count="1">
+<selectedIon>
+<cvParam unitCvRef="MS" unitName="m/z" name="selected ion m/z" cvRef="MS" accession="MS:1000744" unitAccession="MS:1000040" value="772.583702258776"></cvParam>
+<cvParam name="charge state" cvRef="MS" accession="MS:1000041" value="1"></cvParam></selectedIon></selectedIonList>
+<activation>
+<cvParam name="beam-type collision-induced dissociation" cvRef="MS" accession="MS:1000422" value=""></cvParam>
+<cvParam unitCvRef="UO" unitName="electronvolt" name="collision energy" cvRef="MS" accession="MS:1000045" unitAccession="UO:0000266" value="40.0"></cvParam></activation></precursor></precursorList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum>
+<spectrum defaultArrayLength="0" index="40" id="sample=1 period=1 cycle=447 experiment=1">
+<cvParam name="ms level" cvRef="MS" accession="MS:1000511" value="1"></cvParam>
+<cvParam name="MS1 spectrum" cvRef="MS" accession="MS:1000579" value=""></cvParam>
+<cvParam name="positive scan" cvRef="MS" accession="MS:1000130" value=""></cvParam>
+<cvParam name="centroid spectrum" cvRef="MS" accession="MS:1000127" value=""></cvParam>
+<scanList count="1">
+<cvParam name="no combination" cvRef="MS" accession="MS:1000795" value=""></cvParam>
+<scan>
+<cvParam unitCvRef="UO" unitName="minute" name="scan start time" cvRef="MS" accession="MS:1000016" unitAccession="UO:0000031" value="3.9003"></cvParam>
+<cvParam name="preset scan configuration" cvRef="MS" accession="MS:1000616" value="1"></cvParam></scan></scanList>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress linear prediction compression followed by zlib compression" cvRef="MS" accession="MS:1002746" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="m/z" name="m/z array" cvRef="MS" accession="MS:1000514" unitAccession="MS:1000040" value=""></cvParam>
+<binary></binary></binaryDataArray>
+<binaryDataArray encodedLength="0">
+<cvParam name="32-bit float" cvRef="MS" accession="MS:1000521" value=""></cvParam>
+<cvParam name="MS-Numpress positive integer compression followed by zlib compression" cvRef="MS" accession="MS:1002747" value=""></cvParam>
+<cvParam unitCvRef="MS" unitName="number of detector counts" name="intensity array" cvRef="MS" accession="MS:1000515" unitAccession="MS:1000131" value=""></cvParam>
+<binary></binary></binaryDataArray></binaryDataArrayList></spectrum></spectrumList></run></mzML>
