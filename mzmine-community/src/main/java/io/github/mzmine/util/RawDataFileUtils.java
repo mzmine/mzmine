@@ -31,6 +31,7 @@ import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.features.ModularDataModel;
+import io.github.mzmine.datamodel.features.rawfiletypes.AcquisitionModeType;
 import io.github.mzmine.datamodel.features.rawfiletypes.AcquisitionMzRangeType;
 import io.github.mzmine.datamodel.features.rawfiletypes.AcquisitionRtRangeType;
 import io.github.mzmine.datamodel.features.rawfiletypes.RawDataFileFormatType;
@@ -249,6 +250,11 @@ public class RawDataFileUtils {
       if (fileType != null) {
         file.setFileMetadataValue(RawDataFileFormatType.class, fileType);
       }
+    }
+    // after the file format and instrument model, the classifier uses both to detect SCIEX
+    if (metadata.get(AcquisitionModeType.class) == null) {
+      file.setFileMetadataValue(AcquisitionModeType.class,
+          AcquisitionModeClassifier.classify(file, null));
     }
   }
 }

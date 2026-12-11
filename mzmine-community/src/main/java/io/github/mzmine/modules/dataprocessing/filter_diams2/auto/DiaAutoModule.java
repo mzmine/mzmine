@@ -1,7 +1,34 @@
+/*
+ * Copyright (c) 2004-2026 The mzmine Development Team
+ *
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
+ */
+
 package io.github.mzmine.modules.dataprocessing.filter_diams2.auto;
 
+import io.github.mzmine.datamodel.AcquisitionMode;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
+import io.github.mzmine.datamodel.features.rawfiletypes.AcquisitionModeType;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaCorrelationModule;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaCorrelationOptions;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaMs2CorrParameters;
@@ -19,6 +46,7 @@ import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelectio
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.taskcontrol.operations.TaskSubProcessor;
+import io.github.mzmine.util.AcquisitionModeClassifier;
 import java.util.logging.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -81,9 +109,9 @@ public class DiaAutoModule implements DiaCorrelationModule {
       return parameters;
     }
 
-    final AcquisitionMode mode = AcquisitionModeClassifier.classify(file,
+    final AcquisitionMode mode = getAcquisitionMode(file,
         parameters.getValue(DiaMs2CorrParameters.ms2ScanSelection));
-    if (mode == AcquisitionMode.NOT_DIA) {
+    if (mode == AcquisitionMode.DDA_OR_MS1_ONLY) {
       logger.info(
           "%s: no isolation windows repeating every cycle, no DIA data. Skipping the DIA pseudo MS2 builder for this file.".formatted(
               file.getName()));
@@ -91,8 +119,8 @@ public class DiaAutoModule implements DiaCorrelationModule {
     }
     // decision: sliding m/z window logic is only for SCIEX, e.g., Waters SONAR goes to RT correlation
     final boolean slidingData = switch (mode) {
-      case NOT_DIA, DIA -> false;
-      case SLIDING_DIA -> AcquisitionModeClassifier.isSciex(file);
+      case DDA_OR_MS1_ONLY, DIA, NARROW_WINDOW_DIA -> false;
+      case ZTSCAN -> true;
     };
     final boolean useSliding = slidingData && DiaSlidingMzModule.isLogicAvailable();
     if (slidingData && !useSliding) {
@@ -101,6 +129,22 @@ public class DiaAutoModule implements DiaCorrelationModule {
               file.getName()));
     }
     return createResolvedParameters(parameters, algorithm.getEmbeddedParameters(), useSliding);
+  }
+
+  /**
+   * @param file             the raw data file
+   * @param ms2ScanSelection the MS2 scans of the DIA pseudo MS2 builder
+   * @return the acquisition mode classified on import for the default selection of all MS2 scans,
+   * otherwise classified on the selected scans. Also classifies files imported before the mode was
+   * stored.
+   */
+  private static @NotNull AcquisitionMode getAcquisitionMode(@NotNull final RawDataFile file,
+      @NotNull final ScanSelection ms2ScanSelection) {
+    final AcquisitionMode stored = file.getFileMetadata().get(AcquisitionModeType.class);
+    if (stored != null && new ScanSelection(2).equals(ms2ScanSelection)) {
+      return stored;
+    }
+    return AcquisitionModeClassifier.classify(file, ms2ScanSelection);
   }
 
   /**

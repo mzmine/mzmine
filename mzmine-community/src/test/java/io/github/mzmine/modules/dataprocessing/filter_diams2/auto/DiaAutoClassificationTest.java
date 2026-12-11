@@ -1,6 +1,33 @@
+/*
+ * Copyright (c) 2004-2026 The mzmine Development Team
+ *
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
+ */
+
 package io.github.mzmine.modules.dataprocessing.filter_diams2.auto;
 
+import io.github.mzmine.datamodel.AcquisitionMode;
 import io.github.mzmine.datamodel.RawDataFile;
+import io.github.mzmine.datamodel.features.rawfiletypes.AcquisitionModeType;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaCorrelationOptions;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaMs2CorrParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrAdvancedParameters;
@@ -12,6 +39,7 @@ import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.combowithinput.DefaultOffCustomOption;
 import io.github.mzmine.parameters.parametertypes.combowithinput.DefaultOffCustomValue;
 import io.github.mzmine.project.ProjectService;
+import io.github.mzmine.util.AcquisitionModeClassifier;
 import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterAll;
@@ -85,13 +113,20 @@ class DiaAutoClassificationTest {
     MZmineTestUtil.importFiles(List.of("rawdatafiles/additional/" + file), 60);
     final RawDataFile raw = ProjectService.getProject().getDataFiles()[0];
 
-    Assertions.assertEquals(sciex, AcquisitionModeClassifier.isSciex(raw), "vendor of " + file);
+    Assertions.assertEquals(sciex,
+        AcquisitionModeClassifier.classify(raw, null) == AcquisitionMode.ZTSCAN,
+        "vendor of " + file);
     // DiaMs2RtCorrTask uses its own per cycle check during processing, both have to agree
     Assertions.assertEquals(slidingWindows, DiaMs2RtCorrTask.isSlidingQuadWindow(raw, null),
         "sliding windows of " + file + " (RT correlation check)");
+    final AcquisitionMode mode = AcquisitionModeClassifier.classify(raw, null);
     Assertions.assertEquals(slidingWindows,
-        AcquisitionModeClassifier.classify(raw, null) == AcquisitionMode.SLIDING_DIA,
+        mode == AcquisitionMode.ZTSCAN || mode == AcquisitionMode.NARROW_WINDOW_DIA,
         "sliding windows of " + file + " (acquisition mode classifier)");
+    Assertions.assertEquals(slidingWindows && sciex, mode == AcquisitionMode.ZTSCAN,
+        "ZT Scan of " + file);
+    Assertions.assertEquals(mode, raw.getFileMetadata().get(AcquisitionModeType.class),
+        "acquisition mode classified on import of " + file);
     Assertions.assertEquals(route, route(raw), "route of " + file);
   }
 
