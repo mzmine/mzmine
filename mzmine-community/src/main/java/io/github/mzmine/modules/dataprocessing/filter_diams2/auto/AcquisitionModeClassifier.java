@@ -23,7 +23,7 @@
  * OTHER DEALINGS IN THE SOFTWARE.
  */
 
-package io.github.mzmine.util;
+package io.github.mzmine.modules.dataprocessing.filter_diams2.auto;
 
 import com.google.common.collect.Range;
 import io.github.mzmine.datamodel.AcquisitionMode;
@@ -35,6 +35,7 @@ import io.github.mzmine.datamodel.msms.DDAMsMsInfo;
 import io.github.mzmine.datamodel.msms.IonMobilityMsMsInfo;
 import io.github.mzmine.datamodel.msms.MsMsInfo;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
+import io.github.mzmine.util.MathUtils;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
