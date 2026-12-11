@@ -26,8 +26,12 @@
 package io.github.mzmine.gui.framework.fx;
 
 import java.util.Arrays;
+import java.util.Locale;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import javafx.scene.control.TreeItem;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Used in {@link FilterableTreeItem}
@@ -64,14 +68,31 @@ public interface TreeItemPredicate<T> {
    * @param subStrs a list of sub strings to match. will be stripped and toLower for matching
    * @return a sub string filter
    */
-  static TreeItemPredicate<Object> createSubStringPredicate(final String[] subStrs) {
+  static @NotNull TreeItemPredicate<Object> createSubStringPredicate(
+      @Nullable final String[] subStrs) {
+    return createSubStringPredicate(subStrs, Object::toString);
+  }
+
+  /**
+   * Creates a tree filter that matches all search terms against the text supplied for an item.
+   *
+   * @param subStrs query terms to match as case-insensitive substrings
+   * @param searchText supplies the text to search for each item
+   * @param <T> value type within the tree item
+   * @return a filter that matches every term in the item's search text
+   */
+  static <T> @NotNull TreeItemPredicate<T> createSubStringPredicate(
+      @Nullable final String[] subStrs, @NotNull final Function<T, String> searchText) {
     final boolean noFilter =
         subStrs == null || subStrs.length == 0 || Arrays.stream(subStrs).allMatch(String::isBlank);
-    String[] cleanStrs = subStrs == null ? null
-        : Arrays.stream(subStrs).map(String::strip).map(String::toLowerCase).toArray(String[]::new);
-    return create(actor -> {
-      String title = actor.toString().toLowerCase();
-      return noFilter || Arrays.stream(cleanStrs).allMatch(subStr -> title.contains(subStr));
+    if (noFilter) {
+      return create(value -> true);
+    }
+    final String[] cleanStrs = Arrays.stream(subStrs).map(String::strip)
+        .map(term -> term.toLowerCase(Locale.ROOT)).toArray(String[]::new);
+    return create(value -> {
+      final String text = searchText.apply(value).toLowerCase(Locale.ROOT);
+      return Arrays.stream(cleanStrs).allMatch(text::contains);
     });
   }
 

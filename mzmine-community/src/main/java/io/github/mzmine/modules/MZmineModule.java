@@ -27,6 +27,7 @@ package io.github.mzmine.modules;
 
 import io.github.mzmine.datamodel.utils.UniqueIdSupplier;
 import io.github.mzmine.parameters.ParameterSet;
+import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -43,6 +44,15 @@ public interface MZmineModule extends UniqueIdSupplier {
    */
   @NotNull
   public String getName();
+
+  /**
+   * Supplies additional keywords and alternative names for module search.
+   *
+   * @return search tags, or an empty list when the module has no tags
+   */
+  default @NotNull List<@NotNull String> getSearchTags() {
+    return List.of();
+  }
 
   /**
    * Unique ID is used for loading and saving module-related information. This ID should never
