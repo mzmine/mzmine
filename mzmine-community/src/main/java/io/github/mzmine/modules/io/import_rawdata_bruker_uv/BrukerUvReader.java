@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2024 The mzmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -48,6 +48,7 @@ import io.github.mzmine.project.impl.RawDataFileImpl;
 import io.github.mzmine.util.DataPointSorter;
 import io.github.mzmine.util.MemoryMapStorage;
 import io.github.mzmine.util.collections.CollectionUtils;
+import io.github.mzmine.util.files.TempFileCreationException;
 import java.io.File;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
@@ -133,6 +134,9 @@ public class BrukerUvReader implements AutoCloseable {
 
       impl.addOtherDataFiles(spectra);
       impl.addOtherDataFiles(traces);
+    } catch (TempFileCreationException e) {
+      // decision: unreadable UV data is skipped, but full temp storage fails the import
+      throw e;
     } catch (Exception e) {
       logger.log(Level.SEVERE, e.getMessage(), e);
     }
