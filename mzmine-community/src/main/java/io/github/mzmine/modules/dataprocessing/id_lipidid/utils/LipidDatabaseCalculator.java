@@ -28,6 +28,7 @@ import io.github.mzmine.datamodel.IonizationType;
 import io.github.mzmine.main.MZmineCore;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationChainParameters;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationParameters;
+import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationUtils;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.LipidFragmentationRule;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.SpeciesLevelAnnotation;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.ILipidClass;
@@ -112,8 +113,7 @@ public class LipidDatabaseCalculator {
           Set<IonizationType> ionizationTypes = fragmentationRules.stream()
               .map(LipidFragmentationRule::getIonizationType).collect(Collectors.toSet());
           for (IonizationType ionizationType : ionizationTypes) {
-            double mz = FormulaUtils.getMonoisotopicMass(lipid.getMolecularFormula())
-                + ionizationType.getAddedMass();
+            final double mz = LipidAnnotationUtils.calculateLipidIonMass(lipid, ionizationType);
             exactMassSB.append(ionizationType.getAdductName()).append(" ")
                 .append(MZmineCore.getConfiguration().getMZFormat().format(mz)).append("\n");
           }

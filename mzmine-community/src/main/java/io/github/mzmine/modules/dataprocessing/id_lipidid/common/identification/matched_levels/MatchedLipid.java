@@ -39,6 +39,7 @@ import io.github.mzmine.datamodel.features.types.annotations.LipidMatchListType;
 import io.github.mzmine.datamodel.identities.iontype.IonType;
 import io.github.mzmine.datamodel.structures.MolecularStructure;
 import io.github.mzmine.datamodel.utils.UniqueIdSupplier;
+import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationUtils;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.ILipidAnnotation;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.MolecularSpeciesLevelAnnotation;
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.SpeciesLevelAnnotation;
@@ -232,9 +233,13 @@ public class MatchedLipid implements FeatureAnnotation {
     return lipidFragments;
   }
 
-  public static double getExactMass(MatchedLipid match) {
-    return FormulaUtils.getMonoisotopicMass(match.getLipidAnnotation().getMolecularFormula())
-        + match.getIonizationType().getAddedMass();
+  /**
+   * @param match the matched lipid
+   * @return the exact ion m/z of the matched lipid and adduct, divided by the charge of the adduct
+   */
+  public static double getExactMass(@NotNull MatchedLipid match) {
+    return LipidAnnotationUtils.calculateLipidIonMass(match.getLipidAnnotation(),
+        match.getIonizationType());
   }
 
   public ILipidAnnotation getLipidAnnotation() {
