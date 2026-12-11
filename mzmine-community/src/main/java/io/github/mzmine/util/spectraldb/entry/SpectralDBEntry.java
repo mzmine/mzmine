@@ -27,6 +27,8 @@ package io.github.mzmine.util.spectraldb.entry;
 
 import io.github.mzmine.datamodel.IsotopePattern;
 import io.github.mzmine.datamodel.MZmineProject;
+import io.github.mzmine.datamodel.features.types.DataTypes;
+import io.github.mzmine.datamodel.features.types.annotations.SpectralLibraryReferenceType;
 import io.github.mzmine.datamodel.features.types.annotations.iin.IonTypeType;
 import io.github.mzmine.datamodel.identities.iontype.IonType;
 import io.github.mzmine.datamodel.impl.masslist.SimpleMassList;
@@ -39,6 +41,7 @@ import io.github.mzmine.util.MemoryMapStorage;
 import io.github.mzmine.util.ParsingUtils;
 import io.github.mzmine.util.StringUtils;
 import io.github.mzmine.util.io.JsonUtils;
+import java.lang.ref.WeakReference;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -64,7 +67,9 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
   private final Map<DBEntryField, Object> fields;
 
   @Nullable
-  private SpectralLibrary library;
+  private WeakReference<SpectralLibrary> library;
+  @Nullable
+  private SpectralLibraryReference libraryReference;
   private boolean isHarmonizedStructure = false;
 
   /**
@@ -83,11 +88,12 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
   /**
    * Copy constructor
    *
-   * @param entry
+   * @param entry the entry to copy
    */
-  public SpectralDBEntry(SpectralDBEntry entry) {
+  public SpectralDBEntry(@NotNull final SpectralDBEntry entry) {
     super(entry.mzValues, entry.intensityValues);
     this.fields = new HashMap<>(entry.fields);
+    this.libraryReference = entry.libraryReference;
   }
 
   public SpectralDBEntry(@Nullable MemoryMapStorage storage, @NotNull double[] mzValues,
@@ -98,7 +104,7 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
     if (fields != null) {
       this.fields.putAll(fields);
     }
-    this.library = library;
+    setLibrary(library);
   }
 
   public SpectralDBEntry(@Nullable MemoryMapStorage storage, @NotNull double[] mzValues,
@@ -116,7 +122,13 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
     this(storage, mzValues, intensityValues, null, null);
   }
 
-  public static SpectralLibraryEntry loadFromXML(XMLStreamReader reader, MZmineProject project)
+  /**
+   * @param reader  the reader positioned at the entry
+   * @param project the project that may contain the source library
+   * @return the entry with its saved source metadata
+   */
+  public static @NotNull SpectralLibraryEntry loadFromXML(@NotNull final XMLStreamReader reader,
+      @NotNull final MZmineProject project)
       throws XMLStreamException {
     if (!(reader.isStartElement() && reader.getLocalName().equals(XML_ELEMENT_ENTRY))) {
       throw new IllegalStateException(
@@ -126,6 +138,7 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
     double[] mzs = null;
     double[] intensities = null;
     Map<DBEntryField, Object> fields = null;
+    SpectralLibraryReference libraryReference = null;
 
     final String libraryFileName = reader.getAttributeValue(null, XML_LIBRARY_FILE_NAME_ATTR);
 
@@ -141,6 +154,8 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
         case CONST.XML_INTENSITY_VALUES_ELEMENT ->
             intensities = ParsingUtils.stringToDoubleArray(reader.getElementText());
         case XML_DB_FIELD_LIST_ELEMENT -> fields = loadDBEntriesFromXML(reader);
+        case SpectralLibraryReferenceType.UNIQUE_ID ->
+            libraryReference = DataTypes.get(SpectralLibraryReferenceType.class).loadFromXML(reader);
         default -> {
         }
       }
@@ -149,15 +164,21 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
     assert mzs != null && intensities != null;
     assert mzs.length == intensities.length;
 
-    if (libraryFileName != null) {
-      // library.name used to contain the size as well, therefore match for both name with size and without
-      final SpectralLibrary library = project.getCurrentSpectralLibraries().stream().filter(
-              l -> l.getName().equals(libraryFileName) || l.getNameWithSize().equals(libraryFileName))
-          .findFirst().orElse(null);
-      return new SpectralDBEntry(null, mzs, intensities, fields, library);
-    } else {
-      return new SpectralDBEntry(null, mzs, intensities, fields);
+    final SpectralDBEntry entry = new SpectralDBEntry(null, mzs, intensities, fields);
+    entry.libraryReference = libraryReference;
+    final SpectralLibraryReference reference = libraryReference;
+    if (reference != null) {
+      project.getCurrentSpectralLibraries().stream()
+          .filter(library -> reference.equals(library.getReference())).findFirst()
+          .ifPresent(entry::setLibrary);
+    } else if (libraryFileName != null) {
+      // Older project files stored the library name, sometimes including its size.
+      project.getCurrentSpectralLibraries().stream()
+          .filter(l -> l.getName().equals(libraryFileName)
+                       || l.getNameWithSize().equals(libraryFileName))
+          .findFirst().ifPresent(entry::setLibrary);
     }
+    return entry;
   }
 
   private static Map<DBEntryField, Object> loadDBEntriesFromXML(XMLStreamReader reader)
@@ -256,10 +277,14 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
   }
 
   @Override
-  public void saveToXML(XMLStreamWriter writer) throws XMLStreamException {
+  public void saveToXML(@NotNull final XMLStreamWriter writer) throws XMLStreamException {
     writer.writeStartElement(XML_ELEMENT_ENTRY);
-    if (getLibraryName() != null) {
-      writer.writeAttribute(XML_LIBRARY_FILE_NAME_ATTR, getLibraryName());
+    final SpectralLibraryReference reference = libraryReference;
+    if (reference != null) {
+      writer.writeAttribute(XML_LIBRARY_FILE_NAME_ATTR, reference.name());
+      writer.writeStartElement(SpectralLibraryReferenceType.UNIQUE_ID);
+      DataTypes.get(SpectralLibraryReferenceType.class).saveToXML(writer, reference);
+      writer.writeEndElement();
     }
 
     double[] mzs = getMzValues(new double[getNumberOfDataPoints()]);
@@ -334,18 +359,23 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
     return fields;
   }
 
+  @Override
   public @Nullable SpectralLibrary getLibrary() {
-    return library;
+    final WeakReference<SpectralLibrary> reference = library;
+    return reference == null ? null : reference.get();
   }
 
-  public void setLibrary(@Nullable SpectralLibrary library) {
-    this.library = library;
+  @Override
+  public void setLibrary(@Nullable final SpectralLibrary library) {
+    this.library = library == null ? null : library.getWeakReference();
+    if (library != null) {
+      libraryReference = library.getReference();
+    }
   }
 
-  @Nullable
-  public String getLibraryName() {
-    // used to return library name with size but better to use the library name without size by default
-    return library != null ? library.getName() : null;
+  @Override
+  public @Nullable SpectralLibraryReference getLibraryReference() {
+    return libraryReference;
   }
 
   /**
