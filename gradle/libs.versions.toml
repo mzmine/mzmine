@@ -3,6 +3,9 @@ jdk = { strictly = "26" }
 javafx = { strictly = "26" }
 javafx-plugin = "0.1.0"
 log4j-core = { strictly = "[2.23.0, 2.23.0[", prefer = "2.23.0" }
+# patched in java-common-conv: netcdf requests 4.2.x, which IntelliJ may put before keycloak's 4.5.x
+httpclient = "4.5.14"
+httpcore = "4.4.16"
 
 licenseplugin = "2.9"
 beryx-runtime = "2.0.0"
