@@ -131,6 +131,35 @@ public class SpectraMerging {
       @NotNull final SpectraMerging.IntensityMergingType intensityMergingType,
       @NotNull final CenterFunction mzCenterFunction, @Nullable final Double inputNoiseLevel,
       @Nullable final Double outputNoiseLevel, @Nullable final Integer minNumPeaks) {
+    // decision: few sorted spectra merged with default settings take the faster, identical path.
+    // The fast merger checks the sorting itself and falls back to the general merger otherwise.
+    if (source instanceof List<T> list && list.size() <= SortedSpectraMerger.MAX_SPECTRA
+        && intensityMergingType == IntensityMergingType.SUMMED && DEFAULT_CENTER_FUNCTION.equals(
+        mzCenterFunction) && inputNoiseLevel == null && outputNoiseLevel == null) {
+      return SortedSpectraMerger.merge(list, tolerance, minNumPeaks == null ? 0 : minNumPeaks);
+    }
+    return calculatedMergedMzsAndIntensitiesGeneral(source, tolerance, intensityMergingType,
+        mzCenterFunction, inputNoiseLevel, outputNoiseLevel, minNumPeaks);
+  }
+
+  /**
+   * The general implementation of {@link #calculatedMergedMzsAndIntensities} without the fast path
+   * for few sorted spectra. Same parameters and result.
+   *
+   * @param source               the spectra to merge
+   * @param tolerance            m/z tolerance to merge peaks
+   * @param intensityMergingType the way to calculate intensities
+   * @param mzCenterFunction     function to center merged m/z values
+   * @param inputNoiseLevel      optional noise level of the input data points
+   * @param outputNoiseLevel     optional minimum merged intensity
+   * @param minNumPeaks          optional minimum number of contributing spectra
+   * @return double[2][] array, [0][] being the mzs, [1] being the intensities
+   */
+  static <T extends MassSpectrum> double @NotNull [][] calculatedMergedMzsAndIntensitiesGeneral(
+      @NotNull final Collection<T> source, @NotNull final MZTolerance tolerance,
+      @NotNull final SpectraMerging.IntensityMergingType intensityMergingType,
+      @NotNull final CenterFunction mzCenterFunction, @Nullable final Double inputNoiseLevel,
+      @Nullable final Double outputNoiseLevel, @Nullable final Integer minNumPeaks) {
 
     if (source.isEmpty()) {
       return new double[][]{new double[0], new double[0]};
@@ -627,6 +656,23 @@ public class SpectraMerging {
 
     final double[][] mzIntensities = calculatedMergedMzsAndIntensities(spectra, tolerance,
         intensityMergingType, centerFunction, inputNoiseLevel, outputNoiseLevel, minNumPeaks);
+    return createMergedSpectrum(source, mzIntensities, intensityMergingType, mergeType,
+        centerFunction, storage);
+  }
+
+  /**
+   * @param source original spectra used for provenance and MS/MS metadata
+   * @param mzIntensities merged m/z and intensity arrays
+   * @param intensityMergingType rule used to merge intensities
+   * @param mergeType reason for merging the scans
+   * @param centerFunction rule used to calculate the merged m/z
+   * @param storage optional destination storage
+   * @return a scan with the supplied peaks and the same metadata as a standard merge
+   */
+  private static <T extends MassSpectrum> @NotNull MergedMassSpectrum createMergedSpectrum(
+      final @NotNull List<T> source, final double @NotNull [][] mzIntensities,
+      final @NotNull IntensityMergingType intensityMergingType, final @NotNull MergingType mergeType,
+      final @NotNull CenterFunction centerFunction, final @Nullable MemoryMapStorage storage) {
     final int msLevel = source.stream().filter(s -> s instanceof Scan)
         .mapToInt(s -> ((Scan) s).getMSLevel()).min().orElse(1);
 

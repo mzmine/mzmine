@@ -44,11 +44,20 @@ public class DiaMs2CorrTask extends AbstractTask {
   private final ModularFeatureList flist;
   private final DiaMs2CorrParameters parameters;
   private final TaskSubProcessor logic;
+  private final int workers;
 
-  protected DiaMs2CorrTask(@Nullable MemoryMapStorage storage, @NotNull Instant moduleCallDate,
-      ModularFeatureList flist, ParameterSet parameters) {
+  /**
+   * @param storage destination for generated spectra and features
+   * @param moduleCallDate processing timestamp
+   * @param flist single-sample feature list
+   * @param parameters selected DIA algorithm and parameters
+   * @param workers thread budget for this sample including its own thread
+   */
+  protected DiaMs2CorrTask(final @Nullable MemoryMapStorage storage, final @NotNull Instant moduleCallDate,
+      final @NotNull ModularFeatureList flist, final @NotNull ParameterSet parameters, final int workers) {
     super(storage, moduleCallDate);
 
+    this.workers = workers;
     this.flist = flist;
     this.parameters = (DiaMs2CorrParameters) parameters;
 
@@ -56,6 +65,11 @@ public class DiaMs2CorrTask extends AbstractTask {
         DiaMs2CorrParameters.algorithm).getValueWithParameters();
     logic = corrModule.value()
         .createLogicTask(flist, this.parameters, corrModule.parameters(), this);
+  }
+
+  /** @return the worker budget for this sample, including the thread executing this task */
+  public int getWorkers() {
+    return workers;
   }
 
   @Override
