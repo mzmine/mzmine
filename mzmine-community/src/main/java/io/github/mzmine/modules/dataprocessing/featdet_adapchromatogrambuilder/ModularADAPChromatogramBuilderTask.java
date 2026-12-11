@@ -31,6 +31,7 @@ import static java.util.Objects.requireNonNullElse;
 import com.google.common.collect.Range;
 import com.google.common.collect.RangeMap;
 import com.google.common.collect.TreeRangeMap;
+import io.github.mzmine.datamodel.AcquisitionMode;
 import io.github.mzmine.datamodel.IMSRawDataFile;
 import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.MassSpectrum;
@@ -44,6 +45,7 @@ import io.github.mzmine.datamodel.features.ModularFeature;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.datamodel.features.ModularFeatureListRow;
 import io.github.mzmine.datamodel.features.SimpleFeatureListAppliedMethod;
+import io.github.mzmine.datamodel.features.rawfiletypes.AcquisitionModeType;
 import io.github.mzmine.datamodel.features.types.FeatureShapeType;
 import io.github.mzmine.datamodel.msms.DDAMsMsInfo;
 import io.github.mzmine.gui.DesktopService;
@@ -349,8 +351,10 @@ public class ModularADAPChromatogramBuilderTask extends AbstractTask {
     // ensure that the default columns are available
     DataTypeUtils.addDefaultChromatographicTypeColumns(newFeatureList);
 
-    final boolean fileHasDdaData = dataFile.getScanNumbers(2).stream()
-        .filter(s -> s.getMsMsInfo() instanceof DDAMsMsInfo).findAny().isPresent();
+    final boolean fileHasDdaData =
+        dataFile.getScanNumbers(2).stream().filter(s -> s.getMsMsInfo() instanceof DDAMsMsInfo)
+            .findAny().isPresent() && dataFile.getFileMetadata().get(AcquisitionModeType.class)
+            == AcquisitionMode.DDA_OR_MS1_ONLY;
 
     int newFeatureID = 1;
     // add chromatograms that match criteria
