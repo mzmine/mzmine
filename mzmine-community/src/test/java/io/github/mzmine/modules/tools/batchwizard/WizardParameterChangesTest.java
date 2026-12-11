@@ -26,6 +26,7 @@
 package io.github.mzmine.modules.tools.batchwizard;
 
 import io.github.mzmine.modules.tools.batchwizard.WizardParameterChanges.Source;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.AnnotationWizardParameters;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.MassSpectrometerWizardParameters;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.WizardStepParameters;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.IonInterfaceWizardParameterFactory;
@@ -64,6 +65,25 @@ class WizardParameterChangesTest {
     final WizardParameterChanges changes = WizardParameterChanges.diff(before, copy(before),
         Source.ESTIMATION);
     Assertions.assertTrue(changes.isEmpty(), () -> "Unexpected changes " + changes.changes());
+  }
+
+  @Test
+  void showsEditedOptionalValuesWhenBothCheckBoxesAreEnabled() {
+    final var before = new WizardSequence();
+    final var settings = new AnnotationWizardParameters();
+    before.set(WizardPart.ANNOTATION, settings);
+    final var optional = settings.getParameter(AnnotationWizardParameters.formulaPrediction);
+    optional.setValue(true);
+    optional.getEmbeddedParameter().setValue(600d);
+    final var after = copy(before);
+    after.get(WizardPart.ANNOTATION).orElseThrow().getParameter(AnnotationWizardParameters.formulaPrediction)
+        .getEmbeddedParameter().setValue(250d);
+
+    final var changes = WizardParameterChanges.diff(before, after, Source.ESTIMATION);
+    final var change = changes.forPart(WizardPart.ANNOTATION).stream()
+        .filter(item -> item.parameter().getName().equals(optional.getName())).findFirst().orElseThrow();
+    Assertions.assertEquals(600d, change.oldValue());
+    Assertions.assertEquals(250d, change.newValue());
   }
 
   @Test

@@ -116,7 +116,7 @@ public class BatchTask extends AbstractTask {
    * this is not advanced after a step, so error messages logged after the batch stopped still name
    * the step that actually failed.
    */
-  private int currentStepNumber = 0;
+  private volatile int currentStepNumber = 0;
   private @Nullable List<File> subDirectories;
   private List<RawDataFile> createdDataFiles;
   private List<RawDataFile> previousCreatedDataFiles;
@@ -286,6 +286,11 @@ public class BatchTask extends AbstractTask {
       if (useAdvanced && currentStep() == 0 && subDirectories != null) {
         // clear the old project
         ProjectService.getProjectManager().clearProject();
+        // batch last files and feature lists of the previous dataset are gone with the old project
+        createdDataFiles = new ArrayList<>();
+        createdFeatureLists = new ArrayList<>();
+        previousCreatedDataFiles = new ArrayList<>();
+        previousCreatedFeatureLists = new ArrayList<>();
         currentDataset++;
 
         // print and reset per-dataset step measurements (timing + temp file usage)
@@ -508,6 +513,13 @@ public class BatchTask extends AbstractTask {
     return processedSteps % stepsPerDataset;
   }
 
+  /**
+   * @return one-based running or last attempted step in this dataset, or zero before launch
+   */
+  public int getCurrentStepNumber() {
+    return currentStepNumber;
+  }
+
   private void processQueueStep(int stepNumber) {
     logger.info("Starting step # " + (stepNumber + 1));
 
@@ -557,6 +569,19 @@ public class BatchTask extends AbstractTask {
           "Invalid parameter settings for module " + method.getName() + ": " + Arrays.toString(
               messages.toArray()));
       return;
+    }
+
+    // decision: until a step produces data files or feature lists, pass this step's own inputs on,
+    // so a leading step that only works in place still feeds the next batch last selection.
+    // Evaluate clones before the module runs: a selection is only evaluated once and the module
+    // must evaluate its own instance.
+    for (final Parameter<?> p : batchStepParameters.getParameters()) {
+      if (p instanceof RawDataFilesParameter rdp && previousCreatedDataFiles.isEmpty()) {
+        previousCreatedDataFiles = List.of(rdp.getValue().clone().getMatchingRawDataFiles());
+      } else if (p instanceof FeatureListsParameter flp && previousCreatedFeatureLists.isEmpty()) {
+        previousCreatedFeatureLists = List.of(
+            flp.getValue().clone(false).getMatchingFeatureLists());
+      }
     }
 
     List<Task> currentStepTasks = new ArrayList<>();
@@ -676,6 +701,8 @@ public class BatchTask extends AbstractTask {
         createdDataFiles = loadedRawDataFiles;
         previousCreatedDataFiles = createdDataFiles;
       } else {
+        // note: this can never fail, loadedRawDataFiles was merged with createdDataFiles above and
+        // therefore always contains all created files
         setStatus(TaskStatus.ERROR);
         setErrorMessage(
             "Wanted to set the last batch files from raw data import but failed because less data files were imported than expected.\n"
@@ -807,9 +834,13 @@ public class BatchTask extends AbstractTask {
     return ProjectService.getProject();
   }
 
+  /**
+   * @return the latest created feature lists. If no step created feature lists yet, these are the
+   * feature lists selected by the first step that had feature lists as input (pass-through).
+   */
   @Nullable
   public List<FeatureList> getLatestCreatedFeatureLists() {
-    if(createdFeatureLists != null && !createdFeatureLists.isEmpty()) {
+    if (createdFeatureLists != null && !createdFeatureLists.isEmpty()) {
       return createdFeatureLists;
     }
     return previousCreatedFeatureLists;

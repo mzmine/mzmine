@@ -31,7 +31,9 @@ import io.github.mzmine.parameters.ParameterUtils;
 import io.github.mzmine.parameters.UserParameter;
 import io.github.mzmine.parameters.parametertypes.EmbeddedParameterSet;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.logging.Logger;
@@ -130,6 +132,13 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
     setEmbeddedParameters(value, parameters);
   }
 
+
+  /**
+   * @return configured algorithms and their branch-specific parameters in display order
+   */
+  public @NotNull Map<EnumType, ParameterSet> getOptions() {
+    return Collections.unmodifiableMap(parametersMap);
+  }
 
   public ParameterSet getEmbeddedParameters(EnumType option) {
     return parametersMap.get(option);
