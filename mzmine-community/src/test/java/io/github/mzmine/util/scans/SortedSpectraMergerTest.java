@@ -71,15 +71,17 @@ class SortedSpectraMergerTest {
 
   private static void assertReference(final @NotNull List<SimpleMassList> scans,
       final @NotNull MZTolerance tolerance, final int support) {
-    final double[][] expected = SpectraMerging.calculatedMergedMzsAndIntensitiesGeneral(scans,
-        tolerance, SpectraMerging.IntensityMergingType.SUMMED,
-        SpectraMerging.DEFAULT_CENTER_FUNCTION, null, null, support);
-    final double[][] actual = SpectraMerging.calculatedMergedMzsAndIntensities(scans, tolerance,
-        SpectraMerging.IntensityMergingType.SUMMED, SpectraMerging.DEFAULT_CENTER_FUNCTION, null,
-        null, support);
-    for (int i = 0; i < expected.length; i++) {
-      Assertions.assertArrayEquals(Arrays.stream(expected[i]).mapToLong(Double::doubleToRawLongBits).toArray(),
-          Arrays.stream(actual[i]).mapToLong(Double::doubleToRawLongBits).toArray());
+    for (final SpectraMerging.IntensityMergingType type : SpectraMerging.IntensityMergingType.values()) {
+      final double[][] expected = SpectraMerging.calculatedMergedMzsAndIntensitiesGeneral(scans,
+          tolerance, type, SpectraMerging.DEFAULT_CENTER_FUNCTION, null, null, support);
+      final double[][] actual = SpectraMerging.calculatedMergedMzsAndIntensities(scans, tolerance,
+          type, SpectraMerging.DEFAULT_CENTER_FUNCTION, null, null, support);
+      for (int i = 0; i < expected.length; i++) {
+        Assertions.assertArrayEquals(
+            Arrays.stream(expected[i]).mapToLong(Double::doubleToRawLongBits).toArray(),
+            Arrays.stream(actual[i]).mapToLong(Double::doubleToRawLongBits).toArray(),
+            type.name());
+      }
     }
   }
 }

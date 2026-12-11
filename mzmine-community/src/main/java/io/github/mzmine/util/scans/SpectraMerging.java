@@ -131,12 +131,14 @@ public class SpectraMerging {
       @NotNull final SpectraMerging.IntensityMergingType intensityMergingType,
       @NotNull final CenterFunction mzCenterFunction, @Nullable final Double inputNoiseLevel,
       @Nullable final Double outputNoiseLevel, @Nullable final Integer minNumPeaks) {
-    // decision: few sorted spectra merged with default settings take the faster, identical path.
-    // The fast merger checks the sorting itself and falls back to the general merger otherwise.
+    // decision: few sorted spectra merged with the default center and no noise levels take the
+    // faster, identical path. The fast merger checks the sorting itself and falls back to the
+    // general merger otherwise.
     if (source instanceof List<T> list && list.size() <= SortedSpectraMerger.MAX_SPECTRA
-        && intensityMergingType == IntensityMergingType.SUMMED && DEFAULT_CENTER_FUNCTION.equals(
-        mzCenterFunction) && inputNoiseLevel == null && outputNoiseLevel == null) {
-      return SortedSpectraMerger.merge(list, tolerance, minNumPeaks == null ? 0 : minNumPeaks);
+        && DEFAULT_CENTER_FUNCTION.equals(mzCenterFunction) && inputNoiseLevel == null
+        && outputNoiseLevel == null) {
+      return SortedSpectraMerger.merge(list, tolerance, intensityMergingType,
+          minNumPeaks == null ? 0 : minNumPeaks);
     }
     return calculatedMergedMzsAndIntensitiesGeneral(source, tolerance, intensityMergingType,
         mzCenterFunction, inputNoiseLevel, outputNoiseLevel, minNumPeaks);
