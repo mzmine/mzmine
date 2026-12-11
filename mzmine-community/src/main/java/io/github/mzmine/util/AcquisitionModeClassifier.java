@@ -1,6 +1,32 @@
-package io.github.mzmine.modules.dataprocessing.filter_diams2.auto;
+/*
+ * Copyright (c) 2004-2026 The mzmine Development Team
+ *
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
+ */
+
+package io.github.mzmine.util;
 
 import com.google.common.collect.Range;
+import io.github.mzmine.datamodel.AcquisitionMode;
 import io.github.mzmine.datamodel.Frame;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
@@ -9,7 +35,6 @@ import io.github.mzmine.datamodel.msms.DDAMsMsInfo;
 import io.github.mzmine.datamodel.msms.IonMobilityMsMsInfo;
 import io.github.mzmine.datamodel.msms.MsMsInfo;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
-import io.github.mzmine.util.MathUtils;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -27,7 +52,7 @@ import org.jetbrains.annotations.Nullable;
  * that repeat in at least half of the MS1 cycles are DIA windows; rare windows, e.g., of a DDA
  * segment in a diaPASEF file, are ignored.
  */
-final class AcquisitionModeClassifier {
+public final class AcquisitionModeClassifier {
 
   private static final Logger logger = Logger.getLogger(
       AcquisitionModeClassifier.class.getName());
@@ -57,9 +82,10 @@ final class AcquisitionModeClassifier {
   /**
    * @param file             the raw data file
    * @param ms2ScanSelection the MS2 scans, null for all MS2 scans
-   * @return the acquisition mode of the file, independent of the vendor
+   * @return the acquisition mode of the file. Sliding windows are {@link AcquisitionMode#ZTSCAN}
+   * for SCIEX files, otherwise {@link AcquisitionMode#NARROW_WINDOW_DIA}.
    */
-  static @NotNull AcquisitionMode classify(@NotNull final RawDataFile file,
+  public static @NotNull AcquisitionMode classify(@NotNull final RawDataFile file,
       @Nullable final ScanSelection ms2ScanSelection) {
     final int numMs1 = file.getScanNumbers(1).size();
     final Map<WindowKey, Integer> counts = countWindows(file, ms2ScanSelection);
@@ -85,9 +111,9 @@ final class AcquisitionModeClassifier {
         acquisitions == 0 ? 0 : repeatingAcquisitions / (double) acquisitions;
     final AcquisitionMode mode;
     if (numMs1 == 0 || repeatingShare < MIN_DIA_SHARE) {
-      mode = AcquisitionMode.NOT_DIA;
+      mode = AcquisitionMode.DDA_OR_MS1_ONLY;
     } else if (hasSlidingWindows(repeatingMz)) {
-      mode = AcquisitionMode.SLIDING_DIA;
+      mode = isSciex(file) ? AcquisitionMode.ZTSCAN : AcquisitionMode.NARROW_WINDOW_DIA;
     } else {
       mode = AcquisitionMode.DIA;
     }
