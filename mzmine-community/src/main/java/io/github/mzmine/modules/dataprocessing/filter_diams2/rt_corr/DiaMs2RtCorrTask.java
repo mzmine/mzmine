@@ -100,7 +100,6 @@ import java.util.stream.Collectors;
 import org.apache.commons.math3.stat.regression.SimpleRegression;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jspecify.annotations.NonNull;
 
 public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
 
@@ -186,13 +185,13 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
   }
 
   /**
-   * @param floor additional Pearson cutoff for Q1 rescue candidates
+   * @param minPearson additional Pearson cutoff for Q1 rescue candidates
    * @param consumer receives floor-qualified spectra after the usual isolation-window refinement
    */
-  public void collectRescueCandidates(final double floor,
+  public void collectRescueCandidates(final double minPearson,
       final @NotNull BiConsumer<Feature, List<Scan>> consumer) {
-    if (floor < minPearson) {
-      rescueMinPearson = floor;
+    if (minPearson < this.minPearson) {
+      rescueMinPearson = minPearson;
       rescueConsumer = consumer;
     }
   }
@@ -455,7 +454,7 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
       }
       final double pearson = correlationData.getPearsonR();
       // Preserve the ordinary RT cutoff semantics, including previously accepted flat traces.
-      final boolean ordinaryPass = !(pearson < minPearson);
+      final boolean ordinaryPass = pearson >= minPearson;
       final boolean rescuePass = rescue != null && pearson >= rescueMinPearson;
       if (!ordinaryPass && !rescuePass) {
         continue;
@@ -903,7 +902,7 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
    *
    */
   private static @NotNull Map<IsolationWindow, List<Scan>> mergeAllIonsIsolationWindows(
-      @NonNull RawDataFile file, Map<IsolationWindow, List<Scan>> windowScanMap) {
+      @NotNull RawDataFile file, Map<IsolationWindow, List<Scan>> windowScanMap) {
     final List<Entry<IsolationWindow, List<Scan>>> sortedWindowEntries = new ArrayList<>(
         windowScanMap.entrySet().stream().sorted(Comparator.comparingDouble(
             iw -> Objects.requireNonNullElse(iw.getKey().mzIsolation(), Range.singleton(0d))
