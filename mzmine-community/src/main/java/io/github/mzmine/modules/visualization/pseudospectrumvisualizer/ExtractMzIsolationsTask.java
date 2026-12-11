@@ -25,26 +25,27 @@
 
 package io.github.mzmine.modules.visualization.pseudospectrumvisualizer;
 
+import com.google.common.collect.Range;
 import io.github.mzmine.datamodel.PseudoSpectrum;
 import io.github.mzmine.datamodel.Scan;
+import io.github.mzmine.datamodel.data_access.EfficientDataAccess.ScanDataType;
 import io.github.mzmine.datamodel.featuredata.IonTimeSeries;
+import io.github.mzmine.datamodel.featuredata.impl.BuildingIonSeries;
 import io.github.mzmine.datamodel.features.Feature;
-import io.github.mzmine.datamodel.features.FeatureList;
-import io.github.mzmine.datamodel.features.ModularFeature;
 import io.github.mzmine.gui.chartbasics.simplechart.datasets.ColoredXYDataset;
 import io.github.mzmine.gui.chartbasics.simplechart.datasets.RunOption;
 import io.github.mzmine.gui.chartbasics.simplechart.providers.impl.AnyXYProvider;
 import io.github.mzmine.gui.chartbasics.simplechart.renderers.ColoredXYLineRenderer;
 import io.github.mzmine.main.ConfigService;
+import io.github.mzmine.modules.dataprocessing.featdet_extract_mz_ranges.ExtractMzRangesIonSeriesFunction;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrTask;
-import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.CycleMassograms;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.DiaSlidingMzModule;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.taskcontrol.operations.AbstractTaskSubSupplier;
 import io.github.mzmine.util.RangeUtils;
 import io.github.mzmine.util.color.SimpleColorPalette;
 import io.github.mzmine.util.scans.SpectraMerging;
-import it.unimi.dsi.fastutil.doubles.Double2ObjectMap;
 import java.util.ArrayList;
 import java.util.List;
 import org.jetbrains.annotations.NotNull;
@@ -59,7 +60,6 @@ public class ExtractMzIsolationsTask extends AbstractTaskSubSupplier<List<MzData
     this.feature = feature;
     this.spectrum = spectrum;
   }
-
 
   @Override
   public @NotNull String getTaskDescription() {
@@ -93,46 +93,30 @@ public class ExtractMzIsolationsTask extends AbstractTaskSubSupplier<List<MzData
       return List.of();
     }
 
-    final List<Scan> ms2Cycle = CycleMassograms.getMs2CycleForRt(feature.getRT(),
+    final List<Scan> ms2Cycle = DiaSlidingMzModule.getMs2CycleForRt(feature.getRT(),
         feature.getFeatureData().getSpectra(),
         ms2Scans.getMatchingScans(feature.getRawDataFile().getScans()));
-    CycleMassograms m = new CycleMassograms(ms2Cycle, FeatureList.createDummy(), null);
-//    final double isolationWidth =
-//        RangeUtils.rangeLength(fullMs2Cycle.getFirst().getMsMsInfo().getIsolationWindow())
-//            * CycleMassograms.isolationWidthFactor * 3; // dont divide by 2 to capture a bit more
-//    List<Scan> ms2Cycle = fullMs2Cycle.stream().filter(scan -> {
-//      Double isolationCenter = RangeUtils.rangeCenter(scan.getMsMsInfo().getIsolationWindow());
-//      return RangeUtils.rangeAround(isolationCenter, isolationWidth).contains(feature.getMZ());
-//    }).toList();
 
-   /* List<Range<Double>> mzRanges = new ArrayList<>();
+    // spectrum m/z values are ascending, so are the tolerance ranges
+    final List<Range<Double>> mzRanges = new ArrayList<>(spectrum.getNumberOfDataPoints());
     for (int i = 0; i < spectrum.getNumberOfDataPoints(); i++) {
       mzRanges.add(mzTolerance.getToleranceRange(spectrum.getMzValue(i)));
     }
+    final BuildingIonSeries[] traces = new ExtractMzRangesIonSeriesFunction(
+        feature.getRawDataFile(), ms2Cycle, mzRanges, ScanDataType.MASS_LIST, null).get();
 
-    final ExtractMzRangesIonSeriesFunction extract = new ExtractMzRangesIonSeriesFunction(
-        feature.getRawDataFile(), ms2Cycle, mzRanges, ScanDataType.MASS_LIST, null);
-    @NotNull BuildingIonSeries[] buildingIonSeries = extract.get();
-    final List<? extends IonTimeSeries<? extends Scan>> extracted = Arrays.stream(buildingIonSeries)
-        .map(series -> series.toFullIonTimeSeries(null, ms2Cycle)).toList();*/
-
-    double[] mzs = new double[spectrum.getNumberOfDataPoints()];
-    for (int i = 0; i < spectrum.getNumberOfDataPoints(); i++) {
-      mzs[i] = spectrum.getMzValue(i);
-    }
-    Double2ObjectMap<ModularFeature> traces = m.getTraces(mzs, mzTolerance);
-
-    final List<MzDatasetAndRenderer> datasets = new ArrayList<>(traces.size());
-    SimpleColorPalette palette = ConfigService.getDefaultColorPalette().clone(true);
-    for (var feature : traces.values()) {
-      IonTimeSeries<? extends Scan> series = feature.getFeatureData();
-      AnyXYProvider provider = new AnyXYProvider(palette.getNextColorAWT(),
-          ConfigService.getGuiFormats().mz(feature.getMZ()), series.getNumberOfValues(),
+    final List<MzDatasetAndRenderer> datasets = new ArrayList<>(traces.length);
+    final SimpleColorPalette palette = ConfigService.getDefaultColorPalette().clone(true);
+    for (int i = 0; i < traces.length; i++) {
+      final double mz = spectrum.getMzValue(i);
+      final IonTimeSeries<? extends Scan> series = traces[i].toFullIonTimeSeries(null, ms2Cycle);
+      final AnyXYProvider provider = new AnyXYProvider(palette.getNextColorAWT(),
+          ConfigService.getGuiFormats().mz(mz), series.getNumberOfValues(),
           j -> RangeUtils.rangeCenter(series.getSpectrum(j).getMsMsInfo().getIsolationWindow())
-              .doubleValue(), j -> series.getIntensity(j));
-      ColoredXYLineRenderer renderer = new ColoredXYLineRenderer();
+              .doubleValue(), series::getIntensity);
+      final ColoredXYLineRenderer renderer = new ColoredXYLineRenderer();
       renderer.setDefaultItemLabelsVisible(true);
-      datasets.add(new MzDatasetAndRenderer(feature.getMZ(),
+      datasets.add(new MzDatasetAndRenderer(mz,
           new ColoredXYDataset(provider, RunOption.THIS_THREAD), renderer));
     }
 
