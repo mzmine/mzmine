@@ -403,13 +403,19 @@ public class SimpleParameterSet implements ParameterSet {
    * @param storedVersion the loaded version
    * @return stream of non-blank messages
    */
-  protected @NotNull Stream<@NotNull String> extractAllLoadingVersionMessages(int storedVersion) {
-    List<String> embeddedMessages = Arrays.stream(this.parameters).<String>mapMulti((p, c) -> {
+  protected @NotNull Stream<@NotNull String> extractAllLoadingVersionMessages(
+      final int storedVersion) {
+    final List<String> embeddedMessages = Arrays.stream(this.parameters).<String>mapMulti((p, c) -> {
       if (p instanceof EmbeddedParameterSet<?, ?> embeddedParameterSetParam) {
-        ParameterSet embeddedParameters = embeddedParameterSetParam.getEmbeddedParameters();
+        final ParameterSet embeddedParameters = embeddedParameterSetParam.getEmbeddedParameters();
+        if (embeddedParameters == null) {
+          // decision: a module options combo has no selected option after loading a removed
+          // option. checkValue reports this, there are no version messages to collect
+          return;
+        }
         final String embeddedMessage = embeddedParameters.getLoadingVersionMessages();
         if (!StringUtils.isBlank(embeddedMessage)) {
-          String name = embeddedParameterSetParam.getName();
+          final String name = embeddedParameterSetParam.getName();
           c.accept(name + " (embedded): " + embeddedMessage);
         }
       }

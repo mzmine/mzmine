@@ -190,16 +190,47 @@ public class OptimizerParameters extends SimpleParameterSet {
     optimizer.getModuleInstance().setOptimizationTargets(optimizerParameters, targets);
   }
 
+  /**
+   * @param parameters the optimizer parameters
+   * @return the parameters of the selected optimizer
+   * @throws IllegalStateException if no optimizer is selected, e.g., after loading a removed
+   *                               option, or the selected optimizer is not available
+   */
   public static @NotNull ParameterSet getSelectedOptimizerParameters(
-      @NotNull ParameterSet parameters) {
-    return parameters.getParameter(optimizers).getEmbeddedParameters();
+      @NotNull final ParameterSet parameters) {
+    final ParameterSet optimizerParameters = parameters.getParameter(optimizers)
+        .getEmbeddedParameters();
+    if (optimizerParameters == null) {
+      throw createNoOptimizerSelectedException(parameters);
+    }
+    return optimizerParameters;
   }
 
+  /**
+   * @param parameters the optimizer parameters
+   * @return the optimization targets of the selected optimizer
+   * @throws IllegalStateException if no optimizer is selected, e.g., after loading a removed
+   *                               option, or the selected optimizer is not available
+   */
   public static @NotNull List<SweepMetric> getOptimizationTargets(
-      @NotNull ParameterSet parameters) {
+      @NotNull final ParameterSet parameters) {
     final OptimizerOptions optimizer = parameters.getValue(optimizers);
+    if (optimizer == null) {
+      throw createNoOptimizerSelectedException(parameters);
+    }
     return optimizer.getModuleInstance()
         .getOptimizationTargets(getSelectedOptimizerParameters(parameters));
+  }
+
+  /**
+   * @param parameters the optimizer parameters
+   * @return the exception if no available optimizer is selected
+   */
+  private static @NotNull IllegalStateException createNoOptimizerSelectedException(
+      @NotNull final ParameterSet parameters) {
+    return new IllegalStateException(
+        "No available option is selected for parameter '%s' (selected: %s)".formatted(
+            optimizers.getName(), parameters.getValue(optimizers)));
   }
 
   static @NonNull TitledPane createOverrideMessage() {

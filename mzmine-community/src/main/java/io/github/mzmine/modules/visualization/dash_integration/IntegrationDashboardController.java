@@ -143,7 +143,12 @@ public class IntegrationDashboardController extends FxController<IntegrationDash
     }
   }
 
-  private static SmoothingAlgorithm extractSmoother(ModularFeatureList flist) {
+  /**
+   * @param flist the feature list with applied methods
+   * @return the smoother of the first smoothing step that smoothed RT, null if there is none
+   */
+  private static @Nullable SmoothingAlgorithm extractSmoother(
+      @NotNull final ModularFeatureList flist) {
     final List<ParameterSet> smoothingParams = ParameterUtils.getModuleCalls(
             flist.getAppliedMethods(), SmoothingModule.class).stream()
         .map(FeatureListAppliedMethod::getParameters).toList();
@@ -151,8 +156,13 @@ public class IntegrationDashboardController extends FxController<IntegrationDash
       // find the smoothing step that smoothed RT
       final ModuleOptionsEnumComboParameter<FeatureSmoothingOptions> smoothingParam = ps.getParameter(
           SmoothingParameters.smoothingAlgorithm);
-      OptionalParameter<IntegerParameter> rtSmoothing = smoothingParam.getEmbeddedParameters()
-          .getParameter(LoessSmoothingParameters.rtSmoothing);
+      final ParameterSet smootherParams = smoothingParam.getEmbeddedParameters();
+      if (smootherParams == null) {
+        // no algorithm selected, e.g., an option removed after the project was saved
+        continue;
+      }
+      OptionalParameter<IntegerParameter> rtSmoothing = smootherParams.getParameter(
+          LoessSmoothingParameters.rtSmoothing);
       if (!rtSmoothing.getValue()) {
         continue;
       }
@@ -161,15 +171,24 @@ public class IntegrationDashboardController extends FxController<IntegrationDash
     return null;
   }
 
-  private static @Nullable BaselineCorrector extractBaselineCorrector(ModularFeatureList flist) {
+  /**
+   * @param flist the feature list with applied methods
+   * @return the baseline corrector of the latest baseline correction step, null if there is none
+   * or its algorithm is not selected
+   */
+  private static @Nullable BaselineCorrector extractBaselineCorrector(
+      @NotNull final ModularFeatureList flist) {
     final FeatureListAppliedMethod blMethod = ParameterUtils.getLatestModuleCall(
         flist.getAppliedMethods(), BaselineCorrectionModule.class);
     BaselineCorrector corrector = null;
     if (blMethod != null) {
       final BaselineCorrectors correctorParam = blMethod.getParameters()
           .getParameter(BaselineCorrectionParameters.correctionAlgorithm).getValue();
-      corrector = correctorParam.getModuleInstance()
-          .newInstance(blMethod.getParameters(), flist.getMemoryMapStorage(), flist);
+      // null if no algorithm is selected, e.g., an option removed after the project was saved
+      if (correctorParam != null) {
+        corrector = correctorParam.getModuleInstance()
+            .newInstance(blMethod.getParameters(), flist.getMemoryMapStorage(), flist);
+      }
     }
     return corrector;
   }

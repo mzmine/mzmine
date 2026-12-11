@@ -80,7 +80,8 @@ public class FeatureListSummaryController extends FxController<FeatureListSummar
         this::setAsBatchQueue, this::exportRecord);
   }
 
-  public static String parameterToString(Parameter<?> parameter, @Nullable String prefix) {
+  public static @NotNull String parameterToString(@NotNull final Parameter<?> parameter,
+      @Nullable final String prefix) {
     String name = parameter.getName();
     Object value = parameter.getValue();
     StringBuilder sb = new StringBuilder();
@@ -97,10 +98,14 @@ public class FeatureListSummaryController extends FxController<FeatureListSummar
       sb.append(value.toString());
     }
     if (parameter instanceof EmbeddedParameterSet embedded) {
-      ParameterSet parameterSet = embedded.getEmbeddedParameters();
-      for (Parameter<?> parameter1 : parameterSet.getParameters()) {
-        sb.append("\n\t");
-        sb.append(parameterToString(parameter1, prefix != null ? prefix + "\t" : "\t"));
+      final ParameterSet parameterSet = embedded.getEmbeddedParameters();
+      // null for a module options combo without a selected option, e.g., an option removed after
+      // the project was saved
+      if (parameterSet != null) {
+        for (Parameter<?> parameter1 : parameterSet.getParameters()) {
+          sb.append("\n\t");
+          sb.append(parameterToString(parameter1, prefix != null ? prefix + "\t" : "\t"));
+        }
       }
     }
     if (parameter instanceof OptionalParameter) {
