@@ -44,6 +44,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,7 +52,6 @@ public class AllSpectralDataImportMainTask extends AbstractTask {
 
   private final ThreadPoolTask mainImportTask;
   private final MZmineProject project;
-  private final List<? extends Task> importTasks;
   private final File metadataFile;
   private final AllSpectralDataImportParameters allSpecDataImportParam;
   // embedded extraction parameters if the option is selected, otherwise null
@@ -60,7 +60,7 @@ public class AllSpectralDataImportMainTask extends AbstractTask {
   private final Set<RawDataFile> baselineRawDataFiles;
   private final Set<RawDataFile> reusedRawDataFiles;
   private final int requestedRawDataFileCount;
-  private final List<? extends Task> rawDataImportTasks;
+  private final AtomicInteger failedRawDataImportCount = new AtomicInteger(0);
   private volatile @Nullable Task currentFollowupTask;
 
   public AllSpectralDataImportMainTask(final @NotNull MZmineProject project,
@@ -70,7 +70,6 @@ public class AllSpectralDataImportMainTask extends AbstractTask {
     super(Instant.now(), "Main data import task");
     this.project = project;
     this.allSpecDataImportParam = (AllSpectralDataImportParameters) parameters;
-    importTasks = List.copyOf(tasks);
     mainImportTask = ThreadPoolTask.createDefaultTaskManagerPool("Importing data", tasks);
     metadataFile = allSpecDataImportParam.getEmbeddedParameterValueIfSelectedOrElse(
         AllSpectralDataImportParameters.metadataFile, null);
@@ -84,7 +83,15 @@ public class AllSpectralDataImportMainTask extends AbstractTask {
     requestedRawDataFileCount = (int) Arrays.stream(
             allSpecDataImportParam.getValue(AllSpectralDataImportParameters.fileNames))
         .filter(Objects::nonNull).count();
-    this.rawDataImportTasks = List.copyOf(rawDataImportTasks);
+
+    // ERROR is a final status, so each task is counted at most once
+    for (final Task importTask : rawDataImportTasks) {
+      importTask.addTaskStatusListener((_, newStatus, _) -> {
+        if (newStatus == TaskStatus.ERROR) {
+          failedRawDataImportCount.incrementAndGet();
+        }
+      });
+    }
   }
 
 
@@ -177,8 +184,8 @@ public class AllSpectralDataImportMainTask extends AbstractTask {
   @Override
   public void cancel() {
     super.cancel();
+    // also cancels all wrapped import tasks
     mainImportTask.cancel();
-    importTasks.forEach(Task::cancel);
     final Task followup = currentFollowupTask;
     if (followup != null) {
       followup.cancel();
@@ -200,8 +207,7 @@ public class AllSpectralDataImportMainTask extends AbstractTask {
     final int selected = requestedRawDataFileCount;
     final int reused = reusedRawDataFiles.size();
     final int imported = getNewlyImportedRawDataFiles().size();
-    final int failed = (int) rawDataImportTasks.stream()
-        .filter(task -> task.getStatus() == TaskStatus.ERROR).count();
+    final int failed = failedRawDataImportCount.get();
     return new ImportOutcome(selected, reused, imported, failed);
   }
 
