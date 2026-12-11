@@ -26,6 +26,8 @@
 package datamodel;
 
 import com.google.common.collect.Range;
+import io.github.mzmine.datamodel.AcquisitionMode;
+import io.github.mzmine.datamodel.features.rawfiletypes.AcquisitionModeType;
 import io.github.mzmine.datamodel.features.rawfiletypes.AcquisitionMzRangeType;
 import io.github.mzmine.datamodel.features.rawfiletypes.AcquisitionRtRangeType;
 import io.github.mzmine.datamodel.features.rawfiletypes.AcquisitionSoftwareType;
@@ -105,7 +107,8 @@ class RawFileMetadataTypesTest {
           new MobilityScanAbundanceLimits(65535d, Double.NaN)),
       Map.entry(AcquisitionMzRangeType.class, Range.closed(50d, 1500d)),
       Map.entry(AcquisitionRtRangeType.class, Range.closed(0.05f, 15.3f)),
-      Map.entry(RawDataFileFormatType.class, RawDataFileType.BRUKER_TDF));
+      Map.entry(RawDataFileFormatType.class, RawDataFileType.BRUKER_TDF),
+      Map.entry(AcquisitionModeType.class, AcquisitionMode.ZTSCAN));
 
   static @NotNull Stream<DataType<?>> rawFileMetadataTypes() {
     return DataTypes.getInstances().stream()
