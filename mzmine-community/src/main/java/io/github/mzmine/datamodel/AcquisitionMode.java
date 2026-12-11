@@ -26,7 +26,7 @@
 package io.github.mzmine.datamodel;
 
 import io.github.mzmine.datamodel.utils.UniqueIdSupplier;
-import io.github.mzmine.util.AcquisitionModeClassifier;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.auto.AcquisitionModeClassifier;
 import org.jetbrains.annotations.NotNull;
 
 /**
