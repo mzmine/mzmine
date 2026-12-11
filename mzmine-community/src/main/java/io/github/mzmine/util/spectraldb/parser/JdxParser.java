@@ -130,7 +130,7 @@ public class JdxParser extends SpectralDBTextParser {
             } else {
               SpectralLibraryEntry entry = SpectralLibraryEntryFactory.create(library.getStorage(),
                   fields, dps.toArray(new DataPoint[dps.size()]));
-              addLibraryEntry(library.getStorage(), errors, entry);
+              addLibraryEntry(library, errors, entry);
             }
 
             fields = new EnumMap<>(DBEntryField.class);

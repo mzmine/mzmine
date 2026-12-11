@@ -128,7 +128,7 @@ public class MonaJsonParser extends SpectralDBTextParser {
 
       // the format check passed, hand over what it already parsed
       for (final SpectralLibraryEntry entry : results) {
-        addLibraryEntry(library.getStorage(), errors, entry);
+        addLibraryEntry(library, errors, entry);
       }
 
       // read the rest in batches rather than parsing the whole multi GB library all in memory
@@ -183,7 +183,7 @@ public class MonaJsonParser extends SpectralDBTextParser {
         .map(line -> parseLineToEntry(errors, library, correct, error, line))
         .filter(Objects::nonNull).toList();
     for (final SpectralLibraryEntry entry : entries) {
-      addLibraryEntry(library.getStorage(), errors, entry);
+      addLibraryEntry(library, errors, entry);
     }
   }
 

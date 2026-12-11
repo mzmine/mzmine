@@ -258,9 +258,10 @@ public interface SpectralLibraryEntry extends MassList {
   @Nullable SpectralLibrary getLibrary();
 
   /**
-   * @param library the source library, or null to detach the live library and retain its metadata
+   * @param library the destination library
+   * @return this entry if it belongs to the library, otherwise a copy sharing the spectrum buffers
    */
-  void setLibrary(@Nullable SpectralLibrary library);
+  @NotNull SpectralLibraryEntry withLibrary(@NotNull SpectralLibrary library);
 
   /**
    * @return the source metadata, if known

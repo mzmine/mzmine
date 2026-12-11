@@ -32,11 +32,13 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import io.github.mzmine.datamodel.identities.iontype.IonPartParsingException;
 import io.github.mzmine.datamodel.identities.iontype.IonType;
 import io.github.mzmine.datamodel.identities.iontype.IonTypeParser;
+import io.github.mzmine.datamodel.impl.AbstractStorableSpectrum;
 import io.github.mzmine.project.impl.MZmineProjectImpl;
 import io.github.mzmine.util.scans.ScanUtils;
 import java.io.File;
 import java.io.StringReader;
 import java.io.StringWriter;
+import java.util.List;
 import java.util.Map;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLOutputFactory;
@@ -50,12 +52,13 @@ class SpectralDBEntryTest {
   void keepsSharedLibraryMetadataAfterWeakReferenceClears() {
     final File path = new File("libraries/example.msp");
     final SpectralLibrary library = new SpectralLibrary(null, "Example library", path, "v2");
-    final SpectralDBEntry first = new SpectralDBEntry(null, new double[0], new double[0]);
-    final SpectralDBEntry second = new SpectralDBEntry(null, new double[0], new double[0]);
+    final SpectralDBEntry first = new SpectralDBEntry(null, new double[0], new double[0], library);
+    final SpectralDBEntry second = new SpectralDBEntry(null, new double[0], new double[0], library);
     final int hashBeforeAdding = first.hashCode();
     library.addEntry(first);
     library.addEntry(second);
 
+    Assertions.assertSame(first, library.getEntries().getFirst());
     Assertions.assertSame(library, first.getLibrary());
     Assertions.assertSame(first.getLibraryReference(), second.getLibraryReference());
     Assertions.assertSame(first.getLibraryReference(),
@@ -72,6 +75,30 @@ class SpectralDBEntryTest {
     Assertions.assertEquals(path, first.getLibraryPath());
     Assertions.assertEquals("v2", first.getLibraryVersion());
     Assertions.assertEquals("example.msp", ScanUtils.getSourceFile(first));
+  }
+
+  @Test
+  void subsetEntrySharesSpectrumAndLeavesOriginalProvenanceIntact() throws ReflectiveOperationException {
+    final SpectralLibrary source = new SpectralLibrary(null, new File("source.msp"));
+    final SpectralLibrary subset = new SpectralLibrary(null, new File("subset.msp"));
+    final SpectralDBEntry original = new SpectralDBEntry(null, new double[]{100, 110},
+        new double[]{50, 20}, Map.of(DBEntryField.NAME, "Original"), source);
+    source.addEntry(original);
+    subset.addEntries(source.getEntries());
+    final SpectralLibraryEntry copy = subset.getEntries().getFirst();
+
+    Assertions.assertNotSame(original, copy);
+    for (final String fieldName : List.of("mzValues", "intensityValues")) {
+      final var field = AbstractStorableSpectrum.class.getDeclaredField(fieldName);
+      field.setAccessible(true);
+      Assertions.assertSame(field.get(original), field.get(copy));
+    }
+    Assertions.assertSame(source, original.getLibrary());
+    Assertions.assertSame(source.getReference(), original.getLibraryReference());
+    Assertions.assertSame(subset, copy.getLibrary());
+    Assertions.assertSame(subset.getReference(), copy.getLibraryReference());
+    copy.putIfNotNull(DBEntryField.NAME, "Edited");
+    Assertions.assertEquals("Original", original.getOrElse(DBEntryField.NAME, ""));
   }
 
   @Test

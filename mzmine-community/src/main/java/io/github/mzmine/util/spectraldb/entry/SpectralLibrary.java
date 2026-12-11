@@ -99,9 +99,11 @@ public class SpectralLibrary {
     return Collections.unmodifiableList(entries);
   }
 
-  public void addEntry(SpectralLibraryEntry entry) {
-    entry.setLibrary(this);
-    entries.add(entry);
+  /**
+   * @param entry the spectrum to add, copied if it belongs to a different source
+   */
+  public void addEntry(@NotNull final SpectralLibraryEntry entry) {
+    entries.add(entry.withLibrary(this));
   }
 
   public void addEntries(Collection<SpectralLibraryEntry> entries) {
