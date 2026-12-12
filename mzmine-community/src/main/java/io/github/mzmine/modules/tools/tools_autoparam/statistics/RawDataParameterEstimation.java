@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.tools.tools_autoparam.statistics;
 
+import io.github.mzmine.datamodel.AcquisitionMode;
 import io.github.mzmine.datamodel.IMSRawDataFile;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
@@ -32,6 +33,7 @@ import io.github.mzmine.datamodel.SimpleRange.SimpleFloatRange;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.MassDetectorWizardOptions;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.util.MathUtils;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
@@ -52,6 +54,18 @@ public final class RawDataParameterEstimation {
    * intensities are absolute counts, not factors.
    */
   private static final double ABSOLUTE_NOISE_QUANTILE = 0.07;
+  /**
+   * Quantile of the chromatogram edge intensities in the MS2 scans of narrow sliding DIA windows,
+   * e.g., ZT Scan, used as the absolute MS2 noise level. Their spectra are sparse.
+   * <p>
+   * assumption: slightly above the MS1 quantile, not yet optimized on reference datasets.
+   */
+  private static final double NARROW_WINDOW_MS2_NOISE_QUANTILE = 0.10;
+  /**
+   * The MS2 noise level of narrow sliding DIA windows is at least the n-th lowest unique edge
+   * intensity, see {@link #estimateAbsoluteMs2NoiseLevel(double[], AcquisitionMode)}
+   */
+  private static final int NARROW_WINDOW_MS2_NOISE_MIN_UNIQUE_RANK = 3;
 
   /**
    * Share of the median isotope trace width used as the minimum number of consecutive scans. A peak
@@ -133,6 +147,40 @@ public final class RawDataParameterEstimation {
    */
   public static @Nullable Double estimateAbsoluteNoiseLevel(double @NotNull [] edgeIntensities) {
     return estimateQuantile(edgeIntensities, ABSOLUTE_NOISE_QUANTILE);
+  }
+
+  /**
+   * Narrow sliding windows, e.g., ZT Scan, have sparse spectra with few edges that often repeat the
+   * same low values, so a quantile alone can land on a single outlier. Their noise level is the
+   * higher of the {@link #NARROW_WINDOW_MS2_NOISE_QUANTILE} and the
+   * {@link #NARROW_WINDOW_MS2_NOISE_MIN_UNIQUE_RANK}-th lowest unique edge intensity.
+   *
+   * @param ms2EdgeIntensities edge intensities of the isotope traces in the MS2 scans of the DIA
+   *                           isolation windows with the highest TIC per file
+   * @param mode               the acquisition mode of the files
+   * @return the absolute MS2 noise level, null without edge intensities or for other modes than
+   * narrow sliding windows
+   */
+  public static @Nullable Double estimateAbsoluteMs2NoiseLevel(
+      double @NotNull [] ms2EdgeIntensities, @NotNull AcquisitionMode mode) {
+    return switch (mode) {
+      // decision: wide windows, e.g., SWATH or MSe, have crowded spectra, no quantile of their
+      // edges worked as a general noise level so far
+      case DDA_OR_MS1_ONLY, DIA -> null;
+      // assumption: other narrow sliding windows, e.g., SONAR, are as sparse as ZT Scan
+      case ZTSCAN, NARROW_WINDOW_DIA -> {
+        final Double quantile = estimateQuantile(ms2EdgeIntensities,
+            NARROW_WINDOW_MS2_NOISE_QUANTILE);
+        if (quantile == null) {
+          yield null;
+        }
+        final double[] unique = Arrays.stream(ms2EdgeIntensities).distinct().sorted().toArray();
+        // decision: with fewer unique values, the highest one is the most robust lower bound
+        final double uniqueRank = unique[
+            Math.min(NARROW_WINDOW_MS2_NOISE_MIN_UNIQUE_RANK, unique.length) - 1];
+        yield Math.max(quantile, uniqueRank);
+      }
+    };
   }
 
   /**

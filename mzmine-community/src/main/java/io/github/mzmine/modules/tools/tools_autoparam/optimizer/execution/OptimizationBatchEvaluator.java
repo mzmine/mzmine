@@ -34,6 +34,7 @@ import io.github.mzmine.modules.batchmode.BatchQueue;
 import io.github.mzmine.modules.batchmode.BatchTask;
 import io.github.mzmine.modules.batchmode.BatchUtils;
 import io.github.mzmine.modules.batchmode.autosave.AutoSaveBatchModule;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaMs2CorrModule;
 import io.github.mzmine.modules.dataprocessing.filter_featurefilter.FeatureFilterParameters;
 import io.github.mzmine.modules.dataprocessing.filter_isotopegrouper.IsotopeGrouperModule;
 import io.github.mzmine.modules.dataprocessing.filter_rowsfilter.RowsFilterModule;
@@ -122,7 +123,8 @@ final class OptimizationBatchEvaluator implements AutoCloseable {
   }
 
   private static boolean isPostProcessingModule(@NotNull Object module) {
-    return module instanceof MultiThreadPeakFinderModule || module instanceof RowsFilterModule
+    return module instanceof DiaMs2CorrModule || module instanceof MultiThreadPeakFinderModule
+        || module instanceof RowsFilterModule
         || module instanceof CorrelateGroupingModule || module instanceof IonNetworkingModule
         || module instanceof LipidAnnotationModule || module instanceof SpectralLibrarySearchModule
         || module instanceof MainSpectralNetworkingModule || module instanceof IsotopeGrouperModule

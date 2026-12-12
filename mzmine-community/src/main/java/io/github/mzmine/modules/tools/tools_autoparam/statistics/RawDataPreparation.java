@@ -25,9 +25,11 @@
 
 package io.github.mzmine.modules.tools.tools_autoparam.statistics;
 
+import io.github.mzmine.datamodel.IMSRawDataFile;
 import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.PolarityType;
 import io.github.mzmine.datamodel.RawDataFile;
+import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.gui.preferences.VendorImportParameters;
 import io.github.mzmine.javafx.dialogs.NotificationService;
 import io.github.mzmine.javafx.dialogs.NotificationService.NotificationType;
@@ -108,6 +110,42 @@ public final class RawDataPreparation {
     logger.warning(message);
     NotificationService.show(NotificationType.WARNING, "Skipped raw data files", message);
     return statistics;
+  }
+
+  /**
+   * Computes the statistics of the MS2 scans of the DIA isolation windows with the highest TIC of
+   * each file, one statistics per window, see {@link Ms2WindowSelection}, e.g., to estimate the MS2
+   * noise level like the MS1 noise level.
+   * <p>
+   * shortcut: ion mobility files are skipped, their DIA windows are mobility ranges within the
+   * frames. Add them if diaPASEF needs an MS2 noise estimate.
+   *
+   * @param polarity only MS2 scans of this polarity are used, {@link PolarityType#ANY} for all
+   * @return the statistics of the windows that could be analyzed, failed windows are skipped
+   */
+  public static @NotNull List<DataFileStatistics> computeMs2WindowStatistics(
+      @NotNull List<RawDataFile> importedFiles, @Nullable MemoryMapStorage storage,
+      @NotNull PolarityType polarity) {
+    final List<AutoParamTask> tasks = new ArrayList<>();
+    for (final RawDataFile file : importedFiles) {
+      if (file instanceof IMSRawDataFile) {
+        continue;
+      }
+      // one task per window, scans of different windows would break every trace
+      for (final List<Scan> window : Ms2WindowSelection.select(file, polarity)) {
+        tasks.add(new AutoParamTask(storage, Instant.now(),
+            AutoParamParameters.of(importedFiles, polarity), AutoParamModule.class, file, window,
+            null, false));
+      }
+    }
+    tasks.parallelStream().forEach(AutoParamTask::run);
+
+    final List<AutoParamTask> failed = tasks.stream().filter(task -> task.get() == null).toList();
+    if (!failed.isEmpty()) {
+      // the MS1 estimate is used instead, so no user warning
+      logger.info(() -> "MS2 window statistics: " + describeFailedStatistics(failed, tasks.size()));
+    }
+    return tasks.stream().map(AutoParamTask::get).filter(Objects::nonNull).toList();
   }
 
   private static @NotNull String describeFailedStatistics(@NotNull List<AutoParamTask> failed,

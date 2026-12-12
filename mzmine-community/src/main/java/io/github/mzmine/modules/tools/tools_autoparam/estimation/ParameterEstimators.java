@@ -123,9 +123,17 @@ public final class ParameterEstimators {
     final DoubleSearchDomain bounds = factor ? new DoubleSearchDomain(3d, 15d, SearchScale.LINEAR)
         : new DoubleSearchDomain(edges.length == 0 ? 10d : quantile(edges, 0.05),
             edges.length == 0 ? 1E6d : quantile(edges, 0.95), SearchScale.LOGARITHMIC);
+
+    // a measured MS2 noise level stays fixed while the MS1 noise level is optimized, as
+    // no metric scores MS2 spectra
+    final Double ms2Noise = factor ? null
+        : RawDataParameterEstimation.estimateAbsoluteMs2NoiseLevel(context.ms2EdgeIntensities(),
+            context.ms2AcquisitionMode());
     final MappedSearchDomain<WizardMassDetectorNoiseLevels> domain = new MappedSearchDomain<>(
         bounds, WizardMassDetectorNoiseLevels::getMs1NoiseLevel,
-        value -> new WizardMassDetectorNoiseLevels(type, value, value / 2.5));
+        value -> new WizardMassDetectorNoiseLevels(type, value,
+            ms2Noise != null ? ms2Noise : value / 2.5));
+
     if (!factor && edges.length == 0) {
       return new ParameterEstimate<>(
           context.preset(WizardPart.MS, MassSpectrometerWizardParameters.massDetectorOption),
