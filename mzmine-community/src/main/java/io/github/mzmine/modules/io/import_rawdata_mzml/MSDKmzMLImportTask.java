@@ -117,7 +117,9 @@ public class MSDKmzMLImportTask extends AbstractTask implements RawDataImportTas
   private int totalScansAfterFilter = 0, convertedScansAfterFilter;
   private String description;
 
-  private MzMLParser parser;
+  // released after import, see releaseParser
+  private volatile @Nullable MzMLParser parser;
+  private int totalScansInMzML = 0, parsedMzMLScans = 0;
   private RawDataFileImpl newMZmineFile;
 
   /**
@@ -259,7 +261,23 @@ public class MSDKmzMLImportTask extends AbstractTask implements RawDataImportTas
       setStatus(TaskStatus.ERROR);
       setErrorMessage("Error parsing mzML: " + ExceptionUtils.exceptionToString(e));
       return null;
+    } finally {
+      releaseParser();
     }
+  }
+
+  /**
+   * The parser holds all intermediate scans and their binary data. Keep only the counts so the data
+   * can be garbage collected even if this task is still referenced.
+   */
+  private void releaseParser() {
+    final MzMLParser p = parser;
+    if (p == null) {
+      return;
+    }
+    totalScansInMzML = p.getTotalScans();
+    parsedMzMLScans = p.getParsedScans();
+    parser = null;
   }
 
   public RawDataFileImpl buildLCMSFile(MzMLRawDataFile file) throws IOException {
@@ -501,10 +519,11 @@ public class MSDKmzMLImportTask extends AbstractTask implements RawDataImportTas
 
   @Override
   public double getFinishedPercentage() {
-    if (parser == null) {
-      return 0.0;
+    final MzMLParser p = parser;
+    if (p == null) {
+      return isFinished() ? 1.0 : 0.0;
     }
-    final double msdkProgress = parser.getFinishedPercentage();
+    final double msdkProgress = p.getFinishedPercentage();
     final double parsingProgress = totalScansAfterFilter == 0 ? 0.0
         : (double) convertedScansAfterFilter / totalScansAfterFilter;
     return (msdkProgress * 0.95) + (parsingProgress * 0.05);
@@ -529,20 +548,16 @@ public class MSDKmzMLImportTask extends AbstractTask implements RawDataImportTas
    * This is the number of total scans in mzML without filtering
    */
   public int getTotalScansInMzML() {
-    if (parser == null) {
-      return 0;
-    }
-    return parser.getTotalScans();
+    final MzMLParser p = parser;
+    return p == null ? totalScansInMzML : p.getTotalScans();
   }
 
   /**
    * THis is the number of parsed mzML scans, without filtering
    */
   public int getParsedMzMLScans() {
-    if (parser == null) {
-      return 0;
-    }
-    return parser.getParsedScans();
+    final MzMLParser p = parser;
+    return p == null ? parsedMzMLScans : p.getParsedScans();
   }
 
 // actual parsing
@@ -594,7 +609,9 @@ public class MSDKmzMLImportTask extends AbstractTask implements RawDataImportTas
 
   private MzMLRawDataFile parseMzMlInternal(XMLStreamReader xmlStreamReader) throws MSDKException {
     try {
-      this.parser = new MzMLParser(this, storage, scanProcessorConfig);
+      // local reference avoids a volatile read per xml tag
+      final MzMLParser parser = new MzMLParser(this, storage, scanProcessorConfig);
+      this.parser = parser;
 
       int eventType;
       try {
