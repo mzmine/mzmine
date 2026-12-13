@@ -19,6 +19,19 @@ public interface MzatlasDatabasesHooks {
   }
 
   /**
+   * The engine's databases, locked ones included, for the database selection of searches and
+   * lookups. Called off the JavaFX thread; may start the engine.
+   *
+   * @return the databases in the engine's order
+   * @throws UnsupportedOperationException without a registration, since mzmine community has no
+   *                                       engine; registrations throw other runtime exceptions if
+   *                                       the engine cannot be started or reached
+   */
+  default @NotNull List<MzatlasDatabaseInfo> listDatabases() {
+    throw new UnsupportedOperationException("mzatlas databases are searched with mzmine pro.");
+  }
+
+  /**
    * Called on the install task's thread before releases are written into {@code folder}: release
    * every file of the databases there, since Windows cannot rename files that are open or mapped.
    *
