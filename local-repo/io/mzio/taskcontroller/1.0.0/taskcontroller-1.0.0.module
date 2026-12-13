@@ -27,11 +27,11 @@
         {
           "name": "taskcontroller-1.0.0.jar",
           "url": "taskcontroller-1.0.0.jar",
-          "size": 48927,
-          "sha512": "853db0c088eea0fc97526ca3331ed7b60c0cb5a0e20e2be5590cfee7f50af6c3f3f2a94fb71eadd3a7084867ab27b8697b9b8128d8808d4f8d83454e1c2818b4",
-          "sha256": "d691a41834ee26463f9e9df89a025250c804ae3583c90278276b7f523d060057",
-          "sha1": "6a99398c8ad1443f9f7631ba769c67adb1141e5b",
-          "md5": "3ff16eb76621b5a2da9c2e848563254d"
+          "size": 51346,
+          "sha512": "ed8b94ec8b1f96707684669670902365cd9c4a2b9933c2941c7681f1137ae1022b24e7a5b17df722893d61cd2fcd28ef2ccd90ac94cc069bd02e911c8e5c06d8",
+          "sha256": "5dfaab8fb385e9d0847a92cffbe6ec865fd54a808b543e09cdcf367b8c3c9148",
+          "sha1": "cb3fb5838ca560468e9d2c9703b397e970a93b5c",
+          "md5": "95d6e881fdb1082961802ddc7f4c3f8e"
         }
       ]
     },
@@ -177,11 +177,11 @@
         {
           "name": "taskcontroller-1.0.0.jar",
           "url": "taskcontroller-1.0.0.jar",
-          "size": 48927,
-          "sha512": "853db0c088eea0fc97526ca3331ed7b60c0cb5a0e20e2be5590cfee7f50af6c3f3f2a94fb71eadd3a7084867ab27b8697b9b8128d8808d4f8d83454e1c2818b4",
-          "sha256": "d691a41834ee26463f9e9df89a025250c804ae3583c90278276b7f523d060057",
-          "sha1": "6a99398c8ad1443f9f7631ba769c67adb1141e5b",
-          "md5": "3ff16eb76621b5a2da9c2e848563254d"
+          "size": 51346,
+          "sha512": "ed8b94ec8b1f96707684669670902365cd9c4a2b9933c2941c7681f1137ae1022b24e7a5b17df722893d61cd2fcd28ef2ccd90ac94cc069bd02e911c8e5c06d8",
+          "sha256": "5dfaab8fb385e9d0847a92cffbe6ec865fd54a808b543e09cdcf367b8c3c9148",
+          "sha1": "cb3fb5838ca560468e9d2c9703b397e970a93b5c",
+          "md5": "95d6e881fdb1082961802ddc7f4c3f8e"
         }
       ]
     }
