@@ -27,10 +27,12 @@ package io.github.mzmine.parameters.parametertypes.combonested;
 
 import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.ParameterSet;
+import io.github.mzmine.parameters.ParameterUtils;
 import io.github.mzmine.parameters.UserParameter;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -111,6 +113,27 @@ public class NestedComboParameter implements UserParameter<NestedCombo, NestedCo
             showNestedParamsOnStart, prefWidth);
     if (value != null) copy.setValue(new NestedCombo(clonedChoices, value.getCurrentChoice()));
     return copy;
+  }
+
+  /**
+   * @param other parameter to compare with this one
+   * @return whether the selected choice and all saved branch settings are equal
+   */
+  @Override
+  public boolean valueEquals(final @Nullable Parameter<?> other) {
+    if (!(other instanceof NestedComboParameter combo)) {
+      return false;
+    }
+    if (value == null || combo.value == null) {
+      return value == combo.value;
+    }
+    // Applied methods keep independent copies of every branch, including inactive settings.
+    final var branches = value.getChoices();
+    final var otherBranches = combo.value.getChoices();
+    return Objects.equals(value.getCurrentChoice(), combo.value.getCurrentChoice())
+        && branches.keySet().equals(otherBranches.keySet())
+        && branches.entrySet().stream().allMatch(entry -> ParameterUtils.equalValues(
+            entry.getValue(), otherBranches.get(entry.getKey()), false, false));
   }
 
   @Override
