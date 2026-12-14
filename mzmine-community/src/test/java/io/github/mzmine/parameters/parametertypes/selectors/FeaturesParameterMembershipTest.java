@@ -1,0 +1,52 @@
+package io.github.mzmine.parameters.parametertypes.selectors;
+
+import io.github.mzmine.datamodel.FeatureStatus;
+import io.github.mzmine.datamodel.features.ModularFeature;
+import io.github.mzmine.datamodel.features.ModularFeatureList;
+import io.github.mzmine.datamodel.features.ModularFeatureListRow;
+import io.github.mzmine.project.ProjectService;
+import io.github.mzmine.project.impl.MZmineProjectImpl;
+import io.github.mzmine.project.impl.RawDataFileImpl;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+
+class FeaturesParameterMembershipTest {
+
+  @Test
+  void manualSelectionRequiresTheOriginalTableInTheCurrentProject() {
+    final var manager = ProjectService.getProjectManager();
+    final var previous = manager.getCurrentProject();
+    try {
+      final var project = new MZmineProjectImpl();
+      manager.setCurrentProject(project);
+      final var file = new RawDataFileImpl("sample", null, null);
+      final var table = new ModularFeatureList("features", null, file);
+      final var feature = new ModularFeature(table, file, FeatureStatus.DETECTED);
+      final var row = new ModularFeatureListRow(table, 1);
+      row.addFeature(file, feature);
+      table.addRow(row);
+      project.addFile(file);
+      project.addFeatureList(table);
+      final var selection = new FeaturesParameter();
+      selection.setValue(List.of(feature));
+      Assertions.assertTrue(selection.checkValue(new ArrayList<>()));
+      Assertions.assertEquals(List.of(feature), selection.getValue());
+
+      final var other = new MZmineProjectImpl();
+      manager.setCurrentProject(other);
+      other.addFeatureList(new ModularFeatureList(table.getName(), null, file));
+      final var errors = new ArrayList<String>();
+      Assertions.assertFalse(selection.checkValue(errors));
+      Assertions.assertFalse(errors.isEmpty());
+      Assertions.assertTrue(selection.getValue().isEmpty());
+      Assertions.assertFalse(selection.cloneParameter().checkValue(new ArrayList<>()));
+
+      selection.setValue(List.of());
+      Assertions.assertTrue(selection.checkValue(new ArrayList<>()));
+    } finally {
+      manager.setCurrentProject(previous);
+    }
+  }
+}
