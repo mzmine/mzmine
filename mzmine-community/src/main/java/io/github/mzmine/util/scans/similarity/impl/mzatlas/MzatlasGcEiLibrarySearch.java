@@ -9,6 +9,7 @@ import io.github.mzmine.util.scans.similarity.impl.mzatlas.NominalGcEiIndex.Peak
 import io.github.mzmine.util.spectraldb.entry.SpectralLibraryEntry;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.IntPredicate;
 import java.util.logging.Logger;
 import org.jetbrains.annotations.NotNull;
@@ -28,7 +29,10 @@ final class MzatlasGcEiLibrarySearch implements LibrarySpectralSearch {
   private final GcEiScorer.Tolerance tolerance;
   private final int minMatch;
   private final @Nullable NominalGcEiIndex index;
-  private final ThreadLocal<State> state;
+  // decision: scratch reused across queries is pooled here instead of in a ThreadLocal, so it is
+  // released with this search instead of staying in the long-lived worker threads. The pool holds
+  // at most one state per query that ran at the same time.
+  private final ConcurrentLinkedQueue<State> states = new ConcurrentLinkedQueue<>();
 
   MzatlasGcEiLibrarySearch(@NotNull final MzatlasGcEiSpectralSimilarity function,
       @NotNull final List<? extends SpectralLibraryEntry> entries, @NotNull final MZTolerance mzTol,
@@ -37,8 +41,6 @@ final class MzatlasGcEiLibrarySearch implements LibrarySpectralSearch {
     this.entries = entries;
     this.tolerance = MzatlasGcEiSpectralSimilarity.tolerance(mzTol);
     this.minMatch = minMatch;
-    final boolean nominal = function.isNominal();
-    state = ThreadLocal.withInitial(() -> new State(new GcEiScorer(nominal)));
     if (useIndex) {
       final long start = System.nanoTime();
       index = NominalGcEiIndex.build(new EntrySpectra(entries));
@@ -57,30 +59,46 @@ final class MzatlasGcEiLibrarySearch implements LibrarySpectralSearch {
   @Override
   public @NotNull List<LibraryMatch> search(@NotNull final DataPoint[] query,
       @Nullable final Double scanStartMz, @NotNull final IntPredicate admitted) {
-    final State s = state.get();
-    final double[][] q = MzatlasGcEiSpectralSimilarity.arrays(query);
-    final double minMz = function.minMz(scanStartMz);
-    s.scorer.prepareQuery(q[0], q[1], q[0].length, minMz, tolerance, s.query);
-    if (s.query.side.norm == 0d || s.query.side.n < minMatch) {
-      return List.of();
-    }
-    final List<LibraryMatch> matches = new ArrayList<>();
-    if (index != null) {
-      final int[] candidates = index.candidates(s.query.side.mz, s.query.side.intensity,
-          s.query.side.n, tolerance,
-          Math.min(MzatlasGcEiSpectralSimilarity.CANDIDATE_MIN_SHARED, minMatch),
-          MzatlasGcEiSpectralSimilarity.CANDIDATE_CAP, admitted, s.indexScratch);
-      for (final int row : candidates) {
-        score(s, row, minMz, matches);
+    final State s = acquire();
+    try {
+      final double[][] q = MzatlasGcEiSpectralSimilarity.arrays(query);
+      final double minMz = function.minMz(scanStartMz);
+      s.scorer.prepareQuery(q[0], q[1], q[0].length, minMz, tolerance, s.query);
+      if (s.query.side.norm == 0d || s.query.side.n < minMatch) {
+        return List.of();
       }
-    } else {
-      for (int row = 0; row < entries.size(); row++) {
-        if (admitted.test(row)) {
+      final List<LibraryMatch> matches = new ArrayList<>();
+      if (index != null) {
+        final int[] candidates = index.candidates(s.query.side.mz, s.query.side.intensity,
+            s.query.side.n, tolerance,
+            Math.min(MzatlasGcEiSpectralSimilarity.CANDIDATE_MIN_SHARED, minMatch),
+            MzatlasGcEiSpectralSimilarity.CANDIDATE_CAP, admitted, s.indexScratch);
+        for (final int row : candidates) {
           score(s, row, minMz, matches);
         }
+      } else {
+        for (int row = 0; row < entries.size(); row++) {
+          if (admitted.test(row)) {
+            score(s, row, minMz, matches);
+          }
+        }
       }
+      return matches;
+    } finally {
+      // assumption: every query prepares or clears the scratch it reads, so a state left by a failed
+      // query can be reused
+      states.offer(s);
     }
-    return matches;
+  }
+
+  /**
+   * Takes a state from the pool for one query; give it back with {@code states.offer}.
+   *
+   * @return a free state, new if all are in use
+   */
+  private @NotNull State acquire() {
+    final State s = states.poll();
+    return s != null ? s : new State(new GcEiScorer(function.isNominal()));
   }
 
   private void score(final State s, final int row, final double minMz,
@@ -94,7 +112,7 @@ final class MzatlasGcEiLibrarySearch implements LibrarySpectralSearch {
   }
 
   /**
-   * Per-thread state.
+   * Scratch for one query at a time, pooled in {@link #states}.
    */
   private static final class State {
 

@@ -12,6 +12,7 @@ import io.github.mzmine.util.scans.similarity.impl.mzatlas.GcEiScorer.Side;
 import io.github.mzmine.util.spectraldb.entry.SpectralLibraryEntry;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,7 +52,9 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
   private final GcEiMassResolution resolution;
   private final double minSimilarity;
   private final boolean useIndex;
-  private final ThreadLocal<Pairwise> pairwise;
+  // decision: scratch of pairwise matching is pooled on this function instead of in a ThreadLocal,
+  // so it is released with the function instead of staying in the long-lived worker threads
+  private final ConcurrentLinkedQueue<Pairwise> pairwise = new ConcurrentLinkedQueue<>();
 
   /**
    * required default constructor in module for initial instance in config
@@ -79,8 +82,6 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
     this.resolution = resolution;
     this.minSimilarity = minSimilarity;
     this.useIndex = useIndex;
-    final boolean nominal = isNominal();
-    pairwise = ThreadLocal.withInitial(() -> new Pairwise(new GcEiScorer(nominal)));
   }
 
   /**
@@ -95,12 +96,19 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
   @Override
   public @Nullable SpectralSimilarity getSimilarity(final MZTolerance mzTol, final int minMatch,
       final DataPoint[] library, final DataPoint[] query) {
-    final Pairwise state = pairwise.get();
-    final double[][] q = arrays(query);
-    final GcEiScorer.Tolerance tolerance = tolerance(mzTol);
-    state.scorer.prepareQuery(q[0], q[1], q[0].length, 0d, tolerance, state.query);
-    final double[][] lib = arrays(library);
-    return match(state.scorer, state.query, lib[0], lib[1], library.length, 0d, minMatch);
+    final Pairwise polled = pairwise.poll();
+    final Pairwise state = polled != null ? polled : new Pairwise(new GcEiScorer(isNominal()));
+    try {
+      final double[][] q = arrays(query);
+      final GcEiScorer.Tolerance tolerance = tolerance(mzTol);
+      state.scorer.prepareQuery(q[0], q[1], q[0].length, 0d, tolerance, state.query);
+      final double[][] lib = arrays(library);
+      return match(state.scorer, state.query, lib[0], lib[1], library.length, 0d, minMatch);
+    } finally {
+      // assumption: every pair prepares the scratch it reads, so a state left by a failed pair can
+      // be reused
+      pairwise.offer(state);
+    }
   }
 
   @Override
@@ -200,7 +208,7 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
   }
 
   /**
-   * Per-thread state of pairwise matching.
+   * Scratch of pairwise matching for one pair at a time, pooled in {@link #pairwise}.
    */
   private record Pairwise(GcEiScorer scorer, PreparedQuery query) {
 
