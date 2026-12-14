@@ -43,6 +43,7 @@ import io.github.mzmine.parameters.parametertypes.submodules.ParameterSetParamet
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZToleranceParameter;
 import java.util.Map;
+import org.apache.commons.lang3.ArrayUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -83,10 +84,22 @@ public class ModifiedCosineSpectralNetworkingParameters extends SimpleParameterS
       "Compares only the best MS2 scan (or all MS2 scans)", true);
 
   public ModifiedCosineSpectralNetworkingParameters() {
-    super(
-        "https://mzmine.github.io/mzmine_documentation/module_docs/group_spectral_net/molecular_networking.html",
-        MZ_TOLERANCE, spectraMergeSelect, MAX_MZ_DELTA, MIN_MATCH, MIN_COSINE_SIMILARITY,
-        signalFilters);
+    this(
+        "https://mzmine.github.io/mzmine_documentation/module_docs/group_spectral_net/molecular_networking.html");
+  }
+
+  /**
+   * For parameter sets that extend the networking parameters, such as the analog spectral library
+   * search.
+   *
+   * @param onlineHelpUrl        the documentation of the extending module
+   * @param additionalParameters added after the networking parameters
+   */
+  protected ModifiedCosineSpectralNetworkingParameters(@NotNull final String onlineHelpUrl,
+      @NotNull final Parameter<?>... additionalParameters) {
+    super(ArrayUtils.addAll(
+        new Parameter<?>[]{MZ_TOLERANCE, spectraMergeSelect, MAX_MZ_DELTA, MIN_MATCH,
+            MIN_COSINE_SIMILARITY, signalFilters}, additionalParameters), onlineHelpUrl);
   }
 
 

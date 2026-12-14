@@ -30,6 +30,7 @@ import io.github.mzmine.main.MZmineCore;
 import io.github.mzmine.modules.dataprocessing.group_spectral_networking.SignalFiltersParameters;
 import io.github.mzmine.modules.dataprocessing.group_spectral_networking.SpectralSignalFilter;
 import io.github.mzmine.modules.dataprocessing.group_spectral_networking.modified_cosine.ModifiedCosineSpectralNetworkingParameters;
+import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.impl.IonMobilitySupport;
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
@@ -38,6 +39,7 @@ import io.github.mzmine.parameters.parametertypes.IntegerParameter;
 import io.github.mzmine.parameters.parametertypes.submodules.ParameterSetParameter;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZToleranceParameter;
+import org.apache.commons.lang3.ArrayUtils;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -67,9 +69,22 @@ public class NoPrecursorCosineSpectralNetworkingParameters extends SimpleParamet
       new NoPrecursorSignalFiltersParameters());
 
   public NoPrecursorCosineSpectralNetworkingParameters() {
-    super(
-        "https://mzmine.github.io/mzmine_documentation/module_docs/group_spectral_net/molecular_networking.html",
-        MZ_TOLERANCE, MIN_MATCH, MIN_COSINE_SIMILARITY, signalFilters);
+    this(
+        "https://mzmine.github.io/mzmine_documentation/module_docs/group_spectral_net/molecular_networking.html");
+  }
+
+  /**
+   * For parameter sets that extend the networking parameters, such as the analog spectral library
+   * search.
+   *
+   * @param onlineHelpUrl        the documentation of the extending module
+   * @param additionalParameters added after the networking parameters
+   */
+  protected NoPrecursorCosineSpectralNetworkingParameters(@NotNull final String onlineHelpUrl,
+      @NotNull final Parameter<?>... additionalParameters) {
+    super(ArrayUtils.addAll(
+        new Parameter<?>[]{MZ_TOLERANCE, MIN_MATCH, MIN_COSINE_SIMILARITY, signalFilters},
+        additionalParameters), onlineHelpUrl);
   }
 
   public static void setAll(final ParameterSet param, final int minMatched, final double minCosine,

@@ -32,7 +32,6 @@ import io.github.mzmine.modules.batchmode.order.ModuleCategoryOrderCondition;
 import io.github.mzmine.modules.batchmode.order.ModuleOrderRecommendation;
 import io.github.mzmine.modules.batchmode.order.ModuleOrderRule;
 import io.github.mzmine.modules.batchmode.order.Ms2ScanPairingCondition;
-import io.github.mzmine.modules.dataprocessing.group_spectral_networking.SpectralNetworkingOptions;
 import io.github.mzmine.modules.impl.AbstractProcessingModule;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.taskcontrol.Task;
@@ -45,7 +44,10 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Searches feature list rows against a spectral library using the four spectral-networking
  * similarity algorithms (modified cosine, no-precursor cosine, MS2Deepscore, DREAMS) but with a
- * wide precursor window so chemical analogs are returned. Results are stored on the row in the
+ * wide precursor window so chemical analogs are returned. With mzmine pro and mzatlas databases
+ * selected, modified cosine also runs the mzatlas MS2 analog search and the cosine without
+ * precursor the mzatlas GC-EI similarity search ({@link AnalogSearchAlgorithm}). Results are stored
+ * on the row in the
  * {@link io.github.mzmine.datamodel.features.types.annotations.AnalogSpectralLibraryMatchesType}
  * data type as a list of {@link io.github.mzmine.util.spectraldb.entry.SpectralDBAnnotation}s.
  */
@@ -55,7 +57,8 @@ public class AnalogSpectralLibrarySearchModule extends AbstractProcessingModule 
 
   public AnalogSpectralLibrarySearchModule() {
     super(MODULE_NAME, AnalogSpectralLibrarySearchParameters.class, MZmineModuleCategory.ANNOTATION,
-        "Search feature list rows against a spectral library using analog (modification-aware) similarity.");
+        "Search feature list rows against imported spectral libraries and mzatlas databases using "
+            + "analog (modification-aware) similarity.");
   }
 
   @Override
@@ -67,20 +70,14 @@ public class AnalogSpectralLibrarySearchModule extends AbstractProcessingModule 
     if (featureLists.length == 0) {
       return ExitCode.OK;
     }
-    final SpectralNetworkingOptions algorithm = parameters.getValue(
-        AnalogSpectralLibrarySearchParameters.algorithm);
-    // one task for ALL feature lists in both modes:
+    // one task for ALL feature lists, which runs the imported-library and the mzatlas search one
+    // after the other, so both never add matches to the same row at once:
     //  - cosine path is row-parallel inside processCosine; per-list tasks would oversubscribe CPU
     //  - ML path computes library embeddings once and reuses them across feature lists; per-list
     //    tasks would each load the model AND re-embed the library
-    switch (algorithm) {
-      case MODIFIED_COSINE, COSINE_NO_PRECURSOR -> tasks.add(
-          new AnalogSpectralLibrarySearchCosineTask(project, parameters, featureLists,
-              moduleCallDate, this.getClass()));
-      case MS2_DEEPSCORE, DREAMS -> tasks.add(
-          new AnalogSpectralLibrarySearchMlTask(project, parameters, featureLists, moduleCallDate,
-              this.getClass()));
-    }
+    //  - the mzatlas engine parallelises each batch
+    tasks.add(new AnalogSpectralLibrarySearchTask(project, parameters, featureLists,
+        moduleCallDate));
     return ExitCode.OK;
   }
 
