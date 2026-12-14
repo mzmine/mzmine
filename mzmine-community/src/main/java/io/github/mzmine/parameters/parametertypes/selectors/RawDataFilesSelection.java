@@ -134,15 +134,17 @@ public class RawDataFilesSelection implements Cloneable {
       }
       case BATCH_LAST_FILES -> matchingFiles = getBatchLastFiles();
       case BY_METADATA -> {
-        List<RawDataFile> matchingDataFiles = ProjectService.getProject().getCurrentRawDataFiles();
-        if (includeMetadataSelection.isValid()) {
-          matchingDataFiles = includeMetadataSelection.getMatchingFiles(matchingDataFiles);
+        final boolean include = !MetadataListGroupsSelection.NONE.equals(includeMetadataSelection);
+        final boolean exclude = !MetadataListGroupsSelection.NONE.equals(excludeMetadataSelection);
+        // A missing inclusion matches nothing. An unresolved exclusion must not widen the input.
+        if ((!include && !exclude) || (exclude && !excludeMetadataSelection.isValid())) {
+          matchingFiles = new RawDataFile[0];
+        } else {
+          final List<RawDataFile> candidates = include ? includeMetadataSelection.getMatchingFiles()
+              : ProjectService.getProject().getCurrentRawDataFiles();
+          matchingFiles = (exclude ? excludeMetadataSelection.removeMatchingFilesCopy(candidates)
+              : candidates).toArray(RawDataFile[]::new);
         }
-        if (excludeMetadataSelection.isValid()) {
-          matchingDataFiles = excludeMetadataSelection.removeMatchingFilesCopy(matchingDataFiles);
-        }
-
-        matchingFiles = matchingDataFiles.toArray(new RawDataFile[0]);
       }
       default -> throw new IllegalStateException("Unexpected value: " + selectionType);
     }
