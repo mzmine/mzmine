@@ -66,8 +66,9 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
     return "Features";
   }
 
+  /** @return the selection, or an empty list if its tables are no longer in the project */
   @Override
-  public List<Feature> getValue() {
+  public @Nullable List<Feature> getValue() {
     if (referenceProject != null) {
       final var project = referenceProject.get();
       if (project == null || project != ProjectService.getProject()) {
@@ -85,7 +86,7 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
         }
       }
     }
-    return value;
+    return hasCurrentTables() ? value : List.of();
   }
 
   /**
@@ -94,7 +95,8 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
   @Override
   public void setValue(final @Nullable List<Feature> newValue) {
     value = newValue;
-    referenceProject = null;
+    referenceProject = newValue == null || newValue.isEmpty() ? null
+        : new WeakReference<>(ProjectService.getProject());
     deferredReferences = List.of();
     unresolvedReference = false;
   }
@@ -105,8 +107,10 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
    */
   @Override
   public boolean checkValue(final @NotNull Collection<String> errorMessages) {
-    getValue();
-    if (unresolvedReference || !matchesProject()) {
+    if (unresolvedReference) {
+      getValue();
+    }
+    if (unresolvedReference || !matchesProject() || !hasCurrentTables()) {
       errorMessages.add(INVALID_REFERENCE);
       return false;
     }
@@ -275,6 +279,16 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
   @Override
   public String getDescription() {
     return "Features that this module will take as its input.";
+  }
+
+  /** @return whether the current project still contains the original tables of all selections */
+  private boolean hasCurrentTables() {
+    if (value == null || value.isEmpty()) {
+      return true;
+    }
+    final var tables = ProjectService.getProject().getCurrentFeatureLists();
+    return value.stream().allMatch(feature -> tables.stream()
+        .anyMatch(table -> table == feature.getFeatureList()));
   }
 
   @Override

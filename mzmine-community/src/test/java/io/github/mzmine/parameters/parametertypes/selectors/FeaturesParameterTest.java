@@ -83,6 +83,50 @@ class FeaturesParameterTest {
   }
 
   @Test
+  void resolvedReferencesCannotBeSavedIntoAnotherProject() throws Exception {
+    final var parameter = new FeaturesParameter();
+    parameter.loadValueFromXML(reference(3));
+    Assertions.assertEquals(List.of(chosen), parameter.getValue());
+    final var copy = parameter.cloneParameter();
+
+    final var otherProject = new MZmineProjectImpl();
+    ProjectService.getProjectManager().setCurrentProject(otherProject);
+    // Sharing a table does not transfer a saved selection to the other project.
+    otherProject.addFeatureList(table);
+    assertUnavailable(copy);
+  }
+
+  @Test
+  void removingATableInvalidatesAnAlreadyResolvedArchiveSelection() throws Exception {
+    final var parameter = new FeaturesParameter();
+    final var saved = reference(3);
+    FeaturesParameter.loadProjectReferencesLater(project, () -> parameter.loadValueFromXML(saved));
+    Assertions.assertEquals(List.of(chosen), parameter.getValue());
+
+    project.removeFeatureList(table);
+    assertUnavailable(parameter);
+  }
+
+  @Test
+  void aManualSelectionCannotBeSavedAfterSwitchingProjects() throws Exception {
+    final var parameter = new FeaturesParameter();
+    parameter.setValue(List.of(chosen));
+    ProjectService.getProjectManager().setCurrentProject(new MZmineProjectImpl());
+    assertUnavailable(parameter);
+  }
+
+  /**
+   * @param parameter selection whose original feature table is no longer available
+   */
+  private void assertUnavailable(final @NotNull FeaturesParameter parameter) throws Exception {
+    final var xml = XMLUtils.newDocument().createElement("parameter");
+    parameter.saveValueToXML(xml);
+    Assertions.assertFalse(xml.hasChildNodes());
+    Assertions.assertTrue(parameter.getValue().isEmpty());
+    Assertions.assertFalse(parameter.checkValue(new ArrayList<>()));
+  }
+
+  @Test
   void roundTripsSelectionByProjectTableRowIdAndRawFile() throws Exception {
     final var configured = new FeaturesParameter();
     configured.setValue(List.of(alternate, chosen));
