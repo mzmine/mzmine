@@ -61,6 +61,17 @@ public interface MzatlasDatabasesHooks {
   }
 
   /**
+   * The release formats the bundled engine reads, to flag releases it would skip. Called on the
+   * JavaFX thread, so it does not start the engine.
+   *
+   * @return the formats, or {@code null} if they are not known: without a registration, or when the
+   * engine does not report them. Then no release is flagged.
+   */
+  default @Nullable MzatlasReleaseFormats supportedReleaseFormats() {
+    return null;
+  }
+
+  /**
    * The mzatlas part of one spectral library search. {@link UnifiedSpectralLibrarySearchTask} calls
    * this on its own thread, so it may start the engine, and then runs the returned task on that
    * thread after the imported libraries, forwarding a cancel. The task adds its matches to the

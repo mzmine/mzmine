@@ -56,14 +56,22 @@ public final class MzatlasArchive {
   }
 
   /**
-   * Read the release of an mzatlas database file.
+   * Read the release of an mzatlas database file. A release in a format the bundled engine does
+   * not read ({@link MzatlasDatabasesHooks#supportedReleaseFormats()}) cannot be installed, so it
+   * does not replace an installed release the engine can use.
    *
    * @param file a {@code .mzatlas} or {@code .mzatlas.zip} file
    * @return its release; {@link MzatlasArchiveRelease#problem()} says why it cannot be installed
    * @throws IOException if the file is not readable or holds no valid manifest
    */
   public static @NotNull MzatlasArchiveRelease read(@NotNull File file) throws IOException {
-    return isCompressed(file) ? readCompressed(file) : readArchive(file);
+    final MzatlasArchiveRelease release =
+        isCompressed(file) ? readCompressed(file) : readArchive(file);
+    final MzatlasReleaseFormats formats = MzatlasDatabasesHooks.HOOKS.get()
+        .supportedReleaseFormats();
+    final String incompatible =
+        formats == null ? null : formats.compatibilityOf(release.manifest()).problem();
+    return incompatible == null ? release : release.withProblem(incompatible);
   }
 
   /**

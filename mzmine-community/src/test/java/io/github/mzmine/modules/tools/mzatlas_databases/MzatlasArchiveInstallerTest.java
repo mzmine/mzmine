@@ -22,6 +22,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.stream.Stream;
 import java.util.zip.CRC32;
@@ -67,7 +68,7 @@ class MzatlasArchiveInstallerTest {
       return """
           {"schema": 2, "database_id": "%s", "database_version": "%s",%s
            "catalog": {"file": "catalog.mzcat", "sha256": "%s", "n_compounds": 2},
-           "shards": [{"asset_file": "spectra/a.mzspec", "asset_sha256": "%s",
+           "shards": [{"asset_file": "spectra/a.mzspec", "asset_sha256": "%s", "format_version": 2,
              "indexes": [{"file": "indexes/a.mzidx", "sha256": "%s"}]}]}
           """.formatted(id, version, updatedAt == null ? "" : " \"updated_at\": " + updatedAt + ",",
           sha(files.get("catalog.mzcat")), sha(files.get("spectra/a.mzspec")),
@@ -287,6 +288,36 @@ class MzatlasArchiveInstallerTest {
     release.entries().forEach((name, bytes) -> atRoot.put(name.replace("testdb/", ""), bytes));
     assertNull(MzatlasArchive.read(stored(root.resolve("root.mzatlas").toFile(), atRoot, BUILT))
         .problem());
+  }
+
+  @Test
+  void releasesTheEngineCannotReadCannotBeInstalled() throws IOException {
+    final File archive = archive("testdb.mzatlas", Release.of("testdb", "1", BUILT, "v1"));
+    final Path folder = Files.createDirectories(root.resolve("library"));
+    final MzatlasDatabasesHooks previous = MzatlasDatabasesHooks.HOOKS.get();
+    try {
+      // the release has schema 2 and shard format 2
+      useFormats(Set.of(2), Set.of(2));
+      assertNull(MzatlasArchive.read(archive).problem());
+      useFormats(Set.of(3), Set.of(2));
+      assertProblem(archive, "install a newer release", folder);
+      useFormats(Set.of(2), Set.of(1));
+      assertProblem(archive, "needs a newer mzmine", folder);
+    } finally {
+      MzatlasDatabasesHooks.HOOKS.set(previous);
+    }
+    // unknown formats flag nothing
+    assertNull(MzatlasArchive.read(archive).problem());
+  }
+
+  private static void useFormats(Set<Integer> schemas, Set<Integer> shardFormats) {
+    final MzatlasReleaseFormats formats = new MzatlasReleaseFormats(schemas, shardFormats);
+    MzatlasDatabasesHooks.HOOKS.set(new MzatlasDatabasesHooks() {
+      @Override
+      public MzatlasReleaseFormats supportedReleaseFormats() {
+        return formats;
+      }
+    });
   }
 
   @Test
