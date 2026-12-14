@@ -115,6 +115,15 @@ class RawDataSavingUtilsTest {
         Set.of(saved.getValue(MassCalibrationParameters.dataFiles).getMatchingRawDataFiles()));
     final var copy = saved.getParameter(MassCalibrationParameters.biasEstimationMethod);
     Assertions.assertNull(ParameterUtils.diff(model, copy));
+
+    // OLS was selected, so the saved KNN settings did not affect this calibration.
+    final var knn = BiasEstimationChoice.KNN_REGRESSION.toString();
+    final var neighbors = MassCalibrationParameters.nearestNeighborsPercentage;
+    final double originalPercentage = model.getChoices().get(knn).getValue(neighbors);
+    copy.getChoices().get(knn).setParameter(neighbors, originalPercentage + 1);
+    Assertions.assertEquals(originalPercentage, model.getChoices().get(knn).getValue(neighbors));
+    Assertions.assertNull(ParameterUtils.diff(model, copy));
+
     final var degree = MassCalibrationParameters.polynomialDegree;
     final var originalSettings = model.getValue().getCurrentChoiceParameterSet();
     final int originalDegree = originalSettings.getValue(degree);

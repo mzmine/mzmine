@@ -117,7 +117,7 @@ public class NestedComboParameter implements UserParameter<NestedCombo, NestedCo
 
   /**
    * @param other parameter to compare with this one
-   * @return whether the selected choice and all saved branch settings are equal
+   * @return whether the selected choice and its active settings are equal
    */
   @Override
   public boolean valueEquals(final @Nullable Parameter<?> other) {
@@ -127,13 +127,12 @@ public class NestedComboParameter implements UserParameter<NestedCombo, NestedCo
     if (value == null || combo.value == null) {
       return value == combo.value;
     }
-    // Applied methods keep independent copies of every branch, including inactive settings.
-    final var branches = value.getChoices();
-    final var otherBranches = combo.value.getChoices();
-    return Objects.equals(value.getCurrentChoice(), combo.value.getCurrentChoice())
-        && branches.keySet().equals(otherBranches.keySet())
-        && branches.entrySet().stream().allMatch(entry -> ParameterUtils.equalValues(
-            entry.getValue(), otherBranches.get(entry.getKey()), false, false));
+    final String choice = value.getCurrentChoice();
+    if (!Objects.equals(choice, combo.value.getCurrentChoice())) {
+      return false;
+    }
+    return choice == null || ParameterUtils.equalValues(value.getCurrentChoiceParameterSet(),
+        combo.value.getCurrentChoiceParameterSet(), false, false);
   }
 
   @Override
