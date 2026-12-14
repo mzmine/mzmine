@@ -130,7 +130,6 @@ import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.HandleExtraColu
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.LocalCSVDatabaseSearchModule;
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.LocalCSVDatabaseSearchParameters;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasMatchingAlgorithm;
-import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasSearchHooks;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchModule;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchParameters;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_analog_search.AnalogSpectralLibrarySearchModule;
@@ -190,6 +189,7 @@ import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.MassSp
 import io.github.mzmine.modules.tools.fraggraphdashboard.fraggraph.FragmentUtils;
 import io.github.mzmine.modules.tools.isotopepatternscore.IsotopePatternScoreParameters;
 import io.github.mzmine.modules.tools.msmsscore.MSMSScoreParameters;
+import io.github.mzmine.modules.tools.mzatlas_databases.MzatlasDatabasesHooks;
 import io.github.mzmine.modules.visualization.projectmetadata.SampleType;
 import io.github.mzmine.modules.visualization.projectmetadata.SampleTypeFilter;
 import io.github.mzmine.modules.visualization.projectmetadata.extract.SampleMetadataExtractionParameters;
@@ -1440,7 +1440,7 @@ public abstract class BaseWizardBatchBuilder extends WizardBatchBuilder {
    * {@link MzatlasMatchingAlgorithm#AUTO_IDENTITY} algorithm with its defaults: GC-EI
    * pseudo-spectra are searched as GC-EI and fragment scans as MS2, with the m/z tolerances of the
    * data. The step is added if library files are selected or mzatlas databases are installed
-   * ({@link MzatlasSearchHooks#hasInstalledDatabases()}).
+   * ({@link MzatlasDatabasesHooks#hasInstalledDatabases()}).
    *
    * @param q                         the batch queue
    * @param libraryGenerationWorkflow true if the batch generates the library it searches: the
@@ -1451,7 +1451,7 @@ public abstract class BaseWizardBatchBuilder extends WizardBatchBuilder {
       final boolean libraryGenerationWorkflow,
       final @NotNull SpectraMergeSelectPresets mergePreset) {
     if (!libraryGenerationWorkflow && !checkLibraryFiles()
-        && !UnifiedSpectralLibrarySearchModule.getHooks().hasInstalledDatabases()) {
+        && !MzatlasDatabasesHooks.HOOKS.get().hasInstalledDatabases()) {
       return;
     }
 

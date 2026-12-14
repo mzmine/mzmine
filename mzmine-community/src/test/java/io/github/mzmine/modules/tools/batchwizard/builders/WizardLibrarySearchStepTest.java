@@ -6,7 +6,6 @@ import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.PresetSi
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.options.SpectraMergeSelectModuleOptions;
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.options.SpectraMergeSelectPresets;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasMatchingAlgorithm;
-import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasSearchHooks;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchModule;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchParameters;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.SpectralLibrarySearchModule;
@@ -28,6 +27,7 @@ import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.Workfl
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.workflows.WorkflowDDA;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.workflows.WorkflowDeconvolution;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.workflows.WorkflowLibraryGeneration;
+import io.github.mzmine.modules.tools.mzatlas_databases.MzatlasDatabasesHooks;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.ParameterUtils;
 import io.github.mzmine.parameters.parametertypes.selectors.SpectralLibrarySelectionType;
@@ -88,8 +88,8 @@ class WizardLibrarySearchStepTest {
 
   @Test
   void installedDatabasesAddLibrarySearchWithoutLibraryFiles() {
-    final MzatlasSearchHooks previous = UnifiedSpectralLibrarySearchModule.getHooks();
-    UnifiedSpectralLibrarySearchModule.setHooks(new MzatlasSearchHooks() {
+    final MzatlasDatabasesHooks previous = MzatlasDatabasesHooks.HOOKS.get();
+    MzatlasDatabasesHooks.HOOKS.set(new MzatlasDatabasesHooks() {
       @Override
       public boolean hasInstalledDatabases() {
         return true;
@@ -103,7 +103,7 @@ class WizardLibrarySearchStepTest {
       assertAutoIdentity(search, SpectraMergeSelectPresets.REPRESENTATIVE_SCANS);
       Assertions.assertTrue(search.getValue(UnifiedSpectralLibrarySearchParameters.databases));
     } finally {
-      UnifiedSpectralLibrarySearchModule.setHooks(previous);
+      MzatlasDatabasesHooks.HOOKS.set(previous);
     }
   }
 
