@@ -43,7 +43,7 @@ import org.w3c.dom.Element;
  * stay readable.
  */
 public class MzatlasDatabaseSelectionParameter extends
-    AbstractParameter<MzatlasDatabaseSelectionParameter.Value, MzatlasDatabaseSelectionComponent> {
+    AbstractParameter<MzatlasSelection, MzatlasDatabaseSelectionComponent> {
 
   /** Selects every installed database; the default. */
   public static final String ALL = "ALL";
@@ -56,39 +56,7 @@ public class MzatlasDatabaseSelectionParameter extends
    */
   static final boolean DEFAULT_INCLUDE_LR_MS2 = true;
 
-  /**
-   * The selected databases and filters.
-   *
-   * @param tokens                  {@code ALL}, group tags, or database ids
-   * @param includeLowResolutionMs2 also search the low-resolution MS2 shards of the selected
-   *                                databases; on by default, since many compounds have only such
-   *                                spectra (on the NIST MS/MS gate a third of the held-out
-   *                                positive-mode compounds, mzatlas doc 10 §4)
-   * @param includeNonCommercial    also return library spectra whose license forbids commercial
-   *                                use (CC BY-NC families of open databases); off by default.
-   *                                Licensed databases such as NIST gate their content with their
-   *                                key and have no such spectra.
-   */
-  public record Value(@NotNull List<String> tokens, boolean includeLowResolutionMs2,
-                      boolean includeNonCommercial) {
-
-    public Value {
-      tokens = List.copyOf(orAll(clean(tokens)));
-    }
-
-    /**
-     * The given tokens with the default filters: low resolution MS2 included, non-commercial left
-     * out.
-     *
-     * @param tokens the selected tokens; {@code null} or empty selects all databases
-     * @return the selection with the default filters
-     */
-    public static @NotNull Value of(@Nullable List<String> tokens) {
-      return new Value(tokens == null ? List.of() : tokens, DEFAULT_INCLUDE_LR_MS2, false);
-    }
-  }
-
-  private Value value;
+  private MzatlasSelection value;
 
   public MzatlasDatabaseSelectionParameter() {
     super("mzatlas databases", """
@@ -100,17 +68,17 @@ public class MzatlasDatabaseSelectionParameter extends
         returns open-library spectra whose license forbids commercial use (CC BY-NC); each hit \
         names its license and contributor. Install databases under Tools > Libraries > mzatlas \
         databases. Off searches the imported spectral libraries only.""",
-        Value.of(List.of(ALL)));
+        MzatlasSelection.of(List.of(ALL)));
   }
 
   @Override
-  public Value getValue() {
+  public MzatlasSelection getValue() {
     return value;
   }
 
   @Override
-  public void setValue(@Nullable Value newValue) {
-    value = newValue == null ? Value.of(null) : newValue;
+  public void setValue(@Nullable MzatlasSelection newValue) {
+    value = newValue == null ? MzatlasSelection.of(null) : newValue;
   }
 
   /**
@@ -151,7 +119,7 @@ public class MzatlasDatabaseSelectionParameter extends
     final boolean includeLowResolutionMs2 =
         xmlElement.hasAttribute(INCLUDE_LR_MS2_ATTRIBUTE) ? Boolean.parseBoolean(
             xmlElement.getAttribute(INCLUDE_LR_MS2_ATTRIBUTE)) : DEFAULT_INCLUDE_LR_MS2;
-    setValue(new Value(parse(xmlElement.getTextContent()), includeLowResolutionMs2,
+    setValue(new MzatlasSelection(parse(xmlElement.getTextContent()), includeLowResolutionMs2,
         Boolean.parseBoolean(xmlElement.getAttribute(INCLUDE_NON_COMMERCIAL_ATTRIBUTE))));
   }
 
@@ -177,14 +145,14 @@ public class MzatlasDatabaseSelectionParameter extends
 
   @Override
   public void setValueFromComponent(MzatlasDatabaseSelectionComponent component) {
-    setValue(new Value(component.getValue(), component.isIncludeLowResolutionMs2(),
+    setValue(new MzatlasSelection(component.getValue(), component.isIncludeLowResolutionMs2(),
         component.isIncludeNonCommercial()));
   }
 
   @Override
   public void setValueToComponent(MzatlasDatabaseSelectionComponent component,
-      @Nullable Value newValue) {
-    final Value shown = newValue == null ? Value.of(null) : newValue;
+      @Nullable MzatlasSelection newValue) {
+    final MzatlasSelection shown = newValue == null ? MzatlasSelection.of(null) : newValue;
     component.setValue(shown.tokens());
     component.setIncludeLowResolutionMs2(shown.includeLowResolutionMs2());
     component.setIncludeNonCommercial(shown.includeNonCommercial());

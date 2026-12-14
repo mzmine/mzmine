@@ -128,10 +128,9 @@ class UnifiedSpectralLibrarySearchParametersTest {
     assertTrue(parameter.getValue().includeLowResolutionMs2(),
         "low resolution MS2 is on by default");
     assertFalse(parameter.getValue().includeNonCommercial(), "NC is off by default");
-    parameter.setValue(MzatlasDatabaseSelectionParameter.Value.of(List.of()));
+    parameter.setValue(MzatlasSelection.of(List.of()));
     assertEquals(List.of("ALL"), parameter.getValue().tokens(), "blank is the default");
-    parameter.setValue(
-        new MzatlasDatabaseSelectionParameter.Value(List.of("open", "nist26"), true, true));
+    parameter.setValue(new MzatlasSelection(List.of("open", "nist26"), true, true));
     assertEquals(parameter.getValue(), parameter.cloneParameter().getValue());
     assertEquals("All databases", MzatlasDatabaseSelectionComponent.summary(List.of("ALL")));
     assertEquals("open, nist26 + low resolution MS2",
@@ -150,8 +149,7 @@ class UnifiedSpectralLibrarySearchParametersTest {
     for (final boolean lowResolution : new boolean[]{false, true}) {
       for (final boolean nonCommercial : new boolean[]{false, true}) {
         final Element element = document.createElement("parameter");
-        saved.setValue(new MzatlasDatabaseSelectionParameter.Value(List.of("nist26"), lowResolution,
-            nonCommercial));
+        saved.setValue(new MzatlasSelection(List.of("nist26"), lowResolution, nonCommercial));
         saved.saveValueToXML(element);
         assertEquals("nist26", element.getTextContent());
         assertEquals(Boolean.toString(lowResolution), element.getAttribute("include_lr_ms2"));
@@ -166,7 +164,7 @@ class UnifiedSpectralLibrarySearchParametersTest {
     bare.setTextContent("nist26");
     final MzatlasDatabaseSelectionParameter loaded = new MzatlasDatabaseSelectionParameter();
     loaded.loadValueFromXML(bare);
-    assertEquals(MzatlasDatabaseSelectionParameter.Value.of(List.of("nist26")), loaded.getValue());
+    assertEquals(MzatlasSelection.of(List.of("nist26")), loaded.getValue());
     assertTrue(loaded.getValue().includeLowResolutionMs2());
     assertFalse(loaded.getValue().includeNonCommercial());
   }
