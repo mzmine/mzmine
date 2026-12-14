@@ -83,12 +83,12 @@ public abstract class SpectralDBParser {
    * <p>
    * Caller should check for profile mode spectra with zero intensity signals
    *
-   * @param library the source library, if known
+   * @param library the library being parsed
    * @param errors  collects parsing errors
    * @param entry   parsed library entry
    * @return whether the entry was imported
    */
-  protected boolean addLibraryEntry(@Nullable final SpectralLibrary library,
+  protected boolean addLibraryEntry(@NotNull final SpectralLibrary library,
       @NotNull final LibraryParsingErrors errors, @NotNull final SpectralLibraryEntry entry) {
     // zero intensity may be due to normalization and then number formatting
     // or too many (50%) zero values may be profile spectrum
@@ -106,9 +106,8 @@ public abstract class SpectralDBParser {
       return false;
     }
 
-    // decision: Create the published entry with its source library after filtering.
     final SpectralLibraryEntry filtered = SpectralLibraryEntryFactory.create(
-        library == null ? null : library.getStorage(), entry.getFields(), zeroFiltered, library);
+        library.getStorage(), entry.getFields(), zeroFiltered, library);
     synchronized (LOCK) {
       // need double lock as list changes inside
       synchronized (list) {

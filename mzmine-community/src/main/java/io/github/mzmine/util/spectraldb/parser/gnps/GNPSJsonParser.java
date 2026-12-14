@@ -81,8 +81,7 @@ public class GNPSJsonParser extends SpectralDBParser {
     // progress from the bytes consumed, the file is streamed once
     initByteProgress(dataBaseFile);
 
-    final LibraryParsingErrors errors = new LibraryParsingErrors(
-        library != null ? library.getName() : dataBaseFile.getName());
+    final LibraryParsingErrors errors = new LibraryParsingErrors(library.getName());
 
     int error = 0;
     final ObjectMapper mapper = JsonUtils.MAPPER;

@@ -380,6 +380,8 @@ public class RegularScanTypesTest {
     Assertions.assertEquals(first.getIonizationType(), firstLoaded.getIonizationType());
     Assertions.assertEquals(first.getMsMsScore(), firstLoaded.getMsMsScore());
     Assertions.assertEquals(first.getAccurateMz(), firstLoaded.getAccurateMz());
+    Assertions.assertNotNull(first.getDatabaseReference().version());
+    Assertions.assertSame(first.getDatabaseReference(), firstLoaded.getDatabaseReference());
 
     final MatchedLipid second = value.get(1);
     final MatchedLipid secondLoaded = loaded.get(1);

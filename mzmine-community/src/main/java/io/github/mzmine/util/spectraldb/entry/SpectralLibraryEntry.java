@@ -30,6 +30,7 @@ import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.MassList;
 import io.github.mzmine.datamodel.PolarityType;
 import io.github.mzmine.datamodel.features.ModularDataModel;
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
 import io.github.mzmine.datamodel.features.types.DataType;
 import io.github.mzmine.datamodel.features.types.DataTypes;
 import io.github.mzmine.datamodel.features.types.annotations.MolecularStructureType;
@@ -266,13 +267,13 @@ public interface SpectralLibraryEntry extends MassList {
   /**
    * @return the source metadata, if known
    */
-  @Nullable SpectralLibraryReference getLibraryReference();
+  @Nullable DatabaseReference getLibraryReference();
 
   /**
    * @return the source library name, if known
    */
   default @Nullable String getLibraryName() {
-    final SpectralLibraryReference reference = getLibraryReference();
+    final DatabaseReference reference = getLibraryReference();
     return reference == null ? null : reference.name();
   }
 
@@ -280,7 +281,7 @@ public interface SpectralLibraryEntry extends MassList {
    * @return the source library file, if known
    */
   default @Nullable File getLibraryPath() {
-    final SpectralLibraryReference reference = getLibraryReference();
+    final DatabaseReference reference = getLibraryReference();
     return reference == null ? null : reference.path();
   }
 
@@ -288,7 +289,7 @@ public interface SpectralLibraryEntry extends MassList {
    * @return the source library version, if known
    */
   default @Nullable String getLibraryVersion() {
-    final SpectralLibraryReference reference = getLibraryReference();
+    final DatabaseReference reference = getLibraryReference();
     return reference == null ? null : reference.version();
   }
 

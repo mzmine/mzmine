@@ -29,6 +29,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
+import io.github.mzmine.datamodel.features.types.annotations.DatabaseReferenceType;
+import io.github.mzmine.datamodel.features.types.annotations.SpectralLibraryMatchesType;
 import io.github.mzmine.datamodel.identities.iontype.IonPartParsingException;
 import io.github.mzmine.datamodel.identities.iontype.IonType;
 import io.github.mzmine.datamodel.identities.iontype.IonTypeParser;
@@ -62,9 +65,9 @@ class SpectralDBEntryTest {
     Assertions.assertSame(library, first.getLibrary());
     Assertions.assertSame(first.getLibraryReference(), second.getLibraryReference());
     Assertions.assertSame(first.getLibraryReference(),
-        SpectralLibraryReference.of("Example library", new File(path.getPath()), "v2"));
+        DatabaseReference.of("Example library", new File(path.getPath()), "v2"));
     Assertions.assertNotSame(first.getLibraryReference(),
-        SpectralLibraryReference.of("Example library", path, "v3"));
+        DatabaseReference.of("Example library", path, "v3"));
     Assertions.assertEquals(hashBeforeAdding, first.hashCode());
     Assertions.assertEquals(new SpectralDBEntry(null, new double[0], new double[0]), first);
 
@@ -99,6 +102,22 @@ class SpectralDBEntryTest {
     Assertions.assertSame(subset.getReference(), copy.getLibraryReference());
     copy.putIfNotNull(DBEntryField.NAME, "Edited");
     Assertions.assertEquals("Original", original.getOrElse(DBEntryField.NAME, ""));
+  }
+
+  @Test
+  void spectralMatchColumnExposesTheDatabaseReference() {
+    final SpectralLibrary library = new SpectralLibrary(null, "Example library",
+        new File("example.msp"), "v2");
+    final SpectralDBEntry entry = new SpectralDBEntry(null, new double[0], new double[0], library);
+    final SpectralDBAnnotation match = new SpectralDBAnnotation(entry, null, null, null, null, null,
+        null);
+    final var matchesType = new SpectralLibraryMatchesType();
+    final var sourceType = new DatabaseReferenceType();
+    final int column = matchesType.getSubDataTypes().indexOf(sourceType);
+
+    Assertions.assertTrue(column >= 0);
+    Assertions.assertSame(library.getReference(), matchesType.getSubColValue(column, List.of(match)));
+    Assertions.assertEquals("Example library", sourceType.getFormattedString(library.getReference()));
   }
 
   @Test

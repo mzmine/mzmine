@@ -259,7 +259,18 @@ public interface FeatureAnnotation {
     return MZmineCore.getConfiguration().getScoreFormat().format(score);
   }
 
-  @Nullable String getDatabase();
+  /**
+   * @return provenance of the annotation, if known
+   */
+  @Nullable DatabaseReference getDatabaseReference();
+
+  /**
+   * @return the name of the annotation source, if known
+   */
+  default @Nullable String getDatabase() {
+    final DatabaseReference reference = getDatabaseReference();
+    return reference == null ? null : reference.name();
+  }
 
   /**
    * @return the best name identifier in order of {@link CompoundNameIdentifier}

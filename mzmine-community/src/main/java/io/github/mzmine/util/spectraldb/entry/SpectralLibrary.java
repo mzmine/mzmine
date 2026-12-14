@@ -25,6 +25,7 @@
 
 package io.github.mzmine.util.spectraldb.entry;
 
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
 import io.github.mzmine.datamodel.features.types.DataType;
 import io.github.mzmine.util.MemoryMapStorage;
 import java.io.File;
@@ -48,7 +49,7 @@ import org.jetbrains.annotations.Nullable;
 public class SpectralLibrary {
 
   private final @NotNull File path;
-  private final @NotNull SpectralLibraryReference reference;
+  private final @NotNull DatabaseReference reference;
   private final @NotNull WeakReference<SpectralLibrary> weakReference = new WeakReference<>(this);
   // spectra
   private final @NotNull ArrayList<SpectralLibraryEntry> entries = new ArrayList<>(1024);
@@ -77,13 +78,13 @@ public class SpectralLibrary {
       @NotNull final File path, @Nullable final String version) {
     this.storage = storage;
     this.path = path;
-    reference = SpectralLibraryReference.of(name, path, version);
+    reference = DatabaseReference.of(name, path, version);
   }
 
   /**
    * @return source metadata shared with entries from this library
    */
-  public @NotNull SpectralLibraryReference getReference() {
+  public @NotNull DatabaseReference getReference() {
     return reference;
   }
 
