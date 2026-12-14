@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.logging.Logger;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -57,9 +58,10 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
     return name;
   }
 
+  /** @return the selection, or an empty list if its tables are no longer in the project */
   @Override
-  public List<Feature> getValue() {
-    return value;
+  public @Nullable List<Feature> getValue() {
+    return hasCurrentTables() ? value : List.of();
   }
 
   @Override
@@ -67,8 +69,17 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
     this.value = newValue;
   }
 
+  /**
+   * @param errorMessages receives an actionable error if a selection is no longer available
+   * @return whether the selection can be used
+   */
   @Override
-  public boolean checkValue(Collection<String> errorMessages) {
+  public boolean checkValue(final @NotNull Collection<String> errorMessages) {
+    if (!hasCurrentTables()) {
+      errorMessages.add(
+          "A selected feature list is no longer in the current project. Reselect the feature.");
+      return false;
+    }
     return true;
   }
 
@@ -157,6 +168,16 @@ public class FeaturesParameter implements UserParameter<List<Feature>, FeaturesC
   @Override
   public String getDescription() {
     return "Features that this module will take as its input.";
+  }
+
+  /** @return whether the current project still contains the original tables of all selections */
+  private boolean hasCurrentTables() {
+    if (value == null || value.isEmpty()) {
+      return true;
+    }
+    final var tables = ProjectService.getProject().getCurrentFeatureLists();
+    return value.stream().allMatch(feature -> tables.stream()
+        .anyMatch(table -> table == feature.getFeatureList()));
   }
 
   @Override
