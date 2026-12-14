@@ -16,6 +16,17 @@ import org.jetbrains.annotations.Nullable;
 public interface MzatlasSearchHooks {
 
   /**
+   * Whether mzatlas databases are installed for the search, for example to decide if the batch
+   * wizard adds a spectral library search without imported libraries. Called on the JavaFX
+   * thread, so it checks the database folders on disk and does not start the engine.
+   *
+   * @return true if at least one mzatlas database is installed; false without a registration
+   */
+  default boolean hasInstalledDatabases() {
+    return false;
+  }
+
+  /**
    * The mzatlas part of one spectral library search. {@link UnifiedSpectralLibrarySearchTask} calls
    * this on its own thread, so it may start the engine, and then runs the returned task on that
    * thread after the imported libraries, forwarding a cancel. The task adds its matches to the
