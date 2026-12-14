@@ -37,9 +37,6 @@ import io.github.mzmine.modules.dataprocessing.featdet_spectraldeconvolutiongc.S
 import io.github.mzmine.modules.dataprocessing.featdet_spectraldeconvolutiongc.SpectralDeconvolutionGCParameters;
 import io.github.mzmine.modules.dataprocessing.featdet_spectraldeconvolutiongc.rtgroupingandsharecorrelation.RtGroupingAndShapeCorrelationParameters;
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.options.SpectraMergeSelectPresets;
-import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.AdvancedSpectralLibrarySearchParameters;
-import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.SpectralLibrarySearchModule;
-import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.SpectralLibrarySearchParameters;
 import io.github.mzmine.modules.dataprocessing.norm_rtcalibration.RTCorrectionModule;
 import io.github.mzmine.modules.dataprocessing.norm_rtcalibration.RTCorrectionParameters;
 import io.github.mzmine.modules.impl.MZmineProcessingStepImpl;
@@ -55,10 +52,8 @@ import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.OptionalValue;
 import io.github.mzmine.parameters.parametertypes.OriginalFeatureListHandlingParameter.OriginalFeatureListOption;
 import io.github.mzmine.parameters.parametertypes.absoluterelative.AbsoluteAndRelativeInt;
-import io.github.mzmine.parameters.parametertypes.combowithinput.MsLevelFilter;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelectionType;
-import io.github.mzmine.parameters.parametertypes.selectors.SpectralLibrarySelection;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.parameters.parametertypes.tolerances.RTTolerance;
 import io.github.mzmine.util.files.FileAndPathUtil;
@@ -168,7 +163,8 @@ public class WizardBatchBuilderGcEiDeconvolution extends BaseWizardBatchBuilder 
     if (applySpectralNetworking) {
       makeAndAddSpectralNetworkingSteps(q, isExportActive, exportPath, true);
     }
-    makeAndAddLibrarySearchMS1Step(q, false);
+    // one merged pseudo-spectrum per row; Auto identity searches it as GC-EI
+    makeAndAddLibrarySearchStep(q, false, SpectraMergeSelectPresets.SINGLE_MERGED_SCAN);
 
     if (isExportActive && exportPath != null) {
       if (exportGnps) {
@@ -243,57 +239,6 @@ public class WizardBatchBuilderGcEiDeconvolution extends BaseWizardBatchBuilder 
     q.add(
         new MZmineProcessingStepImpl<>(MZmineCore.getModuleInstance(GCAlignerModule.class), param));
   }
-
-  private void makeAndAddLibrarySearchMS1Step(final BatchQueue q,
-      boolean libraryGenerationWorkflow) {
-    if (!libraryGenerationWorkflow && !checkLibraryFiles()) {
-      return;
-    }
-
-    ParameterSet param = MZmineCore.getConfiguration()
-        .getModuleParameters(SpectralLibrarySearchModule.class).cloneParameterSet();
-
-    param.setParameter(SpectralLibrarySearchParameters.peakLists,
-        new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS));
-    param.setParameter(SpectralLibrarySearchParameters.libraries, new SpectralLibrarySelection());
-
-    // merging and selection to representative scan
-    param.getParameter(SpectralLibrarySearchParameters.spectraMergeSelect)
-        .setSimplePreset(SpectraMergeSelectPresets.SINGLE_MERGED_SCAN, mzTolScans);
-
-    param.setParameter(SpectralLibrarySearchParameters.msLevelFilter, MsLevelFilter.of(1));
-
-    param.setParameter(SpectralLibrarySearchParameters.mzTolerancePrecursor,
-        new MZTolerance(mzTolScans.getMzTolerance(), mzTolScans.getPpmTolerance()));
-    param.setParameter(SpectralLibrarySearchParameters.mzTolerance,
-        new MZTolerance(mzTolScans.getMzTolerance(), mzTolScans.getPpmTolerance()));
-    param.setParameter(SpectralLibrarySearchParameters.removePrecursor, false);
-    param.setParameter(SpectralLibrarySearchParameters.minMatch, 8);
-    // similarity
-    var simFunction = param.getParameter(SpectralLibrarySearchParameters.similarityFunction);
-    simFunction.setValue(SpectralSimilarityFunctions.NIST_COMPOSITE_COSINE);
-    var weightedCosineParam = simFunction.getEmbeddedParameters();
-
-    weightedCosineParam.setParameter(CompositeCosineSpectralSimilarityParameters.weight,
-        Weights.NIST_GC);
-    weightedCosineParam.setParameter(CompositeCosineSpectralSimilarityParameters.minCosine, 0.75);
-    weightedCosineParam.setParameter(CompositeCosineSpectralSimilarityParameters.handleUnmatched,
-        HandleUnmatchedSignalOptions.KEEP_ALL_AND_MATCH_TO_ZERO);
-
-    // advanced off
-    param.setParameter(SpectralLibrarySearchParameters.advanced, false);
-    var advanced = param.getEmbeddedParameterValue(SpectralLibrarySearchParameters.advanced);
-    advanced.setParameter(AdvancedSpectralLibrarySearchParameters.cropSpectraToOverlap, false);
-    advanced.setParameter(AdvancedSpectralLibrarySearchParameters.deisotoping, false);
-    advanced.setParameter(AdvancedSpectralLibrarySearchParameters.needsIsotopePattern, false);
-    advanced.setParameter(AdvancedSpectralLibrarySearchParameters.rtTolerance, false);
-    advanced.setParameter(AdvancedSpectralLibrarySearchParameters.ccsTolerance, false, 0.05);
-
-    MZmineProcessingStep<MZmineProcessingModule> step = new MZmineProcessingStepImpl<>(
-        MZmineCore.getModuleInstance(SpectralLibrarySearchModule.class), param);
-    q.add(step);
-  }
-
 
   protected void makeAndAddGnpsExportStep(final BatchQueue q) {
     makeAndAddIimnGnpsExportStep(q, exportPath, mzTolScans, "_gc_ei_gnps");
