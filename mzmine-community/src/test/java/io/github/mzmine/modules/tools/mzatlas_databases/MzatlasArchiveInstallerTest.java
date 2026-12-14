@@ -218,7 +218,8 @@ class MzatlasArchiveInstallerTest {
 
     MzatlasArchiveInstaller.install(newer, folder, (_, _) -> {
     }, () -> false);
-    assertFolderHolds(folder, folder.resolve("otherdb.mzatlas"), folder.resolve("testdb.f2.mzatlas"));
+    assertFolderHolds(folder, folder.resolve("otherdb.mzatlas"),
+        folder.resolve("testdb.f2.mzatlas"));
     final List<MzatlasInstalledRelease> installed = MzatlasInstalledRelease.scan(
         List.of(folder.toFile()));
     assertEquals(List.of("otherdb", "testdb"),

@@ -1,6 +1,5 @@
 package io.github.mzmine.modules.tools.mzatlas_databases;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -29,18 +28,6 @@ public enum MzatlasReleaseCompatibility {
       case COMPATIBLE -> null;
       case OUTDATED_RELEASE -> "built for an older mzmine, install a newer release of the database";
       case NEEDS_NEWER_MZMINE -> "needs a newer mzmine, update mzmine to use it";
-    };
-  }
-
-  /**
-   * @return a short label for tables
-   */
-  @Override
-  public @NotNull String toString() {
-    return switch (this) {
-      case COMPATIBLE -> "Compatible";
-      case OUTDATED_RELEASE -> "Outdated release";
-      case NEEDS_NEWER_MZMINE -> "Needs newer mzmine";
     };
   }
 }
