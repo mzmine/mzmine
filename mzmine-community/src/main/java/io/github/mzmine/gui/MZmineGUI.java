@@ -407,7 +407,7 @@ public class MZmineGUI implements MZmineDesktop, JavaFxDesktop {
       lastBatchFile = null;
 
       for (File selectedFile : dragboard.getFiles()) {
-        // mzatlas database files open their install dialog; a .mzatlas.zip is no raw data file
+        // mzatlas database files open their install dialog: .mzatlas.zip or .mzatlas
         if (MzatlasArchive.isArchive(selectedFile)) {
           mzatlasArchives.add(selectedFile);
           continue;

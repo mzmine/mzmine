@@ -49,7 +49,7 @@ public class UnifiedSpectralLibrarySearchModule extends AbstractProcessingModule
   };
 
   /**
-   * Register the search of the mzatlas databases; mzmine pro calls this at startup.
+   * Register the search of the mzatlas databases, other implementations possible
    *
    * @param searchHooks the hooks used from now on
    */

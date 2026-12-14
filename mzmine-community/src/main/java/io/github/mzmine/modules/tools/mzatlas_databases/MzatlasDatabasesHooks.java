@@ -28,7 +28,7 @@ public interface MzatlasDatabasesHooks {
    *                                       the engine cannot be started or reached
    */
   default @NotNull List<MzatlasDatabaseInfo> listDatabases() {
-    throw new UnsupportedOperationException("mzatlas databases are searched with mzmine pro.");
+    throw new UnsupportedOperationException("mzatlas databases not available in community build.");
   }
 
   /**

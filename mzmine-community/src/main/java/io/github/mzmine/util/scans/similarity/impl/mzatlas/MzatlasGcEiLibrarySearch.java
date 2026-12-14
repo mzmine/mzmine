@@ -16,9 +16,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * GC-EI identity search of {@link MzatlasGcEiSpectralSimilarity} against a list of library
- * entries: at nominal mass with the engine's candidate index, built once here, otherwise by scoring
- * every library spectrum.
+ * Search in mzmine against libraries, similar to mzatlas.
+ * <p>
+ * GC-EI identity search of {@link MzatlasGcEiSpectralSimilarity} against a list of library entries:
+ * at nominal mass with the engine's candidate index, built once here, otherwise by scoring every
+ * library spectrum.
  */
 final class MzatlasGcEiLibrarySearch implements LibrarySpectralSearch {
 
@@ -45,8 +47,9 @@ final class MzatlasGcEiLibrarySearch implements LibrarySpectralSearch {
       final long start = System.nanoTime();
       index = NominalGcEiIndex.build(new EntrySpectra(entries));
       final long millis = (System.nanoTime() - start) / 1_000_000;
-      logger.info(() -> "Built the GC-EI candidate index of %d library spectra in %d ms (%.1f MiB)".formatted(
-          index.rows(), millis, index.bytes() / (1024d * 1024d)));
+      logger.info(
+          () -> "Built the GC-EI candidate index of %d library spectra in %d ms (%.1f MiB)".formatted(
+              index.rows(), millis, index.bytes() / (1024d * 1024d)));
     } else {
       index = null;
     }
