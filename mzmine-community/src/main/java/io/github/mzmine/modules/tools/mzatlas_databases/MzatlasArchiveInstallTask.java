@@ -141,7 +141,7 @@ public class MzatlasArchiveInstallTask extends AbstractTask {
     final List<MzatlasInstalledRelease> present = MzatlasInstalledRelease.scan(earlier);
     final List<String> notes = new ArrayList<>();
     for (final MzatlasArchiveRelease release : installed) {
-      present.stream().filter(other -> other.databaseId().equals(release.databaseId()))
+      present.stream().filter(other -> other.isSameDatabaseFormat(release.manifest()))
           .findFirst().ifPresent(other -> notes.add(
               "mzatlas searches " + other.databaseId() + " " + other.databaseVersion() + " in "
                   + other.folder() + ", a folder listed earlier, not the release installed now."

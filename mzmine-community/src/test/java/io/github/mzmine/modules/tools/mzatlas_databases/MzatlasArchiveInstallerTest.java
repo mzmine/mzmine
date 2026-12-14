@@ -43,18 +43,22 @@ class MzatlasArchiveInstallerTest {
    * update time unless {@code statesDate} is false, as in older releases.
    */
   private record Release(String id, String version, Map<String, byte[]> files, Instant date,
-                         boolean statesDate) {
+                         boolean statesDate, int schema) {
 
     static Release of(String id, String version, Instant date, String content) {
       final Map<String, byte[]> files = new LinkedHashMap<>();
       files.put("catalog.mzcat", ("catalog " + content).getBytes(StandardCharsets.UTF_8));
       files.put("spectra/a.mzspec", ("spectra " + content).getBytes(StandardCharsets.UTF_8));
       files.put("indexes/a.mzidx", ("index " + content).getBytes(StandardCharsets.UTF_8));
-      return new Release(id, version, files, date, true);
+      return new Release(id, version, files, date, true, 2);
     }
 
     Release withoutStatedDate() {
-      return new Release(id, version, files, date, false);
+      return new Release(id, version, files, date, false, schema);
+    }
+
+    Release withSchema(int schema) {
+      return new Release(id, version, files, date, statesDate, schema);
     }
 
     byte[] manifest() {
@@ -66,11 +70,12 @@ class MzatlasArchiveInstallerTest {
      */
     byte[] manifest(String updatedAt) {
       return """
-          {"schema": 2, "database_id": "%s", "database_version": "%s",%s
+          {"schema": %d, "database_id": "%s", "database_version": "%s",%s
            "catalog": {"file": "catalog.mzcat", "sha256": "%s", "n_compounds": 2},
            "shards": [{"asset_file": "spectra/a.mzspec", "asset_sha256": "%s", "format_version": 2,
              "indexes": [{"file": "indexes/a.mzidx", "sha256": "%s"}]}]}
-          """.formatted(id, version, updatedAt == null ? "" : " \"updated_at\": " + updatedAt + ",",
+          """.formatted(schema, id, version,
+          updatedAt == null ? "" : " \"updated_at\": " + updatedAt + ",",
           sha(files.get("catalog.mzcat")), sha(files.get("spectra/a.mzspec")),
           sha(files.get("indexes/a.mzidx"))).getBytes(StandardCharsets.UTF_8);
     }
@@ -153,7 +158,7 @@ class MzatlasArchiveInstallerTest {
 
     install(archive, folder);
 
-    final Path installedFile = folder.resolve("testdb.mzatlas");
+    final Path installedFile = folder.resolve("testdb.f2.mzatlas");
     assertArrayEquals(Files.readAllBytes(archive.toPath()), Files.readAllBytes(installedFile));
     assertFolderHolds(folder, installedFile);
 
@@ -182,7 +187,7 @@ class MzatlasArchiveInstallerTest {
 
     final Path folder = Files.createDirectories(root.resolve("library"));
     install(download, folder);
-    final Path installedFile = folder.resolve("testdb.mzatlas");
+    final Path installedFile = folder.resolve("testdb.f2.mzatlas");
     assertArrayEquals(archive, Files.readAllBytes(installedFile));
     assertFolderHolds(folder, installedFile);
   }
@@ -213,7 +218,7 @@ class MzatlasArchiveInstallerTest {
 
     MzatlasArchiveInstaller.install(newer, folder, (_, _) -> {
     }, () -> false);
-    assertFolderHolds(folder, folder.resolve("otherdb.mzatlas"), folder.resolve("testdb.mzatlas"));
+    assertFolderHolds(folder, folder.resolve("otherdb.mzatlas"), folder.resolve("testdb.f2.mzatlas"));
     final List<MzatlasInstalledRelease> installed = MzatlasInstalledRelease.scan(
         List.of(folder.toFile()));
     assertEquals(List.of("otherdb", "testdb"),
@@ -222,6 +227,36 @@ class MzatlasArchiveInstallerTest {
 
     final MzatlasArchiveRelease older = MzatlasArchive.read(archive("old.mzatlas", old));
     assertEquals(MzatlasInstallStatus.OLDER, MzatlasInstallStatus.of(older, installed.getLast()));
+  }
+
+  @Test
+  void releasesOfOtherSchemaMajorsStaySideBySide() throws IOException {
+    final Path folder = Files.createDirectories(root.resolve("library"));
+    // installed before the file name carried the major
+    final Release legacy = Release.of("testdb", "20261120", BUILT, "v1");
+    final Path legacyFile = stored(folder.resolve("testdb.mzatlas").toFile(), legacy.entries(),
+        BUILT).toPath();
+
+    final Release nextFormat = Release.of("testdb", "20270101", BUILT.plusSeconds(86_400), "v3")
+        .withSchema(3);
+    install(archive("next.mzatlas", nextFormat), folder);
+    // the schema 2 release stays for mzmine versions that read only schema 2
+    assertFolderHolds(folder, folder.resolve("testdb.f3.mzatlas"), legacyFile);
+    final MzatlasArchiveRelease update = MzatlasArchive.read(
+        archive("update.mzatlas", Release.of("testdb", "20261210", BUILT.plusSeconds(60), "v2")));
+    final List<MzatlasArchiveInstallRow> rows = MzatlasArchiveInstallRow.of(List.of(update),
+        MzatlasInstalledRelease.scan(List.of(folder.toFile())));
+    assertEquals(legacyFile, rows.getFirst().installed().path(), "compared with schema 2 only");
+    assertEquals(MzatlasInstallStatus.NEWER, rows.getFirst().status());
+
+    // a schema 2 update replaces the schema 2 release, also under its old name, and nothing else
+    MzatlasArchiveInstaller.install(update, folder, (_, _) -> {
+    }, () -> false);
+    assertFolderHolds(folder, folder.resolve("testdb.f2.mzatlas"),
+        folder.resolve("testdb.f3.mzatlas"));
+    assertEquals(List.of("20261210", "20270101"),
+        MzatlasInstalledRelease.scan(List.of(folder.toFile())).stream()
+            .map(MzatlasInstalledRelease::databaseVersion).toList());
   }
 
   @Test
@@ -244,8 +279,8 @@ class MzatlasArchiveInstallerTest {
         }, () -> false));
     assertTrue(failure.getMessage().contains("spectra/a.mzspec"), failure.getMessage());
     assertArrayEquals(Files.readAllBytes(goodFile.toPath()),
-        Files.readAllBytes(folder.resolve("testdb.mzatlas")));
-    assertFolderHolds(folder, folder.resolve("testdb.mzatlas"));
+        Files.readAllBytes(folder.resolve("testdb.f2.mzatlas")));
+    assertFolderHolds(folder, folder.resolve("testdb.f2.mzatlas"));
   }
 
   @Test
