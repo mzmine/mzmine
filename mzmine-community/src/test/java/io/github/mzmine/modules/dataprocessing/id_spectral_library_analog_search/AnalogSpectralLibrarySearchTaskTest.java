@@ -13,8 +13,7 @@ import io.github.mzmine.datamodel.features.types.numbers.MZType;
 import io.github.mzmine.datamodel.impl.SimpleScan;
 import io.github.mzmine.datamodel.impl.masslist.ScanPointerMassList;
 import io.github.mzmine.modules.dataprocessing.group_spectral_networking.cosine_no_precursor.NoPrecursorCosineSpectralNetworkingParameters;
-import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasSearchHooks;
-import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchModule;
+import io.github.mzmine.modules.tools.mzatlas_databases.MzatlasDatabasesHooks;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.project.impl.MZmineProjectImpl;
@@ -41,7 +40,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * The analog search asks the registered {@link MzatlasSearchHooks} for its mzatlas search only
+ * The analog search asks the registered {@link MzatlasDatabasesHooks} for its mzatlas search only
  * for an algorithm that searches mzatlas, with its databases turned on. Without imported libraries
  * and an mzatlas search there is nothing to search; with both, their matches are merged by score.
  */
@@ -54,7 +53,7 @@ class AnalogSpectralLibrarySearchTaskTest {
 
   @AfterEach
   void unregisterHooks() {
-    UnifiedSpectralLibrarySearchModule.setHooks(new MzatlasSearchHooks() {
+    MzatlasDatabasesHooks.HOOKS.set(new MzatlasDatabasesHooks() {
     });
     ProjectService.getProjectManager().setCurrentProject(new MZmineProjectImpl());
   }
@@ -65,7 +64,7 @@ class AnalogSpectralLibrarySearchTaskTest {
     for (final AnalogSearchAlgorithm algorithm : new AnalogSearchAlgorithm[]{
         AnalogSearchAlgorithm.MODIFIED_COSINE, AnalogSearchAlgorithm.COSINE_NO_PRECURSOR}) {
       final RecordingHooks hooks = new RecordingHooks();
-      UnifiedSpectralLibrarySearchModule.setHooks(hooks);
+      MzatlasDatabasesHooks.HOOKS.set(hooks);
 
       final Task task = searchTask(algorithm, true);
       task.run();
@@ -83,7 +82,7 @@ class AnalogSpectralLibrarySearchTaskTest {
     for (final AnalogSearchAlgorithm algorithm : new AnalogSearchAlgorithm[]{
         AnalogSearchAlgorithm.MODIFIED_COSINE, AnalogSearchAlgorithm.COSINE_NO_PRECURSOR}) {
       final RecordingHooks hooks = new RecordingHooks();
-      UnifiedSpectralLibrarySearchModule.setHooks(hooks);
+      MzatlasDatabasesHooks.HOOKS.set(hooks);
 
       final Task task = searchTask(algorithm, false);
       task.run();
@@ -96,7 +95,7 @@ class AnalogSpectralLibrarySearchTaskTest {
   @Test
   void libraryOnlyAlgorithmsDoNotSearchMzatlas() {
     final RecordingHooks hooks = new RecordingHooks();
-    UnifiedSpectralLibrarySearchModule.setHooks(hooks);
+    MzatlasDatabasesHooks.HOOKS.set(hooks);
 
     final Task task = searchTask(AnalogSearchAlgorithm.DREAMS, true);
     task.run();
@@ -145,7 +144,7 @@ class AnalogSpectralLibrarySearchTaskTest {
     ProjectService.getProject().addSpectralLibrary(library);
 
     final AddingHooks hooks = new AddingHooks();
-    UnifiedSpectralLibrarySearchModule.setHooks(hooks);
+    MzatlasDatabasesHooks.HOOKS.set(hooks);
 
     final ParameterSet parameters =
         new AnalogSpectralLibrarySearchParameters().cloneParameterSet();
@@ -206,7 +205,7 @@ class AnalogSpectralLibrarySearchTaskTest {
    * Returns an mzatlas search that records the library matches it finds on each row, then appends
    * one match scoring above and one below them, best first as the engine orders them.
    */
-  private static final class AddingHooks implements MzatlasSearchHooks {
+  private static final class AddingHooks implements MzatlasDatabasesHooks {
 
     private static final double HIGH_SCORE = 0.99;
     private static final double LOW_SCORE = 0.2;
@@ -255,7 +254,7 @@ class AnalogSpectralLibrarySearchTaskTest {
   /**
    * Records the calls and returns a search that finishes at once.
    */
-  private static final class RecordingHooks implements MzatlasSearchHooks {
+  private static final class RecordingHooks implements MzatlasDatabasesHooks {
 
     private int calls;
     private boolean librariesSearched;

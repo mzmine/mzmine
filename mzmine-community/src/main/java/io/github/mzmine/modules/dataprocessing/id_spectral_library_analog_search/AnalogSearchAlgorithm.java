@@ -2,7 +2,7 @@ package io.github.mzmine.modules.dataprocessing.id_spectral_library_analog_searc
 
 import io.github.mzmine.modules.MZmineModule;
 import io.github.mzmine.modules.dataprocessing.group_spectral_networking.SpectralNetworkingOptions;
-import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasDatabaseSelectionParameter;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasSelection;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.submodules.ModuleOptionsEnum;
 import org.jetbrains.annotations.NotNull;
@@ -52,7 +52,7 @@ public enum AnalogSearchAlgorithm implements ModuleOptionsEnum<MZmineModule> {
    * @return the selected databases, or {@code null} if this algorithm does not search mzatlas or
    * the databases are off
    */
-  public @Nullable MzatlasDatabaseSelectionParameter.Value selectedDatabases(
+  public @Nullable MzatlasSelection selectedDatabases(
       @NotNull final ParameterSet algorithmParameters) {
     return switch (this) {
       case MODIFIED_COSINE ->

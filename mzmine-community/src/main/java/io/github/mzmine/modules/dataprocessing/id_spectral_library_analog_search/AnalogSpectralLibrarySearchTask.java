@@ -7,8 +7,7 @@ import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.datamodel.features.types.DataTypes;
 import io.github.mzmine.datamodel.features.types.annotations.AnalogSpectralLibraryMatchesType;
 import io.github.mzmine.modules.dataprocessing.group_spectral_networking.SpectralNetworkingOptions;
-import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasSearchHooks;
-import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchModule;
+import io.github.mzmine.modules.tools.mzatlas_databases.MzatlasDatabasesHooks;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.selectors.SpectralLibrarySelectionException;
 import io.github.mzmine.taskcontrol.AbstractFeatureListTask;
@@ -27,10 +26,10 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The analog spectral library search: searches the selected imported spectral libraries with the
- * cosine or ML task of the algorithm, then the mzatlas databases ({@link MzatlasSearchHooks}), and
- * finally orders each row's analog matches by score, best first. Either source is skipped when it
- * has nothing to search; with neither the task fails. Owns all feature lists, as the steps
- * parallelise internally.
+ * cosine or ML task of the algorithm, then the mzatlas databases
+ * ({@link MzatlasDatabasesHooks}), and finally orders each row's analog matches by score, best
+ * first. Either source is skipped when it has nothing to search; with neither the task fails. Owns
+ * all feature lists, as the steps parallelise internally.
  */
 public class AnalogSpectralLibrarySearchTask extends AbstractFeatureListTask {
 
@@ -137,8 +136,9 @@ public class AnalogSpectralLibrarySearchTask extends AbstractFeatureListTask {
   }
 
   /**
-   * The search of the mzatlas databases from the registered {@link MzatlasSearchHooks}: the analog
-   * search for modified cosine, the GC-EI similarity search for the cosine without precursor.
+   * The search of the mzatlas databases from the registered {@link MzatlasDatabasesHooks}: the
+   * analog search for modified cosine, the GC-EI similarity search for the cosine without
+   * precursor.
    *
    * @param librariesSearched whether imported libraries are searched too
    * @return the task, or {@code null} if the algorithm does not search mzatlas, its databases are
@@ -151,7 +151,7 @@ public class AnalogSpectralLibrarySearchTask extends AbstractFeatureListTask {
       return null;
     }
     description = "Analog spectral library search: listing mzatlas databases";
-    return UnifiedSpectralLibrarySearchModule.getHooks()
+    return MzatlasDatabasesHooks.HOOKS.get()
         .createAnalogSearchTask(parameters, featureLists, librariesSearched, getMemoryMapStorage(),
             getModuleCallDate());
   }
