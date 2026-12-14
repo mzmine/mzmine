@@ -6,6 +6,7 @@ import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.PresetSi
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.options.SpectraMergeSelectModuleOptions;
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.options.SpectraMergeSelectPresets;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasMatchingAlgorithm;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasSearchHooks;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchModule;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchParameters;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.SpectralLibrarySearchModule;
@@ -41,7 +42,8 @@ import testutils.MZmineTestUtil;
 /**
  * The batch wizard adds the spectral library search as the
  * {@link UnifiedSpectralLibrarySearchModule} with the Auto identity algorithm, never the older
- * {@link SpectralLibrarySearchModule}.
+ * {@link SpectralLibrarySearchModule}, if library files are selected or mzatlas databases are
+ * installed.
  */
 class WizardLibrarySearchStepTest {
 
@@ -85,7 +87,29 @@ class WizardLibrarySearchStepTest {
   }
 
   @Test
-  void noLibraryFilesAddNoLibrarySearch() {
+  void installedDatabasesAddLibrarySearchWithoutLibraryFiles() {
+    final MzatlasSearchHooks previous = UnifiedSpectralLibrarySearchModule.getHooks();
+    UnifiedSpectralLibrarySearchModule.setHooks(new MzatlasSearchHooks() {
+      @Override
+      public boolean hasInstalledDatabases() {
+        return true;
+      }
+    });
+    try {
+      final ParameterSet search = librarySearch(
+          createQueue(IonInterfaceWizardParameterFactory.HPLC,
+              MassSpectrometerWizardParameterFactory.Orbitrap, new WorkflowDDA(), new File[0]));
+
+      assertAutoIdentity(search, SpectraMergeSelectPresets.REPRESENTATIVE_SCANS);
+      Assertions.assertTrue(search.getValue(UnifiedSpectralLibrarySearchParameters.databases));
+    } finally {
+      UnifiedSpectralLibrarySearchModule.setHooks(previous);
+    }
+  }
+
+  @Test
+  void noLibraryFilesAndNoDatabasesAddNoLibrarySearch() {
+    // assumption: no hooks are registered in mzmine community, so no database is installed
     final BatchQueue queue = createQueue(IonInterfaceWizardParameterFactory.HPLC,
         MassSpectrometerWizardParameterFactory.Orbitrap, new WorkflowDDA(), new File[0]);
 

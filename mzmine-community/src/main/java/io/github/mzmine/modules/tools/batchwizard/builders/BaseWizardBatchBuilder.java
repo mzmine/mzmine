@@ -130,6 +130,7 @@ import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.HandleExtraColu
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.LocalCSVDatabaseSearchModule;
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.LocalCSVDatabaseSearchParameters;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasMatchingAlgorithm;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasSearchHooks;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchModule;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchParameters;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_analog_search.AnalogSpectralLibrarySearchModule;
@@ -1438,18 +1439,19 @@ public abstract class BaseWizardBatchBuilder extends WizardBatchBuilder {
    * spectral libraries and, with mzmine pro, all installed mzatlas databases. It uses the
    * {@link MzatlasMatchingAlgorithm#AUTO_IDENTITY} algorithm with its defaults: GC-EI
    * pseudo-spectra are searched as GC-EI and fragment scans as MS2, with the m/z tolerances of the
-   * data.
+   * data. The step is added if library files are selected or mzatlas databases are installed
+   * ({@link MzatlasSearchHooks#hasInstalledDatabases()}).
    *
    * @param q                         the batch queue
    * @param libraryGenerationWorkflow true if the batch generates the library it searches: the
-   *                                  step is added without library files and searches no mzatlas
-   *                                  databases
+   *                                  step is always added and searches no mzatlas databases
    * @param mergePreset               how each row's fragment scans are merged into query spectra
    */
   protected void makeAndAddLibrarySearchStep(final @NotNull BatchQueue q,
       final boolean libraryGenerationWorkflow,
       final @NotNull SpectraMergeSelectPresets mergePreset) {
-    if (!libraryGenerationWorkflow && !checkLibraryFiles()) {
+    if (!libraryGenerationWorkflow && !checkLibraryFiles()
+        && !UnifiedSpectralLibrarySearchModule.getHooks().hasInstalledDatabases()) {
       return;
     }
 
