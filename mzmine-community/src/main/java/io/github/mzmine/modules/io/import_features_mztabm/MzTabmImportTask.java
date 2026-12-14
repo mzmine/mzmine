@@ -47,6 +47,7 @@ import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.datamodel.features.ModularFeature;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.datamodel.features.ModularFeatureListRow;
+import io.github.mzmine.datamodel.features.SimpleFeatureListAppliedMethod;
 import io.github.mzmine.datamodel.impl.SimpleDataPoint;
 import io.github.mzmine.datamodel.impl.SimpleFeatureIdentity;
 import io.github.mzmine.main.MZmineCore;
@@ -183,7 +184,9 @@ public class MzTabmImportTask extends AbstractTask {
         return;
       }
 
-      // Add the new feature list to the project
+      newFeatureList.addDescriptionOfAppliedTask(
+          new SimpleFeatureListAppliedMethod(MZTabmImportModule.class, parameters,
+              getModuleCallDate()));
       project.addFeatureList(newFeatureList);
 
       // Finish
