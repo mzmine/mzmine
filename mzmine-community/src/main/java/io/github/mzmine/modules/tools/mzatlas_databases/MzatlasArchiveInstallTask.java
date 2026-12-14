@@ -53,7 +53,7 @@ public class MzatlasArchiveInstallTask extends AbstractTask {
   @Override
   public void run() {
     setStatus(TaskStatus.PROCESSING);
-    final MzatlasDatabasesHooks hooks = MzatlasDatabasesModule.getHooks();
+    final MzatlasDatabasesHooks hooks = MzatlasDatabasesHooks.HOOKS.get();
     final List<MzatlasArchiveRelease> installed = new ArrayList<>();
     final List<String> failures = new ArrayList<>();
     final List<String> notes = new ArrayList<>();

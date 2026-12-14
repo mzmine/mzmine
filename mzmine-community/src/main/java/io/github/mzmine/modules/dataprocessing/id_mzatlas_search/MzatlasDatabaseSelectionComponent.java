@@ -34,7 +34,7 @@ import io.github.mzmine.javafx.components.util.FxLayout;
 import io.github.mzmine.javafx.concurrent.threading.FxThread;
 import io.github.mzmine.javafx.util.FxIcons;
 import io.github.mzmine.modules.tools.mzatlas_databases.MzatlasDatabaseInfo;
-import io.github.mzmine.modules.tools.mzatlas_databases.MzatlasDatabasesModule;
+import io.github.mzmine.modules.tools.mzatlas_databases.MzatlasDatabasesHooks;
 import io.github.mzmine.parameters.ParameterComponent;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -66,7 +66,7 @@ import org.jetbrains.annotations.Nullable;
  * A button naming the selected databases; it opens a popover that lists the engine's installed
  * databases and their group tags as check boxes, with {@code ALL} as the default. The list is read
  * from the engine each time the popover opens (starting it if needed), off the JavaFX thread, via
- * {@link io.github.mzmine.modules.tools.mzatlas_databases.MzatlasDatabasesHooks#listDatabases()}.
+ * {@link MzatlasDatabasesHooks#listDatabases()}.
  */
 public class MzatlasDatabaseSelectionComponent extends BorderPane implements
     ParameterComponent<List<String>> {
@@ -159,7 +159,7 @@ public class MzatlasDatabaseSelectionComponent extends BorderPane implements
       String problem = null;
       boolean unsupported = false;
       try {
-        loaded = MzatlasDatabasesModule.getHooks().listDatabases();
+        loaded = MzatlasDatabasesHooks.HOOKS.get().listDatabases();
       } catch (UnsupportedOperationException e) {
         problem = e.getMessage();
         unsupported = true;
@@ -249,7 +249,7 @@ public class MzatlasDatabaseSelectionComponent extends BorderPane implements
     final Button manage = createButton("Manage databases", FxIcons.GEAR_PREFERENCES,
         "Open the mzatlas database manager in the main window", () -> {
           popOver.hide();
-          MzatlasDatabasesModule.getHooks().showDatabaseManager();
+          MzatlasDatabasesHooks.HOOKS.get().showDatabaseManager();
         });
     final Button reload = createButton("Reload", FxIcons.RELOAD, null, this::load);
     content.getChildren().add(FxLayout.newHBox(Pos.CENTER_LEFT, Insets.EMPTY, manage, reload));

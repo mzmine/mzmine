@@ -1,6 +1,7 @@
 package io.github.mzmine.modules.dataprocessing.id_mzatlas_search;
 
 import io.github.mzmine.datamodel.features.ModularFeatureList;
+import io.github.mzmine.modules.tools.mzatlas_databases.MzatlasDatabasesHooks;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.project.impl.MZmineProjectImpl;
@@ -18,27 +19,30 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The mzatlas part of the spectral library search runs only through the registered
- * {@link MzatlasSearchHooks}, and only with the databases turned on. The project has no imported
+ * {@link MzatlasDatabasesHooks}, and only with the databases turned on. The project has no imported
  * libraries, so the hooks decide whether anything is searched.
  */
 class UnifiedSpectralLibrarySearchTaskTest {
 
+  /** The hooks registered before each test, restored after it. */
+  private MzatlasDatabasesHooks registeredHooks;
+
   @BeforeEach
   void emptyProject() {
+    registeredHooks = MzatlasDatabasesHooks.HOOKS.get();
     ProjectService.getProjectManager().setCurrentProject(new MZmineProjectImpl());
   }
 
   @AfterEach
-  void unregisterHooks() {
-    UnifiedSpectralLibrarySearchModule.setHooks(new MzatlasSearchHooks() {
-    });
+  void restoreHooks() {
+    MzatlasDatabasesHooks.HOOKS.set(registeredHooks);
     ProjectService.getProjectManager().setCurrentProject(new MZmineProjectImpl());
   }
 
   @Test
   void registeredMzatlasSearchRuns() {
     final RecordingHooks hooks = new RecordingHooks();
-    UnifiedSpectralLibrarySearchModule.setHooks(hooks);
+    MzatlasDatabasesHooks.HOOKS.set(hooks);
 
     final Task task = searchTask(true);
     task.run();
@@ -53,7 +57,7 @@ class UnifiedSpectralLibrarySearchTaskTest {
   @Test
   void turnedOffDatabasesAreNotSearched() {
     final RecordingHooks hooks = new RecordingHooks();
-    UnifiedSpectralLibrarySearchModule.setHooks(hooks);
+    MzatlasDatabasesHooks.HOOKS.set(hooks);
 
     final Task task = searchTask(false);
     task.run();
@@ -64,6 +68,9 @@ class UnifiedSpectralLibrarySearchTaskTest {
 
   @Test
   void withoutRegistrationOnlyImportedLibrariesAreSearched() {
+    // the hooks of mzmine community without registration
+    MzatlasDatabasesHooks.HOOKS.set(new MzatlasDatabasesHooks() {
+    });
     final Task task = searchTask(true);
     task.run();
 
@@ -88,7 +95,7 @@ class UnifiedSpectralLibrarySearchTaskTest {
   /**
    * Records the calls and returns a search that finishes at once.
    */
-  private static final class RecordingHooks implements MzatlasSearchHooks {
+  private static final class RecordingHooks implements MzatlasDatabasesHooks {
 
     private int calls;
     private boolean librariesSearched;

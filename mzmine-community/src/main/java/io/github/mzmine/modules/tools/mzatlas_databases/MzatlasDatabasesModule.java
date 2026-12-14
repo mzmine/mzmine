@@ -50,30 +50,11 @@ public class MzatlasDatabasesModule implements MZmineRunnableModule {
       List, install, update, and remove the spectral databases searched by the mzatlas search \
       module, and choose additional folders the engine scans for databases.""";
 
-  private static volatile @NotNull MzatlasDatabasesHooks hooks = new MzatlasDatabasesHooks() {
-  };
-
-  /**
-   * Register the database manager and the engine actions; mzmine pro calls this at startup.
-   *
-   * @param databasesHooks the hooks used from now on
-   */
-  public static void setHooks(final @NotNull MzatlasDatabasesHooks databasesHooks) {
-    hooks = databasesHooks;
-  }
-
-  /**
-   * @return the registered hooks; without registration they do nothing
-   */
-  public static @NotNull MzatlasDatabasesHooks getHooks() {
-    return hooks;
-  }
-
   @Override
   public @NotNull ExitCode runModule(@NotNull final MZmineProject project,
       @NotNull final ParameterSet parameters, @NotNull final Collection<Task> tasks,
       @NotNull final Instant moduleCallDate) {
-    hooks.showDatabaseManager();
+    MzatlasDatabasesHooks.HOOKS.get().showDatabaseManager();
     return ExitCode.OK;
   }
 

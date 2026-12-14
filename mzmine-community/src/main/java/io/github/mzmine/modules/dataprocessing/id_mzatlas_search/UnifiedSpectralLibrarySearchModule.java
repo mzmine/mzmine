@@ -45,25 +45,6 @@ public class UnifiedSpectralLibrarySearchModule extends AbstractProcessingModule
 
   public static final String MODULE_NAME = "Spectral library search (mzatlas)";
 
-  private static volatile @NotNull MzatlasSearchHooks hooks = new MzatlasSearchHooks() {
-  };
-
-  /**
-   * Register the search of the mzatlas databases, other implementations possible
-   *
-   * @param searchHooks the hooks used from now on
-   */
-  public static void setHooks(final @NotNull MzatlasSearchHooks searchHooks) {
-    hooks = searchHooks;
-  }
-
-  /**
-   * @return the registered hooks; without registration no mzatlas database is searched
-   */
-  public static @NotNull MzatlasSearchHooks getHooks() {
-    return hooks;
-  }
-
   public UnifiedSpectralLibrarySearchModule() {
     super(MODULE_NAME, UnifiedSpectralLibrarySearchParameters.class,
         MZmineModuleCategory.ANNOTATION,
