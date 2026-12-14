@@ -6,8 +6,9 @@
  * files (the "Software"), to deal in the Software without
  * restriction, including without limitation the rights to use,
  * copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software
- * is furnished to do so, subject to the following conditions:
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
  *
  * The above copyright notice and this permission notice shall be
  * included in all copies or substantial portions of the Software.
@@ -56,7 +57,8 @@ public class MzatlasGcEiCosineParameters extends SimpleParameterSet {
       GcEiSignalFiltersParameters.createDefault());
 
   public MzatlasGcEiCosineParameters() {
-    super(resolution, signalFilters, MzatlasCosineParameters.minMatchedSignals,
-        MzatlasCosineParameters.minSimilarity, MzatlasCosineParameters.mzTolerance);
+    super(resolution, signalFilters, MzatlasCosineParameters.minMatchedSignals.cloneParameter(),
+        MzatlasCosineParameters.minSimilarity.cloneParameter(),
+        MzatlasCosineParameters.mzTolerance.cloneParameter());
   }
 }

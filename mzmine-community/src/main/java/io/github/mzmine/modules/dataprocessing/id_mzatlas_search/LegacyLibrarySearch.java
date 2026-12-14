@@ -28,8 +28,9 @@ package io.github.mzmine.modules.dataprocessing.id_mzatlas_search;
 import io.github.mzmine.datamodel.DataPoint;
 import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.features.FeatureListRow;
-import io.github.mzmine.modules.dataprocessing.group_spectral_networking.SpectralSignalFilter;
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.options.SpectraMergeSelectModuleOptions;
+import io.github.mzmine.modules.dataprocessing.group_spectral_networking.SpectralSignalFilter;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasMatchingAlgorithm.DataKind;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.AdvancedSpectralLibrarySearchParameters;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.RowsSpectralMatchTask;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.SpectralLibrarySearchParameters;
@@ -48,7 +49,6 @@ import io.github.mzmine.util.scans.similarity.impl.mzatlas.GcEiMassResolution;
 import io.github.mzmine.util.scans.similarity.impl.mzatlas.MzatlasGcEiSpectralSimilarityParameters;
 import io.github.mzmine.util.spectraldb.entry.SpectralLibrary;
 import io.github.mzmine.util.spectraldb.entry.SpectralLibraryEntry;
-import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasMatchingAlgorithm.DataKind;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -80,8 +80,8 @@ import org.jetbrains.annotations.Nullable;
 final class LegacyLibrarySearch {
 
   /** MS2 tolerances for imported libraries, as the mzmine batch wizard sets them. */
-  static final MZTolerance MS2_PRECURSOR_TOLERANCE = new MZTolerance(0.01, 20);
-  static final MZTolerance MS2_FRAGMENT_TOLERANCE = new MZTolerance(0.01, 20);
+  static final MZTolerance MS2_PRECURSOR_TOLERANCE = new MZTolerance(0.01, 25);
+  static final MZTolerance MS2_FRAGMENT_TOLERANCE = new MZTolerance(0.01, 25);
   /** GC-EI fragment tolerances: nominal mass, and high resolution as mzatlas matches it. */
   static final MZTolerance GC_EI_NOMINAL_TOLERANCE = new MZTolerance(0.5, 0);
   static final MZTolerance GC_EI_HIGH_RESOLUTION_TOLERANCE = new MZTolerance(0.01, 0);

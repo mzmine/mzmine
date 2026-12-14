@@ -103,7 +103,7 @@ public class MzatlasCosineParameters extends SimpleParameterSet {
           the tolerances of the data: with imported libraries 0.01 Da or 20 ppm for the MS2 \
           precursor and fragments, and for GC-EI fragments 0.5 Da with nominal-mass data or \
           libraries and 0.01 Da otherwise; each mzatlas database uses its own. Custom uses this \
-          tolerance for all of them. GC-EI queries have no precursor m/z.""", 0.005, 25),
+          tolerance for all of them. GC-EI queries have no precursor m/z.""", 0.01, 25),
       AutoOrCustomOption.AUTO);
 
   public MzatlasCosineParameters() {

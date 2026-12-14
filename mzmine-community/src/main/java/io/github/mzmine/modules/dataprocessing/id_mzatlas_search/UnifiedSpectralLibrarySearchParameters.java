@@ -75,7 +75,7 @@ public class UnifiedSpectralLibrarySearchParameters extends SimpleParameterSet {
       MzatlasMatchingAlgorithm.AUTO_IDENTITY);
 
   /**
-   * Retention index, retention time and CCS checks; off ranks GC-EI matches by RI with the
+   * Retention index, retention time, and CCS checks; off ranks GC-EI matches by RI with the
    * defaults.
    */
   public static final AdvancedParametersParameter<UnifiedSpectralLibrarySearchAdvancedParameters> advanced = new AdvancedParametersParameter<>(

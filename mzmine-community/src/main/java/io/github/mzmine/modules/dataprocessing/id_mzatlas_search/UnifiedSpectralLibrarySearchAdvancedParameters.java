@@ -38,10 +38,11 @@ public class UnifiedSpectralLibrarySearchAdvancedParameters extends SimpleParame
 
   public static final OptionalModuleParameter<RetentionIndexCheckParameters> retentionIndex = new OptionalModuleParameter<>(
       "Retention index", """
-      GC-EI searches only (Auto and GC-EI identity): use the row's retention index (run the RI \
+      Use the row's retention index (run the RI \
       calculation module first) to rank library compounds and, optionally, to remove those \
-      outside an RI window. Rows without an RI are searched without RI checks; MS2 queries \
-      never use it.""", new RetentionIndexCheckParameters(), true);
+      outside an RI window. Rows without an RI are searched without RI checks.
+      MS2 searches currently skip RI but may apply it in the future.""",
+      new RetentionIndexCheckParameters(), true);
 
   /** Not applied to mzatlas databases yet. */
   public static final OptionalModuleParameter<RetentionTimeCheckParameters> retentionTime = new OptionalModuleParameter<>(
