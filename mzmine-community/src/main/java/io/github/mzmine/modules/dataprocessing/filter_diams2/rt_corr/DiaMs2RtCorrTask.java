@@ -492,7 +492,7 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
    * @param matchingWindows   isolation windows containing the precursor
    * @param isoWindowEicsMap  fragment chromatograms indexed by window and m/z
    * @param isoWindowScansMap scans available in each window
-   * @param rescueWindows     destination for in-heap candidates at the rescue floor, or null when
+   * @param outRescueWindows     destination for in-heap candidates at the rescue floor, or null when
    *                          disabled
    * @return spectra at the normal RT cutoff
    */
@@ -500,7 +500,7 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
       final @NotNull Feature feature, final @NotNull List<IsolationWindow> matchingWindows,
       final @NotNull Map<IsolationWindow, SimpleDoubleRangeMap<IonTimeSeries<?>>> isoWindowEicsMap,
       final @NotNull Map<IsolationWindow, List<Scan>> isoWindowScansMap,
-      final @Nullable List<MassSpectrum> rescueWindows) {
+      final @Nullable List<MassSpectrum> outRescueWindows) {
     final IonTimeSeries<? extends Scan> ms1Eic = feature.getFeatureData();
     final double[][] shape = extractPointsAroundMaximum(feature.getHeight() * correlationThreshold,
         ms1Eic, feature.getRepresentativeScan());
@@ -537,7 +537,7 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
               : extractMergedMobilityScan(feature, closestMs2,
                   ms2Scans.stream().filter(s -> correlationRange.contains(s.getRetentionTime()))
                       .toList()), correlationRange, eligibleEics, ms1Rts, ms1Intensities,
-          rescueWindows);
+          outRescueWindows);
 
       if (ms2 != null) {
         correlatedMs2s.add(ms2);
@@ -557,7 +557,7 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
    * @param ms1Rts                    The rt values of the ms1 feature during the correlation range
    * @param ms1Intensities            The intensity values of the ms1 feature during the correlation
    *                                  range
-   * @param rescueWindows             destination for in-heap candidates at the rescue floor, or
+   * @param outRescueWindows             destination for in-heap candidates at the rescue floor, or
    *                                  null when disabled
    * @return A {@link PseudoSpectrum} or null.
    */
@@ -565,9 +565,10 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
       final @NotNull Supplier<MergedMassSpectrum> extractMergedMobilityScan,
       final @NotNull Range<Float> correlationRange,
       final @NotNull List<IonTimeSeries<?>> eligibleEics, final double @NotNull [] ms1Rts,
-      final double @NotNull [] ms1Intensities, final @Nullable List<MassSpectrum> rescueWindows) {
+      final double @NotNull [] ms1Intensities,
+      final @Nullable List<MassSpectrum> outRescueWindows) {
     final CorrelatedFragments regular = new CorrelatedFragments();
-    final CorrelatedFragments rescue = rescueWindows == null ? null : new CorrelatedFragments();
+    final CorrelatedFragments rescue = outRescueWindows == null ? null : new CorrelatedFragments();
     MergedMassSpectrum mergedMobilityScan = null; // lazy initialization
     ActivationMethod activationMethod = ActivationMethod.UNKNOWN;
 
@@ -648,7 +649,7 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
     if (rescue != null) {
       final MassSpectrum candidates = rescue.candidates();
       if (candidates != null) {
-        rescueWindows.add(candidates);
+        outRescueWindows.add(candidates);
       }
     }
     return regular.spectrum(feature, activationMethod, level, minPearson);
