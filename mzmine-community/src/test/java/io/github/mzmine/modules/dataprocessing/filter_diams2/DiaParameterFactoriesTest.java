@@ -1,3 +1,28 @@
+/*
+ * Copyright (c) 2004-2026 The mzmine Development Team
+ *
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
+ */
+
 package io.github.mzmine.modules.dataprocessing.filter_diams2;
 
 import com.google.common.collect.Range;
@@ -140,19 +165,18 @@ class DiaParameterFactoriesTest {
 
     Assertions.assertEquals(RESCUE,
         pregrouping.getValue(SlidingRtPregroupingParameters.fragmentRescue));
-    // all RT values are copied
-    for (final Parameter<?> parameter : rt.getParameters()) {
-      Assertions.assertTrue(parameter.valueEquals(pregrouping.getParameter(parameter)),
-          parameter.getName());
-    }
+    // all RT values but the fragment intensity are copied and restored for the pre-grouping task
+    Assertions.assertTrue(ParameterUtils.equalValues(rt,
+        SlidingRtPregroupingParameters.createRtCorrParameters(pregrouping, MIN_MS2), false, false));
   }
 
   @Test
   void slidingMzSetsAllParameters() {
     final SlidingRtPregroupingParameters pregrouping = SlidingRtPregroupingParameters.create(
         createRt(), RESCUE);
-    final DiaSlidingMzParameters sliding = DiaSlidingMzParameters.create(pregrouping);
+    final DiaSlidingMzParameters sliding = DiaSlidingMzParameters.create(MIN_MS2, pregrouping);
     assertNoDefaultValues(sliding, new DiaSlidingMzParameters().cloneParameterSet());
+    Assertions.assertEquals(MIN_MS2, sliding.getValue(DiaSlidingMzParameters.minFragmentIntensity));
 
     final var pregroupingParameter = sliding.getParameter(DiaSlidingMzParameters.pregrouping);
     Assertions.assertEquals(DiaCorrelationOptions.RT_CORRELATION, pregroupingParameter.getValue());
@@ -164,7 +188,7 @@ class DiaParameterFactoriesTest {
 
   @Test
   void builderSetsAllParameters() {
-    final DiaSlidingMzParameters sliding = DiaSlidingMzParameters.create(
+    final DiaSlidingMzParameters sliding = DiaSlidingMzParameters.create(MIN_MS2,
         SlidingRtPregroupingParameters.create(createRt(), RESCUE));
     final FeatureListsSelection flists = createFlists();
     final DiaMs2CorrParameters params = DiaMs2CorrParameters.create(flists, MS2_SCANS,

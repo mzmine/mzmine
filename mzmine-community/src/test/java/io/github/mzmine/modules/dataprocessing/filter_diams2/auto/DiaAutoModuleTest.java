@@ -161,7 +161,8 @@ class DiaAutoModuleTest {
         .getEmbeddedParameters().getParameter(DiaSlidingMzParameters.pregrouping)
         .setOptionGetParameters(DiaCorrelationOptions.RT_CORRELATION);
     expectedPregrouping.setParameter(DiaMs2RtCorrParameters.minMs1Intensity, MIN_MS1);
-    expectedPregrouping.setParameter(DiaMs2RtCorrParameters.minMs2Intensity, MIN_MS2);
+    expected.getParameter(DiaMs2CorrParameters.algorithm).getEmbeddedParameters()
+        .setParameter(DiaSlidingMzParameters.minFragmentIntensity, MIN_MS2);
     expectedPregrouping.setParameter(DiaMs2RtCorrParameters.ms2ScanToScanAccuracy, MZ_TOLERANCE);
     // decision: the agreed fixed values as literals, rescue is meant to change with the constant
     expectedPregrouping.setParameter(DiaMs2RtCorrParameters.numCorrPoints, 3);

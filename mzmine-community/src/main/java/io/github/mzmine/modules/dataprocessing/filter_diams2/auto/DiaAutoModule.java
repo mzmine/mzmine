@@ -179,7 +179,7 @@ public class DiaAutoModule implements DiaCorrelationModule {
         DiaMs2RtCorrAdvancedParameters.create(SLIDING_CORRELATION_THRESHOLD,
             new DefaultOffCustomValue<>(DefaultOffCustomOption.CUSTOM, SLIDING_POINTS_PER_EDGE)));
     return DiaMs2CorrParameters.create(flists, ms2ScanSelection, DiaCorrelationOptions.SLIDING_MZ,
-        DiaSlidingMzParameters.create(
+        DiaSlidingMzParameters.create(minMs2Intensity,
             SlidingRtPregroupingParameters.create(slidingRt, SLIDING_FRAGMENT_RESCUE)));
   }
 }
