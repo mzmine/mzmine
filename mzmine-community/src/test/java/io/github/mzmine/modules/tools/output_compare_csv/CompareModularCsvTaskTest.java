@@ -38,6 +38,21 @@ class CompareModularCsvTaskTest {
   }
 
   @Test
+  void differentOverflowingNumbersCannotCompareAsIdentical() throws IOException {
+    final Path base = writeExport("reference.csv", "1,1e309");
+    final Path other = writeExport("candidate.csv", "1,2e309");
+    final Path report = tempDir.resolve("comparison.csv");
+
+    final CompareModularCsvTask task = compare(base, other, report);
+
+    Assertions.assertEquals(TaskStatus.ERROR, task.getStatus());
+    final String csv = Files.readString(report);
+    Assertions.assertTrue(csv.contains("column 'area', data row 1"));
+    Assertions.assertTrue(csv.contains("1e309"));
+    Assertions.assertTrue(csv.contains("2e309"));
+  }
+
+  @Test
   void differentValidExportsFinishAndReturnTheComparison() throws IOException {
     final Path base = writeExport("reference.csv", "1,100");
     final Path other = writeExport("candidate.csv", "1,200");

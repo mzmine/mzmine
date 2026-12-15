@@ -38,7 +38,7 @@ sealed interface ColumnData<T> {
    * @param col the column definition
    * @param data the cells below the header
    * @return the typed column
-   * @throws CsvException if a numeric cell is neither blank nor parseable
+   * @throws CsvException if a numeric cell is malformed or overflows a double
    */
   static @NotNull ColumnData<?> create(final @NotNull Column col,
       final @NotNull List<String> data) throws CsvException {
@@ -54,7 +54,12 @@ sealed interface ColumnData<T> {
         continue;
       }
       try {
-        numbers.add(Double.parseDouble(cell));
+        final double value = Double.parseDouble(cell);
+        // decision: Keep explicit infinity sentinels. An infinite result from numeric syntax is overflow.
+        if (Double.isInfinite(value) && !cell.trim().endsWith("Infinity")) {
+          throw new NumberFormatException("Value exceeds the finite double range");
+        }
+        numbers.add(value);
       } catch (NumberFormatException e) {
         final CsvException invalid = new CsvException(
             "Invalid number in column '%s', data row %d: %s".formatted(col.header(), row + 1, cell));

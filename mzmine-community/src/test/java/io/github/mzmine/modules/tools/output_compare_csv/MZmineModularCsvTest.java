@@ -31,6 +31,25 @@ class MZmineModularCsvTest {
   }
 
   @Test
+  void preservesExplicitNonFiniteValues() throws IOException {
+    final MZmineModularCsv parsed = parse("id,area\n1,NaN\n2,Infinity\n3,+Infinity\n4,-Infinity\n");
+
+    Assertions.assertNotNull(parsed);
+    final ColumnData<?> area = parsed.data().get(MZmineModularCsv.Column.forHeader("area"));
+    Assertions.assertNotNull(area);
+    Assertions.assertEquals(Double.NaN, area.getValue(0));
+    Assertions.assertEquals(Double.POSITIVE_INFINITY, area.getValue(1));
+    Assertions.assertEquals(Double.POSITIVE_INFINITY, area.getValue(2));
+    Assertions.assertEquals(Double.NEGATIVE_INFINITY, area.getValue(3));
+  }
+
+  @Test
+  void rejectsOverflowOfEitherSign() throws IOException {
+    Assertions.assertNull(parse("id,area\n1,1e309\n"));
+    Assertions.assertNull(parse("id,area\n1,-1e309\n"));
+  }
+
+  @Test
   void rejectsADuplicateRowIdHeader() throws IOException {
     Assertions.assertNull(parse("id,id,area\n1,2,100\n"));
   }
