@@ -41,6 +41,7 @@ import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.features.ModularFeature;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.datamodel.features.ModularFeatureListRow;
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
 import io.github.mzmine.datamodel.features.compoundannotations.FeatureAnnotation;
 import io.github.mzmine.datamodel.features.types.MsMsInfoType;
 import io.github.mzmine.datamodel.features.types.annotations.LipidMatchListType;
@@ -399,6 +400,9 @@ public class RegularScanTypesTest {
     Assertions.assertEquals(first.getIonizationType(), firstLoaded.getIonizationType());
     Assertions.assertEquals(first.getMsMsScore(), firstLoaded.getMsMsScore());
     Assertions.assertEquals(first.getAccurateMz(), firstLoaded.getAccurateMz());
+    Assertions.assertSame(DatabaseReference.CURRENT_MZMINE_DATABASE, first.getDatabaseReference());
+    Assertions.assertNotNull(first.getDatabaseReference().version());
+    Assertions.assertSame(first.getDatabaseReference(), firstLoaded.getDatabaseReference());
 
     final MatchedLipid second = value.get(1);
     final MatchedLipid secondLoaded = loaded.get(1);
