@@ -24,11 +24,16 @@ import org.jetbrains.annotations.Nullable;
  * @param updatedAt       when the release was last updated, or {@code null} for releases whose
  *                        manifest does not state it
  * @param components      every file of the release besides the manifest
+ * @param schema          the manifest schema, {@code 0} if the manifest does not state it
+ * @param shardFormats    the format version of each spectral shard, {@code 0} for a shard that
+ *                        does not state it; with {@code schema}, {@link MzatlasReleaseFormats}
+ *                        tells if the engine can read the release
  * @param bytes           the manifest as read; installed byte for byte
  */
 public record MzatlasReleaseManifest(@NotNull String databaseId, @NotNull String databaseVersion,
                                      @Nullable Instant updatedAt,
-                                     @NotNull List<Component> components,
+                                     @NotNull List<Component> components, int schema,
+                                     @NotNull List<Integer> shardFormats,
                                      byte @NotNull [] bytes) {
 
   /**
@@ -93,9 +98,13 @@ public record MzatlasReleaseManifest(@NotNull String databaseId, @NotNull String
       throw new IOException("manifest has an invalid updated_at: " + root.get("updated_at"), e);
     }
 
+    // assumption: a manifest without a schema predates schemas, so it reads as the oldest format
+    final int schema = root.path("schema").asInt(0);
+    final List<Integer> shardFormats = new ArrayList<>();
     final List<Component> components = new ArrayList<>();
     components.add(component(root.path("catalog"), "file", "sha256"));
     for (final JsonNode shard : root.path("shards")) {
+      shardFormats.add(shard.path("format_version").asInt(0));
       components.add(component(shard, "asset_file", "asset_sha256"));
       for (final JsonNode index : shard.path("indexes")) {
         components.add(component(index, "file", "sha256"));
@@ -107,8 +116,8 @@ public record MzatlasReleaseManifest(@NotNull String databaseId, @NotNull String
         throw new IOException("manifest lists " + component.path() + " twice");
       }
     }
-    return new MzatlasReleaseManifest(id, version, updatedAt, List.copyOf(components),
-        bytes.clone());
+    return new MzatlasReleaseManifest(id, version, updatedAt, List.copyOf(components), schema,
+        List.copyOf(shardFormats), bytes.clone());
   }
 
   /**

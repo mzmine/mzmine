@@ -33,7 +33,8 @@ public enum MzatlasInstallStatus {
 
   /**
    * @param release   a release in an archive
-   * @param installed the installed release of the same database, or {@code null} if there is none
+   * @param installed the installed release of the same database and schema major, or {@code null}
+   *                  if there is none
    * @return the status of {@code release} against {@code installed}
    */
   public static @NotNull MzatlasInstallStatus of(@NotNull MzatlasArchiveRelease release,

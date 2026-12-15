@@ -28,6 +28,16 @@ public record MzatlasArchiveRelease(@NotNull File archive, @NotNull MzatlasRelea
                                     long sizeBytes, @Nullable String problem) {
 
   /**
+   * @param added another reason the release cannot be installed
+   * @return this release with {@code added} after its other problems
+   */
+  public @NotNull MzatlasArchiveRelease withProblem(@NotNull String added) {
+    final String combined = problem == null ? added : problem + "; " + added;
+    return new MzatlasArchiveRelease(archive, manifest, manifestEntry, componentEntries,
+        compressedEntry, date, sizeBytes, combined);
+  }
+
+  /**
    * @return the database id, also the name of the installed {@code <database_id>.mzatlas} file
    */
   public @NotNull String databaseId() {

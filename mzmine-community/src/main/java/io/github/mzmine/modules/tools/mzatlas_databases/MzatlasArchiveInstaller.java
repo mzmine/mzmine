@@ -31,11 +31,12 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * Installs the release of an mzatlas database file into a database folder as
- * {@code <folder>/<database_id>.mzatlas}. A {@code .mzatlas} file is copied and a
- * {@code .mzatlas.zip} file unpacked into {@code <folder>/.staging/}; the copy must hold the
- * release that was read from the dropped file, and every file in it must match the SHA-256 in the
- * manifest. Then every release of the same database in the folder (a {@code .mzatlas} file or a
- * release folder) is moved into {@code .backup/} and the copy is renamed into place; on failure the
+ * {@code <folder>/<database_id>.f<schema>.mzatlas} ({@link #installedPath}). A {@code .mzatlas}
+ * file is copied and a {@code .mzatlas.zip} file unpacked into {@code <folder>/.staging/}; the
+ * copy must hold the release that was read from the dropped file, and every file in it must match
+ * the SHA-256 in the manifest. Then every release of the same database and schema major in the
+ * folder (a {@code .mzatlas} file or a release folder) is moved into {@code .backup/} and the copy
+ * is renamed into place; releases in other majors stay for other mzmine versions. On failure the
  * previous releases are restored. {@code .staging/} and {@code .backup/} are folders without a
  * manifest, and a staged copy does not end in {@code .mzatlas}, so neither is listed as a release.
  * Whatever holds the files of a replaced release open must release them first
@@ -103,19 +104,26 @@ public final class MzatlasArchiveInstaller {
     }
 
     progress.accept("Activating " + id + " " + release.databaseVersion(), 1);
-    activate(folder, id, staging);
+    activate(folder, release.manifest(), staging);
     deleteIfEmpty(stagingRoot);
     logger.info(() -> "installed mzatlas database " + id + " " + release.databaseVersion()
         + " from " + release.archive() + " into " + folder);
   }
 
   /**
-   * @param folder a database folder
-   * @param id     a database id
-   * @return where a release of {@code id} is installed in {@code folder}
+   * The file name carries the schema major, so releases of one database in several formats stay
+   * side by side and each mzmine version's engine finds the one it reads. Only the engine's
+   * discovery reads the manifest; the name itself means nothing to it.
+   *
+   * @param folder   a database folder
+   * @param manifest the manifest of a release
+   * @return where the release is installed in {@code folder}:
+   * {@code <database_id>.f<schema>.mzatlas}
    */
-  public static @NotNull Path installedPath(@NotNull Path folder, @NotNull String id) {
-    return folder.resolve(id + "." + MzatlasArchive.EXTENSION);
+  public static @NotNull Path installedPath(@NotNull Path folder,
+      @NotNull MzatlasReleaseManifest manifest) {
+    return folder.resolve(
+        manifest.databaseId() + ".f" + manifest.schema() + "." + MzatlasArchive.EXTENSION);
   }
 
   private static void checkFreeSpace(@NotNull Path folder, long sizeBytes) throws IOException {
@@ -202,16 +210,19 @@ public final class MzatlasArchiveInstaller {
   }
 
   /**
-   * Swap the checked copy into place: move every release of the same database in the folder into
-   * a backup, rename the copy. Restores the previous releases on failure.
+   * Swap the checked copy into place: move every release of the same database and schema major in
+   * the folder into a backup, rename the copy. Releases in other majors stay for the mzmine
+   * versions that read them. Restores the previous releases on failure.
    */
-  private static void activate(@NotNull Path folder, @NotNull String id, @NotNull Path staging)
-      throws IOException {
-    final Path target = installedPath(folder, id);
+  private static void activate(@NotNull Path folder, @NotNull MzatlasReleaseManifest manifest,
+      @NotNull Path staging) throws IOException {
+    final String id = manifest.databaseId();
+    final Path target = installedPath(folder, manifest);
     final List<Path> replaced = new ArrayList<>();
     for (final MzatlasInstalledRelease present : MzatlasInstalledRelease.scan(
         List.of(folder.toFile()))) {
-      if (present.databaseId().equals(id)) {
+      // this includes a release installed as <id>.mzatlas before the name carried the major
+      if (present.isSameDatabaseFormat(manifest)) {
         replaced.add(present.path());
       }
     }

@@ -44,6 +44,18 @@ public record MzatlasInstalledRelease(@NotNull File folder, @NotNull Path path,
   }
 
   /**
+   * Releases of one database in different schema majors stay side by side, one per major, so each
+   * mzmine version finds the release its engine reads (mzatlas doc 07 §4).
+   *
+   * @param other the manifest of another release, for example one to install
+   * @return true if both are releases of the same database and schema major, so installing
+   * {@code other} replaces this release
+   */
+  public boolean isSameDatabaseFormat(@NotNull MzatlasReleaseManifest other) {
+    return databaseId().equals(other.databaseId()) && manifest.schema() == other.schema();
+  }
+
+  /**
    * Find the releases installed in database folders. Folders that do not exist and unreadable
    * releases are skipped.
    *

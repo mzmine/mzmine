@@ -26,8 +26,8 @@ public final class MzatlasArchiveInstallRow {
 
   /**
    * @param release   the release in an archive
-   * @param installed the release of the same database the engine uses now (the first database
-   *                  folder holding it), or {@code null} if it is not installed
+   * @param installed the release of the same database and schema major the engine uses now (the
+   *                  first database folder holding it), or {@code null} if it is not installed
    */
   public MzatlasArchiveInstallRow(@NotNull MzatlasArchiveRelease release,
       @Nullable MzatlasInstalledRelease installed) {
@@ -49,7 +49,7 @@ public final class MzatlasArchiveInstallRow {
       @NotNull List<MzatlasArchiveRelease> releases,
       @NotNull List<MzatlasInstalledRelease> installed) {
     return releases.stream().map(release -> new MzatlasArchiveInstallRow(release,
-        installed.stream().filter(present -> present.databaseId().equals(release.databaseId()))
+        installed.stream().filter(present -> present.isSameDatabaseFormat(release.manifest()))
             .findFirst().orElse(null))).toList();
   }
 
@@ -61,7 +61,7 @@ public final class MzatlasArchiveInstallRow {
   }
 
   /**
-   * @return the installed release of the same database, or {@code null}
+   * @return the installed release of the same database and schema major, or {@code null}
    */
   public @Nullable MzatlasInstalledRelease installed() {
     return installed;

@@ -365,7 +365,7 @@ public final class MzatlasArchiveInstallDialog {
     final List<String> downgrades = new ArrayList<>();
     for (final MzatlasArchiveInstallRow row : selected) {
       final MzatlasArchiveRelease release = row.release();
-      present.stream().filter(other -> other.databaseId().equals(release.databaseId()))
+      present.stream().filter(other -> other.isSameDatabaseFormat(release.manifest()))
           .filter(other -> MzatlasInstallStatus.of(release, other) == MzatlasInstallStatus.OLDER)
           .findFirst().ifPresent(other -> downgrades.add(
               "%s %s (%s) replaces the newer %s (%s)".formatted(release.databaseId(),
