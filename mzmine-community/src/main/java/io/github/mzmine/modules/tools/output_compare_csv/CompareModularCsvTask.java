@@ -1,5 +1,6 @@
 package io.github.mzmine.modules.tools.output_compare_csv;
 
+import com.opencsv.exceptions.CsvException;
 import io.github.mzmine.datamodel.features.types.DataType;
 import io.github.mzmine.datamodel.features.types.DataTypes;
 import io.github.mzmine.datamodel.features.types.annotations.iin.PartnerIdsType;
@@ -9,6 +10,7 @@ import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.taskcontrol.AbstractSimpleToolTask;
 import io.github.mzmine.util.objects.ObjectUtils;
 import java.io.File;
+import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,29 +54,56 @@ public class CompareModularCsvTask extends AbstractSimpleToolTask {
     checks.add(CheckResult.create("file names", Severity.INFO, baseFile.getName(),
         compareFile.getAbsolutePath(), "Modular CSV file names"));
 
-    final MZmineModularCsv baseTab = MZmineModularCsv.parseFile(baseFile);
-    final MZmineModularCsv compareTab = MZmineModularCsv.parseFile(compareFile);
-
+    final List<String> parseFailures = new ArrayList<>();
+    final MZmineModularCsv baseTab = parseForComparison(baseFile, parseFailures);
+    final MZmineModularCsv compareTab = parseForComparison(compareFile, parseFailures);
+    if (!parseFailures.isEmpty()) {
+      reportParseFailure(String.join(System.lineSeparator(), parseFailures));
+      return;
+    }
     compareTablesAndLog(baseTab, compareTab);
   }
 
-  public void compareTablesAndLog(final MZmineModularCsv baseTab,
-      final MZmineModularCsv compareTab) {
+  /**
+   * Compares two parsed tables and records the differences.
+   *
+   * @param baseTab the base table, or null when the input could not be read
+   * @param compareTab the candidate table, or null when the input could not be read
+   */
+  public void compareTablesAndLog(final @Nullable MZmineModularCsv baseTab,
+      final @Nullable MZmineModularCsv compareTab) {
     if (baseTab == null || compareTab == null) {
-      checks.add(
-          CheckResult.create("file parsing", Severity.ERROR, baseTab == null, compareTab == null,
-              "Failed to parse file (true failed, false success)"));
+      final String input = baseTab == null
+          ? (compareTab == null ? "both inputs" : "the base input")
+          : "the candidate input";
+      reportParseFailure("Could not parse " + input + " as modular CSV.");
       return;
     }
-
-    // compare and add results to checks
     compareTables(baseTab, compareTab);
+    writeResults();
+  }
 
-    // filter checks
+  private static @Nullable MZmineModularCsv parseForComparison(final @NotNull File file,
+      final @NotNull List<String> failures) {
+    try {
+      return MZmineModularCsv.readFile(file);
+    } catch (IOException | CsvException ex) {
+      failures.add("Could not parse modular CSV '%s': %s".formatted(file.getAbsolutePath(),
+          ex.getMessage()));
+      return null;
+    }
+  }
+
+  private void reportParseFailure(final @NotNull String message) {
+    checks.add(CheckResult.create("file parsing", Severity.ERROR, message));
+    writeResults();
+    error(message);
+  }
+
+  private void writeResults() {
     final Severity filter = parameters.getValue(CompareModularCsvParameters.filterLevel);
     final File outFile = parameters.getEmbeddedParameterValueIfSelectedOrElse(
         CompareModularCsvParameters.outFile, null);
-
     CheckResultWriter.filterAndLogResults(filter, outFile, checks);
   }
 

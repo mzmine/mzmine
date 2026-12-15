@@ -65,35 +65,48 @@ public record MZmineModularCsv(Map<Column, ColumnData> data, int numRows) {
    */
   public static @Nullable MZmineModularCsv parseFile(final @NotNull File file) {
     try {
-      final List<String[]> rows = CSVParsingUtils.readDataAutoSeparator(file);
-      if (rows.isEmpty()) {
-        throw new CsvException("Missing header");
-      }
-      final String[] headers = rows.getFirst();
-      final List<String[]> dataRows = rows.subList(1, rows.size());
-      for (int row = 0; row < dataRows.size(); row++) {
-        final int cellCount = dataRows.get(row).length;
-        if (cellCount != headers.length) {
-          throw new CsvException("Data row %d has %d cells but the header has %d columns"
-              .formatted(row + 1, cellCount, headers.length));
-        }
-      }
-
-      final Map<Column, ColumnData> data = HashMap.newHashMap(headers.length);
-      for (int i = 0; i < headers.length; i++) {
-        final int index = i;
-        final Column col = Column.forHeader(headers[index]);
-        if (data.containsKey(col)) {
-          throw new CsvException("Duplicate header '%s'".formatted(col.header()));
-        }
-        final List<String> cells = dataRows.stream().map(row -> row[index]).toList();
-        data.put(col, ColumnData.create(col, cells));
-      }
-      return new MZmineModularCsv(data, dataRows.size());
+      return readFile(file);
     } catch (IOException | CsvException e) {
       logger.log(Level.WARNING, "Issue parsing modular csv file from " + file.getAbsolutePath(), e);
       return null;
     }
+  }
+
+  /**
+   * Reads a modular CSV and preserves the reason for an invalid input.
+   *
+   * @param file the file to read
+   * @return the parsed data
+   * @throws IOException if the file cannot be read
+   * @throws CsvException if the file contents are invalid
+   */
+  static @NotNull MZmineModularCsv readFile(final @NotNull File file)
+      throws IOException, CsvException {
+    final List<String[]> rows = CSVParsingUtils.readDataAutoSeparator(file);
+    if (rows.isEmpty()) {
+      throw new CsvException("Missing header");
+    }
+    final String[] headers = rows.getFirst();
+    final List<String[]> dataRows = rows.subList(1, rows.size());
+    for (int row = 0; row < dataRows.size(); row++) {
+      final int cellCount = dataRows.get(row).length;
+      if (cellCount != headers.length) {
+        throw new CsvException("Data row %d has %d cells but the header has %d columns"
+            .formatted(row + 1, cellCount, headers.length));
+      }
+    }
+
+    final Map<Column, ColumnData> data = HashMap.newHashMap(headers.length);
+    for (int i = 0; i < headers.length; i++) {
+      final int index = i;
+      final Column col = Column.forHeader(headers[index]);
+      if (data.containsKey(col)) {
+        throw new CsvException("Duplicate header '%s'".formatted(col.header()));
+      }
+      final List<String> cells = dataRows.stream().map(row -> row[index]).toList();
+      data.put(col, ColumnData.create(col, cells));
+    }
+    return new MZmineModularCsv(data, dataRows.size());
   }
 
   /**
