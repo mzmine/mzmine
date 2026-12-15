@@ -29,8 +29,10 @@ import io.github.mzmine.modules.tools.output_compare_csv.CheckResult;
 import java.io.File;
 import java.util.List;
 import java.util.logging.Logger;
+import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -45,6 +47,11 @@ import testutils.MZmineTestUtil;
 public class IntegrationTests {
 
   private static final Logger logger = Logger.getLogger(IntegrationTests.class.getName());
+
+  private static final String WORKSHOP_DATA = "rawdatafiles/integration_tests/workshop_dataset/";
+  private static final String WORKSHOP_BATCH_REFERENCE = WORKSHOP_DATA + "expected_results.csv";
+  private static final String WORKSHOP_PROJECT_REFERENCE = WORKSHOP_DATA + "expected_results_project.csv";
+  private static final String LOCAL_DATASET_ROOT = "D:\\OneDrive - mzio GmbH";
 
   /**
    * Tests must be run sequentially and mzmine core must be initialised.
@@ -105,32 +112,61 @@ public class IntegrationTests {
 
   @Test
   void testLcMsFullBatch(@TempDir File tempDir) {
-    if (new File("D:\\OneDrive - mzio GmbH").exists()) {
-      Assertions.assertEquals(0, filterErrors(
-          IntegrationTest.builder("rawdatafiles/integration_tests/workshop_dataset",
-              "workshop_dataset_full.mzbatch").tempDir(tempDir).build().runBatchGetCheckResults(
-              "rawdatafiles/integration_tests/workshop_dataset/expected_results_full.csv")).size());
-    }
+    Assumptions.assumeTrue(new File(LOCAL_DATASET_ROOT).isDirectory(), "Requires local LC-MS data");
+    Assertions.assertEquals(0, filterErrors(
+        IntegrationTest.builder("rawdatafiles/integration_tests/workshop_dataset",
+            "workshop_dataset_full.mzbatch").tempDir(tempDir).build().runBatchGetCheckResults(
+            "rawdatafiles/integration_tests/workshop_dataset/expected_results_full.csv")).size());
   }
 
   @Test
   @DisabledOnOs({OS.LINUX, OS.MAC})
     // windows paths don't work on linux/mac
   void testProjectLoadLcms(@TempDir File tempDir) {
-    final String expectedResultsFromProcessing = "rawdatafiles/integration_tests/workshop_dataset/expected_results.csv";
-    final String expectedResultsFromProjectLoad = "rawdatafiles/integration_tests/workshop_dataset/expected_results_project.csv";
-
     final File csvExportFile = IntegrationTestUtils.loadProjectExportFeatureList(tempDir,
-        "rawdatafiles/integration_tests/workshop_dataset/project.mzmine");
+        WORKSHOP_DATA + "project.mzmine");
 
-    // The old project lacks seven library names and six CSV database timestamps.
-    Assertions.assertEquals(13,
-        IntegrationTestUtils.getCsvComparisonResults(expectedResultsFromProcessing, csvExportFile,
-            "project_load_lcms").size());
-    // saving and loading the project should be identical
-    Assertions.assertEquals(0,
-        IntegrationTestUtils.getCsvComparisonResults(expectedResultsFromProjectLoad, csvExportFile,
-            "project_load_lcms").size());
+    assertHistoricalWorkshopDifferences(IntegrationTestUtils.getCsvComparisonResults(
+        WORKSHOP_BATCH_REFERENCE, csvExportFile, "project_load_lcms"));
+
+    final List<CheckResult> differences = IntegrationTestUtils.getCsvComparisonResults(
+        WORKSHOP_PROJECT_REFERENCE, csvExportFile, "project_load_lcms");
+    Assertions.assertTrue(differences.isEmpty(), differences::toString);
+  }
+
+  @Test
+  void testHistoricalWorkshopReferenceDifferences() {
+    final File projectReference = IntegrationTestUtils.urlToFile(
+        IntegrationTests.class.getClassLoader().getResource(WORKSHOP_PROJECT_REFERENCE));
+    assertHistoricalWorkshopDifferences(IntegrationTestUtils.getCsvComparisonResults(
+        WORKSHOP_BATCH_REFERENCE, projectReference, "historical_workshop_reference"));
+  }
+
+  /**
+   * The original project predates the library-name export and CSV database timestamps.
+   *
+   * @param differences differences from fresh processing, including column warnings
+   */
+  private static void assertHistoricalWorkshopDifferences(
+      final @NotNull List<CheckResult> differences) {
+    final List<String> expected = List.of(
+        "WARN row types: num columns | unequal number of columns",
+        "WARN skip row types columns | Downstream analysis will skip 1 columns: database_name",
+        "ERROR preferred_annotation:database_name | Row 3 with ID 4: String value does not equal",
+        "ERROR preferred_annotation:database_name | Row 4 with ID 5: String value does not equal",
+        "ERROR preferred_annotation:database_name | Row 7 with ID 9: String value does not equal",
+        "ERROR preferred_annotation:database_name | Row 19 with ID 22: String value does not equal",
+        "ERROR preferred_annotation:database_name | Row 34 with ID 39: String value does not equal",
+        "ERROR preferred_annotation:database_name | Row 57 with ID 65: String value does not equal",
+        "ERROR preferred_annotation:database_name | Row 90 with ID 102: String value does not equal",
+        "ERROR preferred_annotation:database_name | Row 113 with ID 140: String value does not equal",
+        "ERROR compound_db_identity:database_name | Row 4 with ID 5: String value does not equal",
+        "ERROR compound_db_identity:database_name | Row 34 with ID 39: String value does not equal",
+        "ERROR compound_db_identity:database_name | Row 113 with ID 140: String value does not equal");
+    final List<String> actual = differences.stream()
+        .map(diff -> "%s %s | %s".formatted(diff.severity(), diff.identifier(), diff.message()))
+        .sorted().toList();
+    Assertions.assertEquals(expected.stream().sorted().toList(), actual);
   }
 
   @Test
@@ -197,10 +233,7 @@ public class IntegrationTests {
   @DisabledOnOs({OS.LINUX, OS.MAC})
   void timsFullBatch(@TempDir File tempDir) {
     // only run the test on local machines
-    if (!new File("D:\\OneDrive - mzio GmbH").exists()) {
-      logger.info("Skipping tims full batch integration test.");
-      return;
-    }
+    Assumptions.assumeTrue(new File(LOCAL_DATASET_ROOT).isDirectory(), "Requires local timsTOF data");
     Assertions.assertEquals(0, filterErrors(
         IntegrationTest.builder("rawdatafiles/integration_tests/lc_tims", "lc_tims_local.mzbatch")
             .specLibsFullPath("spectral_libraries/integration_tests/matches_for_tims-full.json")
@@ -223,10 +256,7 @@ public class IntegrationTests {
   @Test
   void testDiaPasef(@TempDir File tempDir) {
     // only run the test on local machines
-    if (!new File("D:\\OneDrive - mzio GmbH").exists()) {
-      logger.info("Skipping tims full batch integration test.");
-      return;
-    }
+    Assumptions.assumeTrue(new File(LOCAL_DATASET_ROOT).isDirectory(), "Requires local timsTOF data");
     Assertions.assertEquals(0, filterErrors(
         IntegrationTest.builder("rawdatafiles/integration_tests/diaPASEF",
             "dia_pasef_local.mzbatch").tempDir(tempDir).build().runBatchGetCheckResults(
