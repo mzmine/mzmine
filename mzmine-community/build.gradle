@@ -945,6 +945,14 @@ jar {
 
 test {
     useJUnitPlatform()
+    // Licensed fixtures and their references are kept outside the checkout.
+    def hasWatersProfileFixture = providers.environmentVariable("MZMINE_WATERS_PROFILE_RAW").isPresent() ||
+            providers.environmentVariable("MZMINE_WATERS_PROFILE_REFERENCE").isPresent()
+    inputs.property("hasWatersProfileFixture", hasWatersProfileFixture)
+    if (hasWatersProfileFixture) {
+        outputs.upToDateWhen { false }
+        outputs.doNotCacheIf("Uses an external Waters fixture") { true }
+    }
     testLogging {
         events "passed", "skipped", "failed"
     }
