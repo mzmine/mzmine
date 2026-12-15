@@ -34,6 +34,8 @@ import io.github.mzmine.datamodel.msms.DDAMsMsInfo;
 import io.github.mzmine.datamodel.msms.MsMsInfo;
 import io.github.mzmine.modules.io.projectload.CachedIMSFrame;
 import io.github.mzmine.modules.io.projectload.version_3_0.CONST;
+import io.github.mzmine.modules.io.projectload.version_3_0.SharedSpectraLoader;
+import io.github.mzmine.modules.io.projectsave.SharedSpectraSaver;
 import java.util.Collection;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
@@ -50,12 +52,15 @@ public interface Scan extends MassSpectrum, Comparable<Scan> {
   public static final String XML_SCAN_TYPE_ATTR = "scantype";
 
   /**
-   * Appends a scan to the current xml element.
+   * Appends a scan to the current xml element. Merged and pseudo spectra carry their own data and
+   * are written as a reference during project save, see {@link SharedSpectraSaver}.
    */
   public static void saveScanToXML(@NotNull final XMLStreamWriter writer, @NotNull final Scan scan)
       throws XMLStreamException {
     if (scan instanceof PseudoSpectrum pseudo) { // first, because instanceof's for frame trigger, too.
-      pseudo.saveToXML(writer);
+      if (!SharedSpectraSaver.writeReference(writer, XML_SCAN_ELEMENT, pseudo)) {
+        pseudo.saveToXML(writer);
+      }
     } else if (scan instanceof SimpleScan || scan instanceof Frame) {
       writer.writeStartElement(CONST.XML_RAW_FILE_SCAN_ELEMENT);
 
@@ -67,7 +72,9 @@ public interface Scan extends MassSpectrum, Comparable<Scan> {
 
       writer.writeEndElement();
     } else if (scan instanceof MergedMassSpectrum merged) {
-      merged.saveToXML(writer);
+      if (!SharedSpectraSaver.writeReference(writer, XML_SCAN_ELEMENT, merged)) {
+        merged.saveToXML(writer);
+      }
     } else {
       throw new UnsupportedOperationException(
           "Saving of scan type " + scan.getClass().getName() + " not implemented.");
@@ -79,17 +86,22 @@ public interface Scan extends MassSpectrum, Comparable<Scan> {
    * name.
    *
    * @param possibleFiles A list of possible raw data files.
-   * @return The loaded scan.
+   * @return The loaded scan. Null if the scan references a shared spectrum that failed to load,
+   * see {@link SharedSpectraLoader}.
    * @throws XMLStreamException
    * @throws IllegalStateException    If the current element is of the wrong type.
    * @throws IllegalArgumentException If the raw data file of the scan is not part of the
    *                                  collection.
    */
-  public static Scan loadScanFromXML(@NotNull final XMLStreamReader reader,
+  public static @Nullable Scan loadScanFromXML(@NotNull final XMLStreamReader reader,
       @NotNull final Collection<RawDataFile> possibleFiles) throws XMLStreamException {
     if (!(reader.isStartElement() && reader.getLocalName()
         .equals(CONST.XML_RAW_FILE_SCAN_ELEMENT))) {
       throw new IllegalStateException("Current element is not a scan element.");
+    }
+
+    if (SharedSpectraLoader.isReference(reader)) {
+      return SharedSpectraLoader.resolveReference(reader, Scan.class);
     }
 
     // this name belongs the raw data file the original feature is from and is usually sufficient.

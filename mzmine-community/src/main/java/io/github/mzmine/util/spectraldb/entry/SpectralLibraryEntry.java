@@ -60,7 +60,10 @@ public interface SpectralLibraryEntry extends MassList {
   Logger logger = Logger.getLogger(SpectralLibraryEntry.class.getName());
   String XML_ELEMENT_ENTRY = "spectraldatabaseentry";
 
-  static SpectralLibraryEntry loadFromXML(XMLStreamReader reader, MZmineProject project)
+  /**
+   * @return the loaded entry. Null if the element references a shared entry that failed to load.
+   */
+  static @Nullable SpectralLibraryEntry loadFromXML(XMLStreamReader reader, MZmineProject project)
       throws XMLStreamException {
     return SpectralDBEntry.loadFromXML(reader, project);
   }

@@ -173,9 +173,14 @@ public class SpectralDBAnnotation extends ModularDataModelMap implements Feature
     this(id.getEntry(), id.getSimilarity(), id.getQueryScan(), id.getCCSError(), null, null, null);
   }
 
-  public static FeatureAnnotation loadFromXML(XMLStreamReader reader, MZmineProject project,
-      @NotNull ModularFeatureList flist, @NotNull ModularFeatureListRow row,
-      Collection<RawDataFile> possibleFiles) throws XMLStreamException {
+  /**
+   * @return the annotation or null if its library entry failed to load (a shared entry, see
+   * {@link io.github.mzmine.modules.io.projectsave.SharedSpectraSaver})
+   */
+  public static @Nullable FeatureAnnotation loadFromXML(XMLStreamReader reader,
+      MZmineProject project, @NotNull ModularFeatureList flist,
+      @NotNull ModularFeatureListRow row, Collection<RawDataFile> possibleFiles)
+      throws XMLStreamException {
     if (!(reader.isStartElement() && reader.getLocalName().equals(XML_ELEMENT))
         || !reader.getAttributeValue(null, XML_TYPE_ATTR).equals(XML_ATTR)) {
       throw new IllegalStateException("Current element is not a feature annotation element");
@@ -223,6 +228,13 @@ public class SpectralDBAnnotation extends ModularDataModelMap implements Feature
         default -> {
         }
       }
+    }
+
+    if (entry == null) {
+      // a match without its library entry is meaningless, skip the whole annotation
+      logger.fine(() -> "Skipping library match in row %d without library entry".formatted(
+          row.getID()));
+      return null;
     }
 
     return new SpectralDBAnnotation(entry, similarity, scan, map, matchTypeClass);
