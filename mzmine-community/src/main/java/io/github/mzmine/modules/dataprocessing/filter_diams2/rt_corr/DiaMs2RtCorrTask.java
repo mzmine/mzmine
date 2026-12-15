@@ -30,6 +30,7 @@ import com.google.common.collect.RangeMap;
 import io.github.mzmine.datamodel.FeatureStatus;
 import io.github.mzmine.datamodel.Frame;
 import io.github.mzmine.datamodel.IMSRawDataFile;
+import io.github.mzmine.datamodel.MassSpectrum;
 import io.github.mzmine.datamodel.MassSpectrumType;
 import io.github.mzmine.datamodel.MergedMassSpectrum;
 import io.github.mzmine.datamodel.MergedMassSpectrum.MergingType;
@@ -49,6 +50,7 @@ import io.github.mzmine.datamodel.features.correlation.CorrelationData;
 import io.github.mzmine.datamodel.features.types.numbers.MobilityType;
 import io.github.mzmine.datamodel.impl.SimpleFrame;
 import io.github.mzmine.datamodel.impl.SimplePseudoSpectrum;
+import io.github.mzmine.modules.io.import_rawdata_all.spectral_processor.SimpleSpectralArrays;
 import io.github.mzmine.datamodel.impl.SimpleScan;
 import io.github.mzmine.datamodel.impl.masslist.ScanPointerMassList;
 import io.github.mzmine.datamodel.msms.ActivationMethod;
@@ -83,6 +85,7 @@ import io.github.mzmine.util.scans.SpectraMerging.IntensityMergingType;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import java.lang.foreign.ValueLayout;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
@@ -123,7 +126,7 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
   private final AtomicInteger completedMergeSteps = new AtomicInteger();
   private final AtomicInteger completedAdapWindows = new AtomicInteger();
   private double rescueMinPearson;
-  private @Nullable BiConsumer<Feature, List<Scan>> rescueConsumer;
+  private @Nullable BiConsumer<Feature, double[]> rescueConsumer;
   private int currentRow = 0;
   private String description = "";
   private volatile int totalMergeSteps;
@@ -286,10 +289,11 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
 
   /**
    * @param minPearson additional Pearson cutoff for Q1 rescue candidates
-   * @param consumer   receives floor-qualified spectra after the usual isolation-window refinement
+   * @param consumer   receives the m/z of floor-qualified fragments after the usual
+   *                   isolation-window refinement
    */
   public void collectRescueCandidates(final double minPearson,
-      final @NotNull BiConsumer<Feature, List<Scan>> consumer) {
+      final @NotNull BiConsumer<Feature, double[]> consumer) {
     if (minPearson < this.minPearson) {
       rescueMinPearson = minPearson;
       rescueConsumer = consumer;
@@ -360,13 +364,13 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
       }
 
       final List<IsolationWindow> matchingWindows = getIsolationWindows(feature, isolationWindows);
-      final List<PseudoSpectrum> rescueWindows = rescueConsumer == null ? null : new ArrayList<>();
+      final List<MassSpectrum> rescueWindows = rescueConsumer == null ? null : new ArrayList<>();
       final List<@NotNull PseudoSpectrum> correlatedMs2s = processIsolationWindows(feature,
           matchingWindows, isoWindowEicsMap, isolationWindowScanMap, rescueWindows);
 
       feature.setAllMS2FragmentScans(finalizeWindows(correlatedMs2s, separateEnergies));
       if (rescueWindows != null) {
-        rescueConsumer.accept(feature, finalizeWindows(rescueWindows, separateEnergies));
+        rescueConsumer.accept(feature, finalizeRescueWindows(rescueWindows, separateEnergies));
       }
     }
 
@@ -387,6 +391,26 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
   }
 
   /**
+   * Same refinement as {@link #finalizeWindows(List, boolean)}, but only the m/z are needed.
+   *
+   * @param windows          rescue candidates of each isolation window
+   * @param separateEnergies whether windows from different collision energies stay separate
+   * @return m/z of the rescue candidates after isolation-window refinement
+   */
+  private double @NotNull [] finalizeRescueWindows(final @NotNull List<MassSpectrum> windows,
+      final boolean separateEnergies) {
+    if (windows.isEmpty()) {
+      return new double[0];
+    }
+    if (separateEnergies || windows.size() == 1) {
+      // separate windows are not refined, all their fragments are candidates
+      return windows.stream().flatMapToDouble(
+          w -> Arrays.stream(w.getMzValues(new double[w.getNumberOfDataPoints()]))).toArray();
+    }
+    return recurringIons(windows, mostIntense(windows)).mzs();
+  }
+
+  /**
    * @param correlatedMs2s A list of all correlated ms2 spectra.
    * @return A new PseudoSpectrum, which only containsMobility ions that appear in every individual
    * pseudo spectrum. Null if no ions were found or the list was empty.
@@ -400,25 +424,52 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
       return correlatedMs2s.getFirst();
     }
 
-    PseudoSpectrum mostIntense = correlatedMs2s.stream()
-        .max(Comparator.comparing(PseudoSpectrum::getTIC)).orElse(null);
-    if (mostIntense == null) {
+    final PseudoSpectrum mostIntense = mostIntense(correlatedMs2s);
+    final SimpleSpectralArrays ions = recurringIons(correlatedMs2s, mostIntense);
+    if (ions.getNumberOfDataPoints() == 0) {
       return null;
     }
 
+    final MsMsInfo msMsInfo = correlatedMs2s.stream().map(PseudoSpectrum::getMsMsInfo)
+        .filter(Objects::nonNull).map(MsMsInfo::createCopy).findFirst().orElse(null);
+
+    return new SimplePseudoSpectrum(mostIntense.getDataFile(), mostIntense.getMSLevel(),
+        mostIntense.getRetentionTime(), msMsInfo, ions.mzs(), ions.intensities(),
+        mostIntense.getPolarity(), mostIntense.getScanDefinition(),
+        mostIntense.getPseudoSpectrumType());
+  }
+
+  /**
+   * @param spectra a non-empty list of spectra
+   * @return the spectrum with the highest TIC
+   */
+  private static <T extends MassSpectrum> @NotNull T mostIntense(
+      final @NotNull List<@NotNull T> spectra) {
+    return spectra.stream().max(Comparator.comparingDouble(MassSpectrum::getTIC)).orElseThrow();
+  }
+
+  /**
+   * @param spectra     correlated spectra of all isolation windows, sorted by m/z
+   * @param mostIntense the spectrum with the highest TIC
+   * @return the ions of the most intense spectrum that appear in every spectrum with at least 25%
+   * of its TIC
+   */
+  private @NotNull SimpleSpectralArrays recurringIons(
+      final @NotNull List<? extends @NotNull MassSpectrum> spectra,
+      final @NotNull MassSpectrum mostIntense) {
     // only compare ions with other spectra that have at least 25% of the tic of the most intense
     final double minTic = mostIntense.getTIC() * 0.25;
-    final List<@NotNull PseudoSpectrum> minTicSpectra = correlatedMs2s.stream()
+    final List<? extends @NotNull MassSpectrum> minTicSpectra = spectra.stream()
         .filter(ms2 -> ms2.getTIC() >= minTic).toList();
 
-    DoubleArrayList mzs = new DoubleArrayList();
-    DoubleArrayList intensities = new DoubleArrayList();
+    final DoubleArrayList mzs = new DoubleArrayList();
+    final DoubleArrayList intensities = new DoubleArrayList();
 
     for (int i = 0; i < mostIntense.getNumberOfDataPoints(); i++) {
       final double mzInMostIntense = mostIntense.getMzValue(i);
       boolean foundInAll = true;
 
-      for (@NotNull PseudoSpectrum ms2 : minTicSpectra) {
+      for (final MassSpectrum ms2 : minTicSpectra) {
         if (ms2 == mostIntense) {
           continue;
         }
@@ -433,19 +484,7 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
         intensities.add(mostIntense.getIntensityValue(i));
       }
     }
-
-    if (mzs.isEmpty()) {
-//      logger.finest("No reoccurring ions found in %d spectra.".formatted(correlatedMs2s.size()));
-      return null;
-    }
-
-    final MsMsInfo msMsInfo = correlatedMs2s.stream().map(PseudoSpectrum::getMsMsInfo)
-        .filter(Objects::nonNull).map(MsMsInfo::createCopy).findFirst().orElse(null);
-
-    return new SimplePseudoSpectrum(mostIntense.getDataFile(), mostIntense.getMSLevel(),
-        mostIntense.getRetentionTime(), msMsInfo, mzs.toDoubleArray(), intensities.toDoubleArray(),
-        mostIntense.getPolarity(), mostIntense.getScanDefinition(),
-        mostIntense.getPseudoSpectrumType());
+    return new SimpleSpectralArrays(mzs.toDoubleArray(), intensities.toDoubleArray());
   }
 
   /**
@@ -453,14 +492,15 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
    * @param matchingWindows   isolation windows containing the precursor
    * @param isoWindowEicsMap  fragment chromatograms indexed by window and m/z
    * @param isoWindowScansMap scans available in each window
-   * @param rescueWindows     destination for spectra at the rescue floor, or null when disabled
+   * @param outRescueWindows     destination for in-heap candidates at the rescue floor, or null when
+   *                          disabled
    * @return spectra at the normal RT cutoff
    */
   private @NotNull List<@NotNull PseudoSpectrum> processIsolationWindows(
       final @NotNull Feature feature, final @NotNull List<IsolationWindow> matchingWindows,
       final @NotNull Map<IsolationWindow, SimpleDoubleRangeMap<IonTimeSeries<?>>> isoWindowEicsMap,
       final @NotNull Map<IsolationWindow, List<Scan>> isoWindowScansMap,
-      final @Nullable List<PseudoSpectrum> rescueWindows) {
+      final @Nullable List<MassSpectrum> outRescueWindows) {
     final IonTimeSeries<? extends Scan> ms1Eic = feature.getFeatureData();
     final double[][] shape = extractPointsAroundMaximum(feature.getHeight() * correlationThreshold,
         ms1Eic, feature.getRepresentativeScan());
@@ -497,7 +537,7 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
               : extractMergedMobilityScan(feature, closestMs2,
                   ms2Scans.stream().filter(s -> correlationRange.contains(s.getRetentionTime()))
                       .toList()), correlationRange, eligibleEics, ms1Rts, ms1Intensities,
-          rescueWindows);
+          outRescueWindows);
 
       if (ms2 != null) {
         correlatedMs2s.add(ms2);
@@ -517,17 +557,18 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
    * @param ms1Rts                    The rt values of the ms1 feature during the correlation range
    * @param ms1Intensities            The intensity values of the ms1 feature during the correlation
    *                                  range
-   * @param rescueWindows             destination for spectra at the rescue floor, or null when
-   *                                  disabled
+   * @param outRescueWindows             destination for in-heap candidates at the rescue floor, or
+   *                                  null when disabled
    * @return A {@link PseudoSpectrum} or null.
    */
   private @Nullable PseudoSpectrum extractCorrelatedMs2(final @NotNull Feature feature,
       final @NotNull Supplier<MergedMassSpectrum> extractMergedMobilityScan,
       final @NotNull Range<Float> correlationRange,
       final @NotNull List<IonTimeSeries<?>> eligibleEics, final double @NotNull [] ms1Rts,
-      final double @NotNull [] ms1Intensities, final @Nullable List<PseudoSpectrum> rescueWindows) {
+      final double @NotNull [] ms1Intensities,
+      final @Nullable List<MassSpectrum> outRescueWindows) {
     final CorrelatedFragments regular = new CorrelatedFragments();
-    final CorrelatedFragments rescue = rescueWindows == null ? null : new CorrelatedFragments();
+    final CorrelatedFragments rescue = outRescueWindows == null ? null : new CorrelatedFragments();
     MergedMassSpectrum mergedMobilityScan = null; // lazy initialization
     ActivationMethod activationMethod = ActivationMethod.UNKNOWN;
 
@@ -606,10 +647,9 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
     final int level = Objects.requireNonNullElse(
         ms2ScanSelection.msLevel().getSingleMsLevelOrNull(), 2);
     if (rescue != null) {
-      final PseudoSpectrum spectrum = rescue.spectrum(feature, activationMethod, level,
-          rescueMinPearson);
-      if (spectrum != null) {
-        rescueWindows.add(spectrum);
+      final MassSpectrum candidates = rescue.candidates();
+      if (candidates != null) {
+        outRescueWindows.add(candidates);
       }
     }
     return regular.spectrum(feature, activationMethod, level, minPearson);
