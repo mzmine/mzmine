@@ -175,9 +175,15 @@ public class DiaMs2RtCorrTask extends AbstractTaskSubProcessor {
       }
       final SimpleDoubleRangeMap<IonTimeSeries<?>> ms2Eics = new SimpleDoubleRangeMap<>();
       ms2Flist.getRows().stream().map(row -> row.getFeature(file)).filter(Objects::nonNull)
-          .sorted(Comparator.comparingDouble(Feature::getHeight).reversed()).forEach(
-              feature -> ms2Eics.put(ms2Eics.createNonOverlappingRange(feature.getMZ(),
-                  SimpleDoubleRange.of(feature.getRawDataPointsMZRange())), feature.getFeatureData()));
+          .sorted(Comparator.comparingDouble(Feature::getHeight).reversed()).forEach(feature -> {
+            final SimpleDoubleRange rawRange = SimpleDoubleRange.of(
+                feature.getRawDataPointsMZRange());
+            // the weighted feature m/z may round outside the raw range, e.g., if all points share
+            // the same m/z
+            final double anchor = Math.clamp(feature.getMZ(), rawRange.lower(), rawRange.upper());
+            ms2Eics.put(ms2Eics.createNonOverlappingRange(anchor, rawRange),
+                feature.getFeatureData());
+          });
       isoWindowEicsMap.put(entry.getKey(), ms2Eics);
     }
     return isoWindowEicsMap;
