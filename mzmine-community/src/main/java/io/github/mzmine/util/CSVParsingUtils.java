@@ -38,11 +38,12 @@ import com.opencsv.exceptions.CsvException;
 import com.opencsv.exceptions.CsvMalformedLineException;
 import com.opencsv.exceptions.CsvMultilineLimitBrokenException;
 import io.github.mzmine.datamodel.features.compoundannotations.CompoundDBAnnotation;
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
 import io.github.mzmine.datamodel.features.compoundannotations.SimpleCompoundDBAnnotation;
 import io.github.mzmine.datamodel.features.types.DataType;
 import io.github.mzmine.datamodel.features.types.DataTypes;
 import io.github.mzmine.datamodel.features.types.JsonStringType;
-import io.github.mzmine.datamodel.features.types.annotations.compounddb.DatabaseNameType;
+import io.github.mzmine.datamodel.features.types.annotations.DatabaseReferenceType;
 import io.github.mzmine.datamodel.identities.iontype.IonLibrary;
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.ExtraColumnHandler;
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.HandleExtraColumnsOptions;
@@ -271,6 +272,7 @@ public class CSVParsingUtils {
       return new CompoundDbLoadResult(List.of(), TaskStatus.ERROR, errorMessage.get());
     }
 
+    final DatabaseReference databaseReference = DatabaseReference.forFile(peakListFile);
     for (int i = 1; i < peakListValues.size(); i++) {
       final CompoundDBAnnotation baseAnnotation = CSVParsingUtils.getCompoundFromLine(
           peakListValues.getFirst(), peakListValues.get(i), lineIds, extraColHandler);
@@ -281,7 +283,7 @@ public class CSVParsingUtils {
             baseAnnotation, i));
         continue;
       }
-      baseAnnotation.put(DatabaseNameType.class, peakListFile.getName());
+      baseAnnotation.put(DatabaseReferenceType.class, databaseReference);
 
       if (ionLibrary != null) {
         final List<CompoundDBAnnotation> ionizedAnnotations = CompoundDBAnnotation.buildCompoundsWithAdducts(

@@ -27,10 +27,10 @@ package io.github.mzmine.modules.dataprocessing.id_addmanualcomp;
 
 import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.datamodel.features.ModularFeatureListRow;
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
 import io.github.mzmine.datamodel.features.compoundannotations.SimpleCompoundDBAnnotation;
 import io.github.mzmine.datamodel.features.types.DataType;
-import io.github.mzmine.datamodel.features.types.DataTypes;
-import io.github.mzmine.datamodel.features.types.annotations.compounddb.DatabaseNameType;
+import io.github.mzmine.datamodel.features.types.annotations.DatabaseReferenceType;
 import io.github.mzmine.javafx.mvci.FxController;
 import io.github.mzmine.javafx.mvci.FxViewBuilder;
 import io.github.mzmine.main.ConfigService;
@@ -84,9 +84,10 @@ public class CompoundAnnotationController extends FxController<CompoundAnnotatio
     dataModel.entrySet().forEach(e -> annotation.put(e.getKey(), e.getValue()));
     ConnectedTypeCalculation.LIST.forEach(ctc -> ctc.calculateIfAbsent(row, annotation));
 
-    annotation.put(DataTypes.get(DatabaseNameType.class), "Annotated manually by %s".formatted(
+    final String sourceName = "Annotated manually by %s".formatted(
         CurrentUserService.getUser() != null ? CurrentUserService.getUser().getNickname()
-            : "unknown user."));
+            : "unknown user.");
+    annotation.put(DatabaseReferenceType.class, DatabaseReference.of(sourceName, null, null));
 
     ManualCompoundAnnotationModule.annotate(row, List.of(annotation), true);
     if (featureTable != null) {
