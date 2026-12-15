@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2025 The mzmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -12,6 +12,7 @@
  *
  * The above copyright notice and this permission notice shall be
  * included in all copies or substantial portions of the Software.
+ *
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
  * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
  * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
@@ -44,11 +45,20 @@ public class DiaMs2CorrTask extends AbstractTask {
   private final ModularFeatureList flist;
   private final DiaMs2CorrParameters parameters;
   private final TaskSubProcessor logic;
+  private final int workers;
 
-  protected DiaMs2CorrTask(@Nullable MemoryMapStorage storage, @NotNull Instant moduleCallDate,
-      ModularFeatureList flist, ParameterSet parameters) {
+  /**
+   * @param storage destination for generated spectra and features
+   * @param moduleCallDate processing timestamp
+   * @param flist single-sample feature list
+   * @param parameters selected DIA algorithm and parameters
+   * @param workers thread budget for this sample including its own thread
+   */
+  protected DiaMs2CorrTask(final @Nullable MemoryMapStorage storage, final @NotNull Instant moduleCallDate,
+      final @NotNull ModularFeatureList flist, final @NotNull ParameterSet parameters, final int workers) {
     super(storage, moduleCallDate);
 
+    this.workers = workers;
     this.flist = flist;
     this.parameters = (DiaMs2CorrParameters) parameters;
 
@@ -56,6 +66,11 @@ public class DiaMs2CorrTask extends AbstractTask {
         DiaMs2CorrParameters.algorithm).getValueWithParameters();
     logic = corrModule.value()
         .createLogicTask(flist, this.parameters, corrModule.parameters(), this);
+  }
+
+  /** @return the worker budget for this sample, including the thread executing this task */
+  public int getWorkers() {
+    return workers;
   }
 
   @Override
@@ -79,6 +94,10 @@ public class DiaMs2CorrTask extends AbstractTask {
     }
 
     logic.process();
+
+    if (isCanceled()) {
+      return;
+    }
 
     flist.getAppliedMethods().add(
         new SimpleFeatureListAppliedMethod(DiaMs2CorrModule.class, parameters,
