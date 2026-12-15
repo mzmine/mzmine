@@ -88,7 +88,7 @@ public class MatchedLipid implements FeatureAnnotation {
   private static final DatabaseReference CURRENT_DATABASE = DatabaseReference.of(DATABASE_NAME,
       null, SemverVersionReader.getMZmineVersion().toString());
   private static final DatabaseReference LEGACY_DATABASE = DatabaseReference.of(DATABASE_NAME,
-      null, "MZmine <4.12");
+      null, "mzmine <4.12");
 
   private final ILipidAnnotation lipidAnnotation;
   private final Double accurateMz;
