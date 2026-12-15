@@ -52,7 +52,6 @@ import io.github.mzmine.modules.tools.isotopeprediction.IsotopePatternCalculator
 import io.github.mzmine.modules.visualization.spectra.matchedlipid.MatchedLipidPane;
 import io.github.mzmine.util.FormulaUtils;
 import io.github.mzmine.util.ParsingUtils;
-import io.github.mzmine.util.io.SemverVersionReader;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Objects;
@@ -84,11 +83,8 @@ public class MatchedLipid implements FeatureAnnotation {
   private static final String XML_PREFERRED_ANNOTATION_LEVEL = "preferredannotationlevel";
   private static final String XML_DATABASE_REFERENCE = "database_reference";
 
-  private static final String DATABASE_NAME = "Rule-based lipid fragmentation";
-  private static final DatabaseReference CURRENT_DATABASE = DatabaseReference.of(DATABASE_NAME,
-      null, SemverVersionReader.getMZmineVersion().toString());
-  private static final DatabaseReference LEGACY_DATABASE = DatabaseReference.of(DATABASE_NAME,
-      null, "mzmine <4.12");
+  private static final DatabaseReference LEGACY_DATABASE = DatabaseReference.of(
+      "Rule-based lipid fragmentation", null, "mzmine <4.12");
 
   private final ILipidAnnotation lipidAnnotation;
   private final Double accurateMz;
@@ -133,7 +129,7 @@ public class MatchedLipid implements FeatureAnnotation {
       @Nullable final Set<LipidFragment> matchedFragments, @NotNull final Double msMsScore,
       @NotNull final MatchedLipidStatus status) {
     this(lipidAnnotation, accurateMz, ionizationType, matchedFragments, msMsScore, status,
-        CURRENT_DATABASE);
+        DatabaseReference.CURRENT_MZMINE_DATABASE);
   }
 
   /**
