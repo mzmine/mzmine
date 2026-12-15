@@ -303,7 +303,9 @@ public class AnnotationTypeTests {
     final var reader = XMLInputFactory.newFactory().createXMLStreamReader(
         new StringReader("<datatype type=\"database_name\">legacy.csv</datatype>"));
     reader.nextTag();
-    Assertions.assertSame(DatabaseReference.of("legacy.csv", null, null), type.loadFromXML(reader));
+    final DatabaseReference legacy = type.loadFromXML(reader);
+    Assertions.assertSame(DatabaseReference.of("legacy.csv", null, null), legacy);
+    Assertions.assertEquals("legacy.csv", type.getFormattedExportString(legacy));
     reader.close();
   }
 

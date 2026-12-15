@@ -118,6 +118,8 @@ class SpectralDBEntryTest {
     Assertions.assertTrue(column >= 0);
     Assertions.assertSame(library.getReference(), matchesType.getSubColValue(column, List.of(match)));
     Assertions.assertEquals("Example library", sourceType.getFormattedString(library.getReference()));
+    Assertions.assertEquals("Example library (v2)",
+        matchesType.getFormattedSubColExportValue(column, List.of(match)));
   }
 
   @Test

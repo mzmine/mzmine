@@ -51,7 +51,11 @@ public class DatabaseReferenceType extends DataType<DatabaseReference> {
   @Override
   public @NotNull String getFormattedString(@Nullable final DatabaseReference value,
       final boolean export) {
-    return value == null ? "" : value.name();
+    if (value == null) {
+      return "";
+    }
+    return export && value.version() != null && !value.version().isBlank()
+        ? value.name() + " (" + value.version() + ")" : value.name();
   }
 
   @Override

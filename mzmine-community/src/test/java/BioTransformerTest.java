@@ -115,7 +115,7 @@ class BioTransformerTest {
     expected.put(NeutralMassType.class, 391.23721054799995);
     expected.put(PrecursorMZType.class, 392.24448654799994);
     expected.put(DatabaseReferenceType.class,
-        DatabaseReference.of("transformation.csv", file, "2026-01-02"));
+        DatabaseReference.of("transformation.csv", file, "2026-01-02T03:04:05Z"));
     expected.enrichMetadata();
 
     Assertions.assertEquals(9, compoundDBAnnotations.size());

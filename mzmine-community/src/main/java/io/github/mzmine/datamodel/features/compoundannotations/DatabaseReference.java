@@ -3,7 +3,7 @@ package io.github.mzmine.datamodel.features.compoundannotations;
 import com.github.benmanes.caffeine.cache.Interner;
 import java.io.File;
 import java.time.Instant;
-import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.Objects;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -40,12 +40,12 @@ public final class DatabaseReference {
 
   /**
    * @param file the database file
-   * @return its reference with the last-modified date in UTC as the version, if available
+   * @return its reference with the last-modified timestamp in ISO 8601 UTC, if available
    */
   public static @NotNull DatabaseReference forFile(@NotNull final File file) {
     final long modified = file.lastModified();
     final String version = modified == 0 ? null
-        : Instant.ofEpochMilli(modified).atOffset(ZoneOffset.UTC).toLocalDate().toString();
+        : DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochMilli(modified));
     return of(file.getName(), file, version);
   }
 
