@@ -25,12 +25,16 @@
 
 package io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr;
 
+import io.github.mzmine.datamodel.MassSpectrum;
 import io.github.mzmine.datamodel.PseudoSpectrum;
 import io.github.mzmine.datamodel.PseudoSpectrumType;
 import io.github.mzmine.datamodel.features.Feature;
 import io.github.mzmine.datamodel.impl.DDAMsMsInfoImpl;
+import io.github.mzmine.datamodel.impl.SimpleMassSpectrum;
 import io.github.mzmine.datamodel.impl.SimplePseudoSpectrum;
 import io.github.mzmine.datamodel.msms.ActivationMethod;
+import io.github.mzmine.modules.io.import_rawdata_all.spectral_processor.SimpleSpectralArrays;
+import io.github.mzmine.util.DataPointUtils;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import java.util.OptionalDouble;
 import org.jetbrains.annotations.NotNull;
@@ -75,5 +79,20 @@ final class CorrelatedFragments {
     return new SimplePseudoSpectrum(feature.getRawDataFile(), msLevel, feature.getRT(), info,
         mzs.toDoubleArray(), intensities.toDoubleArray(), feature.getRepresentativeScan().getPolarity(),
         String.format("Pseudo MS2 (R >= %.2f)", minPearson), PseudoSpectrumType.LC_DIA);
+  }
+
+  /**
+   * Candidates that are only needed for their m/z, kept in heap instead of the memory-mapped
+   * storage of the raw data file.
+   *
+   * @return the fragments sorted by m/z, or null for an empty window
+   */
+  @Nullable MassSpectrum candidates() {
+    if (mzs.isEmpty()) {
+      return null;
+    }
+    final SimpleSpectralArrays sorted = DataPointUtils.ensureSortingMzAscendingDefault(
+        new SimpleSpectralArrays(mzs.toDoubleArray(), intensities.toDoubleArray()));
+    return new SimpleMassSpectrum(sorted.mzs(), sorted.intensities());
   }
 }
