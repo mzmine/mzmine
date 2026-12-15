@@ -32,8 +32,8 @@ import io.github.mzmine.datamodel.features.FeatureList;
 import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.datamodel.features.SimpleFeatureListAppliedMethod;
 import io.github.mzmine.datamodel.features.compoundannotations.CompoundDBAnnotation;
-import io.github.mzmine.datamodel.features.types.DataTypes;
-import io.github.mzmine.datamodel.features.types.annotations.compounddb.DatabaseNameType;
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
+import io.github.mzmine.datamodel.features.types.annotations.DatabaseReferenceType;
 import io.github.mzmine.datamodel.identities.iontype.IonLibrary;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.ImportType;
@@ -67,8 +67,6 @@ import org.jetbrains.annotations.Nullable;
 public class LocalCSVDatabaseSearchTask extends AbstractTask {
 
   private static final Logger logger = Logger.getLogger(LocalCSVDatabaseSearchTask.class.getName());
-
-  private final DatabaseNameType databaseType = DataTypes.get(DatabaseNameType.class);
 
   // vars
   private final FeatureList[] featureLists;
@@ -211,6 +209,7 @@ public class LocalCSVDatabaseSearchTask extends AbstractTask {
       var lib = parameters.getOptionalValue(LocalCSVDatabaseSearchParameters.ionLibrary);
       ionLibrary = lib.map(l -> l.filterPolarity(polarity)).orElse(null);
 
+      final DatabaseReference databaseReference = DatabaseReference.forFile(dataBaseFile);
       for (String[] currentLine : databaseValues) {
         if (finishedLines == 0) {
           finishedLines++;
@@ -226,7 +225,8 @@ public class LocalCSVDatabaseSearchTask extends AbstractTask {
             continue;
           }
 
-          processOneLine(mzSortedRows, currentLine, lineIds, databaseValues.getFirst());
+          processOneLine(mzSortedRows, currentLine, lineIds, databaseValues.getFirst(),
+              databaseReference);
         } catch (Exception e) {
           logger.log(Level.FINE, "Exception while processing csv line " + finishedLines, e);
         }
@@ -299,15 +299,16 @@ public class LocalCSVDatabaseSearchTask extends AbstractTask {
    * @param mzSortedRows     rows per feature list sorted by mz
    * @param values           csv values to be parsed into annotation
    * @param linesWithIndices columns
-   * @param csvHeaders
+   * @param csvHeaders        column headers
+   * @param databaseReference source of the entries
    */
   @SuppressWarnings("ResultOfMethodCallIgnored")
-  private void processOneLine(final List<SortedList<FeatureListRow>> mzSortedRows,
-      @NotNull String[] values, @NotNull List<ImportType<?>> linesWithIndices,
-      @NotNull String[] csvHeaders) {
+  private void processOneLine(@NotNull final List<SortedList<FeatureListRow>> mzSortedRows,
+      @NotNull final String[] values, @NotNull final List<ImportType<?>> linesWithIndices,
+      @NotNull final String[] csvHeaders, @NotNull final DatabaseReference databaseReference) {
 
     final List<CompoundDBAnnotation> annotations = getCompoundDBAnnotations(values,
-        linesWithIndices, csvHeaders, extraColumnHandler, ionLibrary);
+        linesWithIndices, csvHeaders, extraColumnHandler, ionLibrary, databaseReference);
 
     IntStream indexStream = IntStream.range(0, featureLists.length);
     if (featureLists.length > 1000) {
@@ -355,13 +356,23 @@ public class LocalCSVDatabaseSearchTask extends AbstractTask {
         true);
   }
 
+  /**
+   * @param values            values in the current CSV line
+   * @param linesWithIndices  columns to import
+   * @param headerValues      column headers
+   * @param extraColumnHandler handler for additional columns
+   * @param ionLibrary        adduct library, if supplied
+   * @param databaseReference source of the entries
+   * @return annotations derived from the CSV line
+   */
   @NotNull
   private List<CompoundDBAnnotation> getCompoundDBAnnotations(final @NotNull String[] values,
-      final @NotNull List<ImportType<?>> linesWithIndices, @NotNull String[] headerValues,
-      @NotNull final ExtraColumnHandler extraColumnHandler, @Nullable final IonLibrary ionLibrary) {
+      final @NotNull List<ImportType<?>> linesWithIndices, @NotNull final String[] headerValues,
+      @NotNull final ExtraColumnHandler extraColumnHandler, @Nullable final IonLibrary ionLibrary,
+      @NotNull final DatabaseReference databaseReference) {
     final CompoundDBAnnotation baseAnnotation = CSVParsingUtils.getCompoundFromLine(headerValues,
         values, linesWithIndices, extraColumnHandler);
-    baseAnnotation.put(databaseType, dataBaseFile.getName());
+    baseAnnotation.put(DatabaseReferenceType.class, databaseReference);
     final List<CompoundDBAnnotation> annotations = new ArrayList<>();
     if (ionLibrary != null) {
       annotations.addAll(

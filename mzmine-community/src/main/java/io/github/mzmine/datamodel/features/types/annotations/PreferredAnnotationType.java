@@ -35,7 +35,6 @@ import io.github.mzmine.datamodel.features.ModularFeatureListRow;
 import io.github.mzmine.datamodel.features.compoundannotations.FeatureAnnotation;
 import io.github.mzmine.datamodel.features.types.DataType;
 import io.github.mzmine.datamodel.features.types.abstr.SimpleSubColumnsType;
-import io.github.mzmine.datamodel.features.types.annotations.compounddb.DatabaseNameType;
 import io.github.mzmine.datamodel.features.types.annotations.formula.FormulaType;
 import io.github.mzmine.datamodel.features.types.annotations.iin.IonTypeType;
 import io.github.mzmine.datamodel.features.types.fx.PreferredEditComboCellFactory;
@@ -83,7 +82,7 @@ public class PreferredAnnotationType extends SimpleSubColumnsType<FeatureAnnotat
       new ScoreType(), //
       new PrecursorMZType(), //
       new AnnotationMethodType(), //
-      new DatabaseNameType() //
+      new DatabaseReferenceType() //
   );
 
   @Override
