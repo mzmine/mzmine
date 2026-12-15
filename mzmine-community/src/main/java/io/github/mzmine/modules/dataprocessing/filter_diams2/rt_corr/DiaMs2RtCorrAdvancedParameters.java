@@ -42,28 +42,20 @@ import org.jetbrains.annotations.Nullable;
 public class DiaMs2RtCorrAdvancedParameters extends SimpleParameterSet {
 
   public static final double DEFAULT_CORR_THRESHOLD = 0.001;
-  public static final DefaultOffCustomValue<Integer> DEFAULT_POINTS_PER_EDGE = new DefaultOffCustomValue<>(
-      DefaultOffCustomOption.DEFAULT, 2);
-
   public static final OptionalParameter<PercentParameter> correlationThreshold = new OptionalParameter<>(
       new PercentParameter("Relative intensity threshold",
           "Specify a percentage of the maximum intensity below which no further correlation will be performed. The default is 0.1% (0.1% mzmine ≥ 4.8 and 10% mzmine < 4.8)",
           DEFAULT_CORR_THRESHOLD, 0d, 1d));
-
+  private static final int DEFAULT_POINTS_PER_EDGE_INT = 2;
+  public static final DefaultOffCustomValue<Integer> DEFAULT_POINTS_PER_EDGE = new DefaultOffCustomValue<>(
+      DefaultOffCustomOption.DEFAULT, DEFAULT_POINTS_PER_EDGE_INT);
   public static final DefaultOffCustomParameter<Integer> pointsPerEdge = new DefaultOffCustomParameter<>(
       new IntegerParameter("Minimum correlated points per edge",
-          "Select the minimum number of correlated points per edge of a feature. Default = 2."), 2,
-      2, false);
+          "Select the minimum number of correlated points per edge of a feature. Default = 2."),
+      DEFAULT_POINTS_PER_EDGE_INT, DEFAULT_POINTS_PER_EDGE_INT, false);
 
   public DiaMs2RtCorrAdvancedParameters() {
     super(correlationThreshold, pointsPerEdge);
-  }
-
-  @Override
-  public Map<String, Parameter<?>> getNameParameterMap() {
-    var map = super.getNameParameterMap();
-    map.put("Correlation threshold", getParameter(correlationThreshold));
-    return map;
   }
 
   public static DiaMs2RtCorrAdvancedParameters create(@Nullable Double corrThreshold,
@@ -73,6 +65,13 @@ public class DiaMs2RtCorrAdvancedParameters extends SimpleParameterSet {
         corrThreshold != null, Objects.requireNonNullElse(corrThreshold, DEFAULT_CORR_THRESHOLD));
     parameterSet.setParameter(DiaMs2RtCorrAdvancedParameters.pointsPerEdge, pointsPerEdge);
     return (DiaMs2RtCorrAdvancedParameters) parameterSet;
+  }
+
+  @Override
+  public Map<String, Parameter<?>> getNameParameterMap() {
+    var map = super.getNameParameterMap();
+    map.put("Correlation threshold", getParameter(correlationThreshold));
+    return map;
   }
 
   @Override
