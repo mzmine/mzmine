@@ -34,6 +34,7 @@ import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.impl.SimpleDataPoint;
 import io.github.mzmine.modules.io.import_rawdata_all.AllSpectralDataImportParameters;
+import io.github.mzmine.util.exceptions.MissingMassListException;
 import io.github.mzmine.util.maths.Precision;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.RecordComponent;
@@ -111,20 +112,21 @@ public record DataFileStats(String fileName, boolean advanced, int numScans, int
     var frameMobilityRange = frames.stream().map(Frame::getMobilityRange).map(Range::toString)
         .toList();
     var imsMaxRawDataPoints = frames.stream().map(Frame::getMaxMobilityScanRawDataPoints).toList();
-    var imsMaxCentroidDataPoints = frames.stream().map(dataPoints -> {
+    var imsMaxCentroidDataPoints = omitWhollyAbsentSamples(frames.stream().map(frame -> {
       try {
-        return dataPoints.getMaxMobilityScanMassListDataPoints();
-      } catch (Exception ex) {
+        return frame.getMaxMobilityScanMassListDataPoints();
+      } catch (MissingMassListException ex) {
         return null;
       }
-    }).filter(Objects::nonNull).toList();
+    }).toList());
     var imsScanNumMobScans = frames.stream().map(Frame::getMobilityScans).map(List::size).toList();
 
     // imaging
     var imagingScan = streamScans(raw).filter(scan -> scan instanceof ImagingScan)
         .map(scan -> (ImagingScan) scan).toList();
-    var imageScanCoord = imagingScan.stream().map(ImagingScan::getCoordinates)
-        .filter(Objects::nonNull).map(c -> c.getX() + "," + c.getY()).toList();
+    var imageScanCoord = omitWhollyAbsentSamples(
+        imagingScan.stream().map(ImagingScan::getCoordinates)
+            .map(c -> c == null ? null : c.getX() + "," + c.getY()).toList());
 
     return new DataFileStats(raw.getFileName(), advanced, numScans, numScansMs1, numScansMs2,
         maxRawDataPoints, maxCentroidDataPoints, scanNumDataPoints, scanTic, scanType,
@@ -136,6 +138,17 @@ public record DataFileStats(String fileName, boolean advanced, int numScans, int
         imageScanCoord,
         // data
         mzs, intensities);
+  }
+
+  /**
+   * Preserves null positions in populated samples and the legacy empty list for absent results.
+   *
+   * @param samples optional values, in sample order
+   * @param <T> the type of the sampled value
+   * @return the ordered samples, or an empty list when all samples are absent
+   */
+  private static <T> @NotNull List<T> omitWhollyAbsentSamples(final @NotNull List<T> samples) {
+    return samples.stream().allMatch(Objects::isNull) ? List.of() : samples;
   }
 
   private static Optional<SimpleDataPoint>[] extractSomeDataPoints(Scan scan) {
