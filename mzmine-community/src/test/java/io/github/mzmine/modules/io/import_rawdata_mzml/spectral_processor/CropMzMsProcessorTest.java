@@ -25,20 +25,15 @@
 
 package io.github.mzmine.modules.io.import_rawdata_mzml.spectral_processor;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.mockito.Mockito.doReturn;
-
 import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.modules.io.import_rawdata_all.spectral_processor.SimpleSpectralArrays;
 import io.github.mzmine.modules.io.import_rawdata_all.spectral_processor.processors.CropMzMsProcessor;
-import org.jetbrains.annotations.NotNull;
-import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-
 
 @ExtendWith(MockitoExtension.class)
 class CropMzMsProcessorTest {
@@ -46,38 +41,58 @@ class CropMzMsProcessorTest {
   @Mock
   Scan scan;
 
-  double[] input = new double[]{0d, 5d, 10d, 11d};
-  double[] result1_10 = new double[]{5d, 10d};
-  double[] result_5only = new double[]{ 5d};
+  private final SimpleSpectralArrays input = new SimpleSpectralArrays(
+      new double[]{0d, 5d, 10d, 11d}, new double[]{100d, 400d, 200d, 900d});
 
-  @BeforeEach
-  void setUp() {
-    doReturn(1).when(scan).getMSLevel();
+  @Test
+  void cropsMs1AtInclusiveBoundsAndPreservesPairs() {
+    Mockito.doReturn(1).when(scan).getMSLevel();
+
+    final SimpleSpectralArrays result = new CropMzMsProcessor(5d, 10d).processScan(scan, input);
+
+    Assertions.assertArrayEquals(new double[]{5d, 10d}, result.mzs());
+    Assertions.assertArrayEquals(new double[]{400d, 200d}, result.intensities());
   }
 
   @Test
-  void testProcessScan() {
-    var indata = data(input);
-    SimpleSpectralArrays result =  new CropMzMsProcessor(1d, 10d).processScan(scan, indata);
-    assertNotEquals(indata, result);
-    assertArrayEquals(data(result1_10).mzs(), result.mzs());
+  void keepsOnlyOnePeakInsideTheRange() {
+    Mockito.doReturn(1).when(scan).getMSLevel();
 
-    result =  new CropMzMsProcessor(-1000d, 1000d).processScan(scan, indata);
-    assertArrayEquals(indata.mzs(), result.mzs());
+    final SimpleSpectralArrays result = new CropMzMsProcessor(4d, 6d).processScan(scan, input);
 
-    result =  new CropMzMsProcessor(4d, 6d).processScan(scan, indata);
-    assertArrayEquals(data(result_5only).mzs(), result.mzs());
-
-    result =  new CropMzMsProcessor(0d, 11d).processScan(scan, indata);
-    assertArrayEquals(indata.mzs(), result.mzs());
-
-    result =  new CropMzMsProcessor(5d, 10d).processScan(scan, indata);
-    assertArrayEquals(data(result1_10).mzs(), result.mzs());
+    Assertions.assertArrayEquals(new double[]{5d}, result.mzs());
+    Assertions.assertArrayEquals(new double[]{400d}, result.intensities());
   }
 
-  @NotNull
-  private SimpleSpectralArrays data(final double[] input) {
-    return new SimpleSpectralArrays(input, input);
+  @Test
+  void keepsAllMs1PeaksWhenTheRangeContainsTheEntireSpectrum() {
+    Mockito.doReturn(1).when(scan).getMSLevel();
+
+    for (final CropMzMsProcessor processor : new CropMzMsProcessor[]{
+        new CropMzMsProcessor(0d, 11d), new CropMzMsProcessor(-1000d, 1000d)}) {
+      final SimpleSpectralArrays result = processor.processScan(scan, input);
+      // Preserve the no-copy path when all peaks are in range.
+      Assertions.assertSame(input, result);
+      Assertions.assertArrayEquals(input.mzs(), result.mzs());
+      Assertions.assertArrayEquals(input.intensities(), result.intensities());
+    }
   }
 
+  @Test
+  void cropsWithoutScanMetadata() {
+    final SimpleSpectralArrays result = new CropMzMsProcessor(5d, 10d).processScan(null, input);
+
+    Assertions.assertArrayEquals(new double[]{5d, 10d}, result.mzs());
+    Assertions.assertArrayEquals(new double[]{400d, 200d}, result.intensities());
+  }
+
+  @Test
+  void doesNotCropMs2() {
+    Mockito.doReturn(2).when(scan).getMSLevel();
+
+    final SimpleSpectralArrays result = new CropMzMsProcessor(5d, 10d).processScan(scan, input);
+
+    Assertions.assertArrayEquals(new double[]{0d, 5d, 10d, 11d}, result.mzs());
+    Assertions.assertArrayEquals(new double[]{100d, 400d, 200d, 900d}, result.intensities());
+  }
 }
