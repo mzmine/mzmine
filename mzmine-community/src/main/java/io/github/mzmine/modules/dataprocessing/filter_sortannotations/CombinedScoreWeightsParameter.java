@@ -35,6 +35,7 @@ import org.w3c.dom.Element;
 public class CombinedScoreWeightsParameter extends
     AbstractParameter<CombinedScoreWeights, CombinedScoreWeightsComponent> {
 
+  // The superclass constructor sets the supplied weights. A field initializer would overwrite them.
   @Nullable
   private CombinedScoreWeights weights;
 
