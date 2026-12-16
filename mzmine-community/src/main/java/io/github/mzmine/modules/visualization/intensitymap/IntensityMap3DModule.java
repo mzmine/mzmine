@@ -27,12 +27,10 @@ package io.github.mzmine.modules.visualization.intensitymap;
 
 import com.google.common.collect.Range;
 import io.github.mzmine.datamodel.FeatureStatus;
-import io.github.mzmine.datamodel.ImagingRawDataFile;
-import io.github.mzmine.parameters.parametertypes.combowithinput.MsLevelFilter;
-import io.github.mzmine.util.RangeUtils;
-import io.github.mzmine.datamodel.MassSpectrumType;
 import io.github.mzmine.datamodel.IMSRawDataFile;
+import io.github.mzmine.datamodel.ImagingRawDataFile;
 import io.github.mzmine.datamodel.MZmineProject;
+import io.github.mzmine.datamodel.MassSpectrumType;
 import io.github.mzmine.datamodel.PolarityType;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.features.Feature;
@@ -48,12 +46,15 @@ import io.github.mzmine.modules.visualization.intensitymap.data.IntensityMapTopV
 import io.github.mzmine.modules.visualization.intensitymap.sampling.IntensityMapLayer;
 import io.github.mzmine.modules.visualization.intensitymap.sampling.IntensityMapSampler;
 import io.github.mzmine.parameters.ParameterSet;
+import io.github.mzmine.parameters.parametertypes.combowithinput.MsLevelFilter;
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesParameter;
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesSelectionType;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.taskcontrol.Task;
 import io.github.mzmine.util.ExitCode;
+import io.github.mzmine.util.RangeUtils;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -129,7 +130,7 @@ public class IntensityMap3DModule implements MZmineRunnableModule {
       return ExitCode.ERROR;
     }
     final RawDataFile[] files = parameters.getValue(IntensityMapParameters.dataFile)
-        .getMatchingRawDataFiles();
+        .getMatchingRawDataFiles(ProjectService.getProject());
     if (files.length == 0) {
       MZmineCore.getDesktop().displayErrorMessage("Select one or more raw data files.");
       return ExitCode.ERROR;

@@ -38,6 +38,7 @@ import io.github.mzmine.modules.impl.MZmineProcessingStepImpl;
 import io.github.mzmine.modules.io.projectload.ProjectLoadModule;
 import io.github.mzmine.modules.io.projectload.ProjectLoaderParameters;
 import io.github.mzmine.parameters.ParameterSet;
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.project.impl.MZmineProjectImpl;
 import io.github.mzmine.util.XMLUtils;
 import java.io.File;
@@ -103,7 +104,7 @@ class BatchQueueOverrideTest {
     final BatchQueue queue = new BatchQueue();
     queue.add(new MZmineProcessingStepImpl<>(new RowsFilterModule(), new RowsFilterParameters()));
 
-    assertNull(BatchUtils.checkBatchParameters(queue));
+    assertNull(BatchUtils.checkBatchParameters(ProjectService.getProject(), queue));
   }
 
   private static BatchQueue loadBatch() throws Exception {

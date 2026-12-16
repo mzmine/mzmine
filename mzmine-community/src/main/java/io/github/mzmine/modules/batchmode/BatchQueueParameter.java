@@ -160,10 +160,11 @@ public class BatchQueueParameter implements UserParameter<BatchQueue, AnchorPane
    * Checks the parameters of all batch steps. This method must not open dialogs because it is also
    * called by the live component validation of the parameter setup pane on every change of the
    * queue, e.g., when steps are moved. Plausibility warnings of
-   * {@link BatchUtils#checkBatchParameters(BatchQueue)} are confirmed by the user in
+   * {@link BatchUtils#checkBatchParameters(MZmineProject, BatchQueue)} are confirmed by the user in
    * {@link BatchModeParameterSetupDialog} when checking or starting the batch and only logged in
    * headless mode.
    *
+   * @param project       other project dependent parameters are checked against this project
    * @param errorMessages collects the error messages
    * @return true if all step parameters are valid
    */
@@ -205,6 +206,8 @@ public class BatchQueueParameter implements UserParameter<BatchQueue, AnchorPane
 
       // do meta checks through all parameters
       // check min samples filter
+      // decision: plausibility warnings never fail the check. The GUI asks for confirmation in
+      // BatchModeParameterSetupDialog, in CLI mode we only log them and continue with the batch
       if (!DesktopService.isGUI()) {
         String warning = BatchUtils.checkBatchParameters(project, value);
         if (warning != null) {

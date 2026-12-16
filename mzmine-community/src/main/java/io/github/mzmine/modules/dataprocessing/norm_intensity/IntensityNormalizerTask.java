@@ -174,7 +174,7 @@ class IntensityNormalizerTask extends AbstractTask {
     prepareNormalizedFeatureList();
     final IntensityNormalizationSearchableSummary summary = new IntensityNormalizationSearchableSummary(
         normalizedFeatureList.getRawDataFiles().size());
-    final MetadataTable metadata = ProjectService.getMetadata();
+    final MetadataTable metadata = project.getProjectMetadata();
     final List<SamplesBatch> sampleBatches = splitSampleBatches(metadata);
     totalNormalizationSteps = 1 + ObjectUtils.countTrue(byMetadataEnabled, internalStandardEnabled,
         intraBatchCorrectionEnabled, interBatchCorrectionEnabled && sampleBatches.size() > 1);

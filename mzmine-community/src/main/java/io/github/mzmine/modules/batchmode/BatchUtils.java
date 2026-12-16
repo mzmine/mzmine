@@ -107,8 +107,9 @@ public class BatchUtils {
    * @param batch the batch queue to check
    * @return false only if a GUI user declines to continue
    */
-  public static boolean confirmBatchParameterWarnings(@NotNull final BatchQueue batch) {
-    return confirmWarning(checkBatchParameters(batch), "Batch parameter warnings");
+  public static boolean confirmBatchParameterWarnings(@NotNull final MZmineProject project,
+      @NotNull final BatchQueue batch) {
+    return confirmWarning(checkBatchParameters(project, batch), "Batch parameter warnings");
   }
 
   /**

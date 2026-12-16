@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2025 The mzmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -12,6 +12,7 @@
  *
  * The above copyright notice and this permission notice shall be
  * included in all copies or substantial portions of the Software.
+ *
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
  * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
  * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
@@ -24,6 +25,7 @@
 
 package io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaCorrelationOptions;
 import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.ParameterSet;
@@ -58,9 +60,10 @@ public class DiaSlidingMzParameters extends SimpleParameterSet {
 
   /** {@inheritDoc} */
   @Override
-  public boolean checkParameterValues(final @NotNull Collection<String> errorMessages,
+  public boolean checkParameterValues(final @NotNull MZmineProject project,
+      final @NotNull Collection<String> errorMessages,
       final boolean skipRawDataAndFeatureListParameters) {
-    final boolean ok = super.checkParameterValues(errorMessages,
+    final boolean ok = super.checkParameterValues(project, errorMessages,
         skipRawDataAndFeatureListParameters);
     if (!DiaSlidingMzModule.isLogicAvailable()) {
       errorMessages.add(DiaSlidingMzModule.PRO_REQUIRED);

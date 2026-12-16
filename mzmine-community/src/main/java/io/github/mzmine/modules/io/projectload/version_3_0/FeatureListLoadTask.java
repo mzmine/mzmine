@@ -650,7 +650,8 @@ public class FeatureListLoadTask extends AbstractTask {
       if (preferences != null) {
         flist.setPreferences(preferences);
       }
-      final FeatureListSettings settings = FeatureListSettings.loadFromXML(settingsElement);
+      final FeatureListSettings settings = FeatureListSettings.loadFromXML(project,
+          settingsElement);
       if (settings != null) {
         flist.setSettings(settings);
       } else {

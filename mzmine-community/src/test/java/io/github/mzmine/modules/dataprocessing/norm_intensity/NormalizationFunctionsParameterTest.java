@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2004-2026 The mzmine Development Team
+ *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
  * files (the "Software"), to deal in the Software without
@@ -49,6 +50,7 @@ import io.github.mzmine.parameters.parametertypes.OriginalFeatureListHandlingPar
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelectionType;
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilePlaceholder;
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.project.impl.MZmineProjectImpl;
 import io.github.mzmine.util.XMLUtils;
 import java.time.Instant;
@@ -211,9 +213,9 @@ class NormalizationFunctionsParameterTest {
     final Document document = XMLUtils.newDocument();
     final Element root = document.createElement("normalizationFunctions");
     document.appendChild(root);
-    parameter.saveValueToXML(root);
+    parameter.saveValueToXML(ProjectService.getProject(), root);
     final NormalizationFunctionsParameter loaded = new NormalizationFunctionsParameter();
-    loaded.loadValueFromXML(root);
+    loaded.loadValueFromXML(ProjectService.getProject(), root);
 
     assertEquals(parameter.getValue().featureQc(), loaded.getValue().featureQc());
   }

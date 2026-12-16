@@ -1,5 +1,31 @@
+/*
+ * Copyright (c) 2004-2026 The mzmine Development Team
+ *
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
+ */
+
 package io.github.mzmine.datamodel.features.settings;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.features.FeatureList;
 import io.github.mzmine.datamodel.features.preferences.FeatureListPreferences;
 import io.github.mzmine.modules.dataprocessing.norm_intensity.IntensityNormalizationSummary;
@@ -49,13 +75,13 @@ public record FeatureListSettings(@Nullable IntensityNormalizationSummary normal
   /**
    * Each field writes its own child element. Null fields are not written.
    */
-  public void saveToXML(@NotNull final Element element) {
+  public void saveToXML(@NotNull final MZmineProject project, @NotNull final Element element) {
     if (normalization != null) {
       final Element normElement = element.getOwnerDocument()
           .createElement(XML_NORMALIZATION_ELEMENT);
       final NormalizationFunctionsParameter param = new NormalizationFunctionsParameter();
       param.setValue(normalization);
-      param.saveValueToXML(normElement);
+      param.saveValueToXML(project, normElement);
       element.appendChild(normElement);
     }
   }
@@ -65,7 +91,8 @@ public record FeatureListSettings(@Nullable IntensityNormalizationSummary normal
    *                introduced
    * @return the loaded settings or null if the element is missing
    */
-  public static @Nullable FeatureListSettings loadFromXML(@Nullable final Element element) {
+  public static @Nullable FeatureListSettings loadFromXML(@NotNull final MZmineProject project,
+      @Nullable final Element element) {
     if (element == null) {
       return null;
     }
@@ -75,7 +102,7 @@ public record FeatureListSettings(@Nullable IntensityNormalizationSummary normal
       return DEFAULT;
     }
     final NormalizationFunctionsParameter param = new NormalizationFunctionsParameter();
-    param.loadValueFromXML(normElement);
+    param.loadValueFromXML(project, normElement);
     return new FeatureListSettings(param.getValue());
   }
 }

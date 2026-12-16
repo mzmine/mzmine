@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2004-2026 The mzmine Development Team
+ *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
  * files (the "Software"), to deal in the Software without
@@ -36,6 +37,7 @@ import io.github.mzmine.datamodel.AbundanceMeasure;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.modules.visualization.projectmetadata.table.MetadataTable;
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.project.impl.RawDataFileImpl;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -153,7 +155,8 @@ class AverageIntensityNormalizationTypeModuleTest {
         sample, nextQc);
     final IntensityNormalizationSearchableSummary summary = new IntensityNormalizationSearchableSummary(
         featureList.getNumberOfRawDataFiles());
-    summary.addMergeFunction(sample, new FactorNormalizationFunction(2d));
+    summary.addMergeFunction(ProjectService.getProject().getProjectMetadata(), sample,
+        new FactorNormalizationFunction(2d));
 
     final Map<RawDataFile, NormalizationFunction> referenceFunctions = new LinkedHashMap<>();
     referenceFunctions.put(previousQc, new FactorNormalizationFunction(1.5d));

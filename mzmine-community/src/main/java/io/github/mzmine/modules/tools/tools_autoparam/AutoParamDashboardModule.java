@@ -76,7 +76,7 @@ public class AutoParamDashboardModule implements MZmineRunnableModule {
       @NotNull Instant moduleCallDate) {
     final RawDataFilesSelection fileSelection = parameters.getValue(
         AutoParamParameters.RAW_DATA_FILES);
-    final List<RawDataFile> files = List.of(fileSelection.getMatchingRawDataFiles());
+    final List<RawDataFile> files = List.of(fileSelection.getMatchingRawDataFiles(project));
     if (files.isEmpty()) {
       return ExitCode.ERROR;
     }

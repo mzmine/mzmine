@@ -28,6 +28,7 @@ package io.github.mzmine.modules.tools.batchwizard.subparameters;
 import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.parametertypes.DoubleParameter;
 import io.github.mzmine.parameters.parametertypes.OptionalParameter;
+import io.github.mzmine.project.ProjectService;
 import java.text.NumberFormat;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.Assertions;
@@ -70,10 +71,10 @@ class ParameterOverrideTest {
             250d), true);
     final var document = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
     final var element = document.createElement("override");
-    edited.saveValueToXML(element);
+    edited.saveValueToXML(ProjectService.getProject(), element);
     final OptionalParameter<DoubleParameter> loaded = new OptionalParameter<>(
         new DoubleParameter("Intensity", "Minimum intensity"));
-    loaded.loadValueFromXML(element);
+    loaded.loadValueFromXML(ProjectService.getProject(), element);
     final Parameter<?> wildcard = loaded;
     final ParameterOverride override = ParameterOverride.fromParameter("module", "Module", wildcard,
         ApplicationScope.FIRST);

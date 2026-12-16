@@ -34,6 +34,7 @@ import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.IonInt
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.IonMobilityWizardParameterFactory;
 import io.github.mzmine.modules.tools.tools_autoparam.estimation.domain.SearchScale;
 import io.github.mzmine.parameters.parametertypes.CheckListParameter;
+import io.github.mzmine.project.ProjectService;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -84,11 +85,11 @@ class OptimizationParameterRegistryTest {
         "Selection", "", List.of(original), List.of(original));
     final Element xml = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument()
         .createElement("selection");
-    saved.saveValueToXML(xml);
+    saved.saveValueToXML(ProjectService.getProject(), xml);
     Assertions.assertEquals("wizard/MS/" + original.parameter().getName(), xml.getTextContent());
     final CheckListParameter<ParameterDefinition<?>> loaded = new CheckListParameter<>(
         "Selection", "", List.of(renamed), List.of());
-    loaded.loadValueFromXML(xml);
+    loaded.loadValueFromXML(ProjectService.getProject(), xml);
     Assertions.assertSame(renamed, loaded.getValue().getFirst());
   }
 
@@ -97,7 +98,7 @@ class OptimizationParameterRegistryTest {
     final CheckListParameter<ParameterDefinition<?>> parameter = new CheckListParameter<>(
         "Selection", "", OptimizationParameterRegistry.allSolutions(),
         OptimizationParameterRegistry.defaultSolutions());
-    parameter.loadValueFromXML(
+    parameter.loadValueFromXML(ProjectService.getProject(),
         DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument()
             .createElement("selection"));
     Assertions.assertTrue(parameter.getValue().isEmpty());

@@ -52,7 +52,6 @@ public class AllSpectralDataImportMainTask extends AbstractTask {
 
   private final @NotNull MZmineProject project;
   private final ThreadPoolTask mainImportTask;
-  private final MZmineProject project;
   private final File metadataFile;
   private final AllSpectralDataImportParameters allSpecDataImportParam;
   // embedded extraction parameters if the option is selected, otherwise null
@@ -71,7 +70,6 @@ public class AllSpectralDataImportMainTask extends AbstractTask {
     super(Instant.now(), "Main data import task");
     this.project = project;
     this.allSpecDataImportParam = (AllSpectralDataImportParameters) parameters;
-    this.project = project;
     mainImportTask = ThreadPoolTask.createDefaultTaskManagerPool("Importing data", tasks);
     metadataFile = allSpecDataImportParam.getEmbeddedParameterValueIfSelectedOrElse(
         AllSpectralDataImportParameters.metadataFile, null);
@@ -171,12 +169,12 @@ public class AllSpectralDataImportMainTask extends AbstractTask {
   }
 
   private Task extractMetadata() {
-    final List<RawDataFile> loaded = AllSpectralDataImportParameters.getLoadedRawDataFiles(
-        project, parameters);
+    final List<RawDataFile> loaded = AllSpectralDataImportParameters.getLoadedRawDataFiles(project,
+        allSpecDataImportParam);
     final Task extractTask = SampleMetadataExtractionParameters.createTaskWithDataFiles(project,
         extractMetadataParameters, moduleCallDate, AllSpectralDataImportModule.class,
         loaded.toArray(RawDataFile[]::new));
-    extractTask.run();
+    runFollowupTask(extractTask);
     return extractTask;
   }
 

@@ -245,7 +245,7 @@ public class FeatureListSaveTask extends AbstractTask {
 
     // write settings of this feature list that were set by processing modules
     Element settingsElement = document.createElement(CONST.XML_FLIST_SETTINGS_ELEMENT);
-    flist.getSettings().saveToXML(settingsElement);
+    flist.getSettings().saveToXML(project, settingsElement);
     root.appendChild(settingsElement);
 
     // write applied methods
