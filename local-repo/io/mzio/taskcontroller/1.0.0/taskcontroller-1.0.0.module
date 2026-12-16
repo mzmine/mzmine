@@ -27,11 +27,11 @@
         {
           "name": "taskcontroller-1.0.0.jar",
           "url": "taskcontroller-1.0.0.jar",
-          "size": 35252,
-          "sha512": "31b07afe8621b029a96fb069513caf5c205c5f1a97ba72ffb3684819b7ceb4f057924d6b30f85c95fb0d35a0e899b0b484395d5582265c8539b77e0169f99757",
-          "sha256": "4913789660488ff325293084eae3663a088741dc972b12a9fa8cd3acec802b11",
-          "sha1": "171accda50e1890e5734cb1b919ee66309d1559c",
-          "md5": "a8b40de4e048168c064caf4f088dece6"
+          "size": 51349,
+          "sha512": "9c1d718a8d7fd651933486db077587991ba1320a1a6b65a98faad02a559c5cf939ce9b96867ab27f2902d3e01fe8c5646b14221997c1dde137e4b088312a03f3",
+          "sha256": "45f1580c47654b1bf1b7f102f0af35912a8e9ddce692eaf600a6109a28511bcf",
+          "sha1": "e30bac4315c3b72b96778909d40c4dfed0371206",
+          "md5": "3647921155dee5670b92001d422a6c51"
         }
       ]
     },
@@ -50,6 +50,13 @@
           "module": "annotations",
           "version": {
             "requires": "22.0.0"
+          }
+        },
+        {
+          "group": "org.openjfx",
+          "module": "jdk-jsobject",
+          "version": {
+            "requires": "26"
           }
         },
         {
@@ -170,11 +177,11 @@
         {
           "name": "taskcontroller-1.0.0.jar",
           "url": "taskcontroller-1.0.0.jar",
-          "size": 35252,
-          "sha512": "31b07afe8621b029a96fb069513caf5c205c5f1a97ba72ffb3684819b7ceb4f057924d6b30f85c95fb0d35a0e899b0b484395d5582265c8539b77e0169f99757",
-          "sha256": "4913789660488ff325293084eae3663a088741dc972b12a9fa8cd3acec802b11",
-          "sha1": "171accda50e1890e5734cb1b919ee66309d1559c",
-          "md5": "a8b40de4e048168c064caf4f088dece6"
+          "size": 51349,
+          "sha512": "9c1d718a8d7fd651933486db077587991ba1320a1a6b65a98faad02a559c5cf939ce9b96867ab27f2902d3e01fe8c5646b14221997c1dde137e4b088312a03f3",
+          "sha256": "45f1580c47654b1bf1b7f102f0af35912a8e9ddce692eaf600a6109a28511bcf",
+          "sha1": "e30bac4315c3b72b96778909d40c4dfed0371206",
+          "md5": "3647921155dee5670b92001d422a6c51"
         }
       ]
     }

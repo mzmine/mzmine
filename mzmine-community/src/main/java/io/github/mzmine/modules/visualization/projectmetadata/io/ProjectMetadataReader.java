@@ -31,6 +31,7 @@ import static io.github.mzmine.modules.visualization.projectmetadata.table.colum
 import com.opencsv.exceptions.CsvException;
 import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.RawDataFile;
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.modules.visualization.projectmetadata.ProjectMetadataColumnParameters.AvailableTypes;
 import io.github.mzmine.modules.visualization.projectmetadata.table.MetadataTable;
 import io.github.mzmine.modules.visualization.projectmetadata.table.columns.MetadataColumn;
@@ -49,6 +50,7 @@ import java.util.Objects;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class ProjectMetadataReader {
 
@@ -59,6 +61,7 @@ public class ProjectMetadataReader {
   private final boolean removeAttributesPrefix;
   private final List<String> errors = new ArrayList<>();
   private final boolean usePlaceholderForMissingFiles;
+  private final @Nullable MZmineProject project;
   private String[] titles;
   private String[] descriptions;
   private AvailableTypes[] dataTypes;
@@ -77,10 +80,17 @@ public class ProjectMetadataReader {
   public ProjectMetadataReader(@NotNull final MZmineProject project,
       final boolean skipColOnError, final boolean removeAttributesPrefix,
       final boolean usePlaceholderForMissingFiles) {
+    this(skipColOnError, removeAttributesPrefix, usePlaceholderForMissingFiles, null);
+  }
+
+  /** Uses the supplied project for all file matching instead of the mutable global project. */
+  public ProjectMetadataReader(final boolean skipColOnError, final boolean removeAttributesPrefix,
+      final boolean usePlaceholderForMissingFiles, @NotNull final MZmineProject project) {
     this.project = project;
     this.skipColOnError = skipColOnError;
     this.removeAttributesPrefix = removeAttributesPrefix;
     this.usePlaceholderForMissingFiles = usePlaceholderForMissingFiles;
+    this.project = project;
   }
 
   @NotNull
@@ -96,7 +106,7 @@ public class ProjectMetadataReader {
     descriptions = null;
     dataTypes = null;
 
-    if (!usePlaceholderForMissingFiles && project.getNumberOfDataFiles() == 0) {
+    if (!usePlaceholderForMissingFiles && getProject().getNumberOfDataFiles() == 0) {
       errors.add("Import data files before importing metadata.");
       return null;
     }
@@ -282,7 +292,7 @@ public class ProjectMetadataReader {
   private RawDataFile[] findProjectRawFiles(final String[] fileNames) {
     // match raw data files with or without file format
     var rawFiles = Arrays.stream(fileNames).map(name -> {
-      final RawDataFile actualFile = project.getDataFileByName(name);
+      final RawDataFile actualFile = getProject().getDataFileByName(name);
       // may use placeholders instead of real files
       // mostly if loading is done as a precheck
       return actualFile == null && usePlaceholderForMissingFiles ? new RawDataFilePlaceholder(name,
@@ -301,6 +311,10 @@ public class ProjectMetadataReader {
               nMetadataFiles));
     }
     return rawFiles;
+  }
+
+  private @NotNull MZmineProject getProject() {
+    return project;
   }
 
 }

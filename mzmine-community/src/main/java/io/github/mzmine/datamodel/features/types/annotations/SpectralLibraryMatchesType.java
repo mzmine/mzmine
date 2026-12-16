@@ -31,7 +31,6 @@ import io.github.mzmine.datamodel.features.types.annotations.compounddb.ClassyFi
 import io.github.mzmine.datamodel.features.types.annotations.compounddb.ClassyFireParentType;
 import io.github.mzmine.datamodel.features.types.annotations.compounddb.ClassyFireSubclassType;
 import io.github.mzmine.datamodel.features.types.annotations.compounddb.ClassyFireSuperclassType;
-import io.github.mzmine.datamodel.features.types.annotations.compounddb.DatabaseNameType;
 import io.github.mzmine.datamodel.features.types.annotations.compounddb.NPClassifierClassType;
 import io.github.mzmine.datamodel.features.types.annotations.compounddb.NPClassifierPathwayType;
 import io.github.mzmine.datamodel.features.types.annotations.compounddb.NPClassifierSuperclassType;
@@ -93,7 +92,8 @@ public final class SpectralLibraryMatchesType extends AbstractSpectralLibraryMat
       new CASType(), //
       new InternalIdType(), //
       new RIDiffType(), //
-      new DatabaseNameType(), //
+      new SynonymsType(), //
+      new DatabaseReferenceType(), //
       new JsonStringType() //
   );
 

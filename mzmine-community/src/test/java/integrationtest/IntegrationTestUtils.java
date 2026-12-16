@@ -61,9 +61,12 @@ import io.github.mzmine.project.impl.MZmineProjectImpl;
 import io.github.mzmine.taskcontrol.TaskStatus;
 import io.github.mzmine.util.XMLUtils;
 import io.github.mzmine.util.files.FileAndPathUtil;
+import io.github.mzmine.util.io.SemverVersionReader;
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URL;
+import java.nio.file.Files;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -255,7 +258,30 @@ public class IntegrationTestUtils {
       throw new RuntimeException(
           "Batch task for batch file %s did not finish".formatted(batchFileName));
     }
+    if (batchFile.getParentFile().getName().equals("workshop_dataset")) {
+      normalizeWorkshopVersions(batchFile.getParentFile(), csvExportFile);
+    }
     return csvExportFile;
+  }
+
+  /**
+   * Replace only the exact expected versions so missing or incorrect versions still fail comparison.
+   *
+   * @param directory workshop batch and input files
+   * @param export temporary CSV used for comparison and fixture regeneration
+   */
+  private static void normalizeWorkshopVersions(@NotNull final File directory,
+      @NotNull final File export) {
+    final File database = new File(directory, "fake_is_norm.csv");
+    final Instant modified = Instant.ofEpochMilli(database.lastModified());
+    try {
+      final String csv = Files.readString(export.toPath())
+          .replace("fake_is_norm.csv (" + modified + ")", "fake_is_norm.csv (${modified})")
+          .replace("mzmine (" + SemverVersionReader.getMZmineVersion() + ")", "mzmine (${version})");
+      Files.writeString(export.toPath(), csv);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
   }
 
   /// search for input files next to the batch file, like normalization files
@@ -289,7 +315,8 @@ public class IntegrationTestUtils {
   }
 
   private static File findExistingFileInPath(File file, File directory) {
-    if (file.exists()) {
+    // Use the workshop fixture's timestamp even if the original absolute path exists locally.
+    if (file.exists() && !file.getName().equals("fake_is_norm.csv")) {
       return file;
     }
     final String name = FileAndPathUtil.getFileNameFromPath(file);

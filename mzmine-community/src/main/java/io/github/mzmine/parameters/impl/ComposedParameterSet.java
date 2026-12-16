@@ -93,12 +93,12 @@ public abstract class ComposedParameterSet implements ParameterSet {
     // needs to use this parameter map to load the corrected parameters
     var nameParameterMap = getNameParameterMap();
 
-    final int loadedVersion = switch (xmlElement.hasAttribute(BatchQueue.MODULE_VERSION_ATTR)) {
-      case true -> Integer.parseInt(xmlElement.getAttribute(BatchQueue.MODULE_VERSION_ATTR));
+    final int loadedVersion = switch (xmlElement.hasAttribute(ParameterSet.MODULE_VERSION_ATTR)) {
+      case true -> Integer.parseInt(xmlElement.getAttribute(ParameterSet.MODULE_VERSION_ATTR));
       case false -> 1;
     };
 
-    final Map<String, Parameter<?>> loadedParameters = ParameterUtils.loadValuesFromXML(project, 
+    final Map<String, Parameter<?>> loadedParameters = ParameterUtils.loadValuesFromXML(project,
         this.getClass(), xmlElement, nameParameterMap);
 
     handleLoadedParameters(loadedParameters, loadedVersion);

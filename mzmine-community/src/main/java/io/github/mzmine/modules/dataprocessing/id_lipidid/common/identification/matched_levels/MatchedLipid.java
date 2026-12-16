@@ -30,10 +30,14 @@ import static java.util.Objects.requireNonNullElse;
 import io.github.mzmine.datamodel.IonizationType;
 import io.github.mzmine.datamodel.IsotopePattern;
 import io.github.mzmine.datamodel.RawDataFile;
+import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.datamodel.features.ModularFeatureListRow;
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
 import io.github.mzmine.datamodel.features.compoundannotations.FeatureAnnotation;
 import io.github.mzmine.datamodel.features.types.DataType;
+import io.github.mzmine.datamodel.features.types.DataTypes;
+import io.github.mzmine.datamodel.features.types.annotations.DatabaseReferenceType;
 import io.github.mzmine.datamodel.features.types.annotations.LipidMatchListType;
 import io.github.mzmine.datamodel.identities.iontype.IonType;
 import io.github.mzmine.datamodel.structures.MolecularStructure;
@@ -45,6 +49,7 @@ import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.LipidAnn
 import io.github.mzmine.modules.dataprocessing.id_lipidid.common.lipids.LipidFragment;
 import io.github.mzmine.modules.io.projectload.version_3_0.CONST;
 import io.github.mzmine.modules.tools.isotopeprediction.IsotopePatternCalculator;
+import io.github.mzmine.modules.visualization.spectra.matchedlipid.MatchedLipidPane;
 import io.github.mzmine.util.FormulaUtils;
 import io.github.mzmine.util.ParsingUtils;
 import java.util.Collection;
@@ -54,6 +59,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
+import javafx.scene.Node;
 import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
@@ -75,6 +81,10 @@ public class MatchedLipid implements FeatureAnnotation {
   private static final String XML_STATUS = "status";
   private static final String XML_OVERALL_QUALITY_SCORE = "overallqualityscore";
   private static final String XML_PREFERRED_ANNOTATION_LEVEL = "preferredannotationlevel";
+  private static final String XML_DATABASE_REFERENCE = "database_reference";
+
+  private static final DatabaseReference LEGACY_DATABASE = DatabaseReference.of(
+      "Rule-based lipid fragmentation", null, "mzmine <4.12");
 
   private final ILipidAnnotation lipidAnnotation;
   private final Double accurateMz;
@@ -82,6 +92,7 @@ public class MatchedLipid implements FeatureAnnotation {
   private final Set<LipidFragment> matchedFragments;
   private final Double msMsScore;
   private final MatchedLipidStatus status;
+  private final DatabaseReference databaseReference;
   private String comment;
   private @NotNull LipidAnnotationLevel preferredAnnotationLevel;
   private @Nullable Float overallQualityScore;
@@ -105,15 +116,42 @@ public class MatchedLipid implements FeatureAnnotation {
         MatchedLipidStatus.MATCHED);
   }
 
-  public MatchedLipid(ILipidAnnotation lipidAnnotation, Double accurateMz,
-      IonizationType ionizationType, Set<LipidFragment> matchedFragments, Double msMsScore,
-      @NotNull MatchedLipidStatus status) {
+  /**
+   * @param lipidAnnotation  identified lipid
+   * @param accurateMz       matched m/z
+   * @param ionizationType   ionization of the matched lipid
+   * @param matchedFragments fragment matches, when available
+   * @param msMsScore        fragment match score
+   * @param status           confidence status
+   */
+  public MatchedLipid(@NotNull final ILipidAnnotation lipidAnnotation,
+      @NotNull final Double accurateMz, @NotNull final IonizationType ionizationType,
+      @Nullable final Set<LipidFragment> matchedFragments, @NotNull final Double msMsScore,
+      @NotNull final MatchedLipidStatus status) {
+    this(lipidAnnotation, accurateMz, ionizationType, matchedFragments, msMsScore, status,
+        DatabaseReference.CURRENT_MZMINE_DATABASE);
+  }
+
+  /**
+   * @param lipidAnnotation   identified lipid
+   * @param accurateMz        matched m/z
+   * @param ionizationType    ionization of the matched lipid
+   * @param matchedFragments  fragment matches, when available
+   * @param msMsScore         fragment match score
+   * @param status            confidence status
+   * @param databaseReference version of the lipid fragmentation rules, if known
+   */
+  private MatchedLipid(@NotNull final ILipidAnnotation lipidAnnotation,
+      @NotNull final Double accurateMz, @NotNull final IonizationType ionizationType,
+      @Nullable final Set<LipidFragment> matchedFragments, @NotNull final Double msMsScore,
+      @NotNull final MatchedLipidStatus status, @NotNull final DatabaseReference databaseReference) {
     this.lipidAnnotation = lipidAnnotation;
     this.accurateMz = accurateMz;
     this.ionizationType = ionizationType;
     this.matchedFragments = matchedFragments;
     this.msMsScore = msMsScore;
     this.status = status;
+    this.databaseReference = databaseReference;
     this.comment = status.getComment();
     this.preferredAnnotationLevel = lipidAnnotation.getLipidAnnotationLevel();
   }
@@ -143,6 +181,7 @@ public class MatchedLipid implements FeatureAnnotation {
     MatchedLipidStatus status = null;
     Float overallQualityScore = null;
     LipidAnnotationLevel preferredAnnotationLevel = null;
+    DatabaseReference databaseReference = null;
     while (reader.hasNext() && !(reader.isEndElement() && (reader.getLocalName().equals(XML_ELEMENT)
         || reader.getLocalName().equals(FeatureAnnotation.XML_ELEMENT)))) {
       reader.next();
@@ -185,6 +224,8 @@ public class MatchedLipid implements FeatureAnnotation {
         case XML_PREFERRED_ANNOTATION_LEVEL ->
             preferredAnnotationLevel = UniqueIdSupplier.parseOrElse(reader.getElementText(),
                 LipidAnnotationLevel.values(), null);
+        case XML_DATABASE_REFERENCE ->
+            databaseReference = DataTypes.get(DatabaseReferenceType.class).loadFromXML(reader);
         default -> {
         }
       }
@@ -196,7 +237,8 @@ public class MatchedLipid implements FeatureAnnotation {
     final ILipidAnnotation resolvedLipidAnnotation = Objects.requireNonNull(lipidAnnotation,
         "Cannot load matched lipid without lipid annotation.");
     MatchedLipid matchedLipid = new MatchedLipid(resolvedLipidAnnotation, accurateMz,
-        ionizationType, lipidFragments, msMsScore, status);
+        ionizationType, lipidFragments, msMsScore, status,
+        databaseReference == null ? LEGACY_DATABASE : databaseReference);
 
     if (preferredAnnotationLevel != null) {
       matchedLipid.setPreferredAnnotationLevel(preferredAnnotationLevel);
@@ -342,6 +384,10 @@ public class MatchedLipid implements FeatureAnnotation {
     }
     writer.writeEndElement();
 
+    writer.writeStartElement(XML_DATABASE_REFERENCE);
+    DataTypes.get(DatabaseReferenceType.class).saveToXML(writer, databaseReference);
+    writer.writeEndElement();
+
     writeClosingTag(writer);
   }
 
@@ -436,8 +482,8 @@ public class MatchedLipid implements FeatureAnnotation {
   }
 
   @Override
-  public @Nullable String getDatabase() {
-    return "Rule-based lipid fragmentation";
+  public @NotNull DatabaseReference getDatabaseReference() {
+    return databaseReference;
   }
 
   @Override
@@ -448,5 +494,13 @@ public class MatchedLipid implements FeatureAnnotation {
   @Override
   public @NotNull String getXmlAttributeKey() {
     return XML_ELEMENT;
+  }
+
+  @Override
+  public @Nullable Node createAnnotationPane(@Nullable FeatureListRow row) {
+    final MatchedLipidPane pane = new MatchedLipidPane(this, row);
+    // same min height as SpectralMatchPanelFX so cards in one list get similar heights
+    pane.setMinHeight(200);
+    return pane;
   }
 }

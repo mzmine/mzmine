@@ -40,6 +40,7 @@ import io.github.mzmine.datamodel.features.types.annotations.AnalogSpectralLibra
 import io.github.mzmine.datamodel.features.types.annotations.AnnotationMethodType;
 import io.github.mzmine.datamodel.features.types.annotations.CompoundDatabaseMatchesType;
 import io.github.mzmine.datamodel.features.types.annotations.CompoundNameType;
+import io.github.mzmine.datamodel.features.types.annotations.DatabaseReferenceType;
 import io.github.mzmine.datamodel.features.types.annotations.InChIKeyStructureType;
 import io.github.mzmine.datamodel.features.types.annotations.InChIStructureType;
 import io.github.mzmine.datamodel.features.types.annotations.LipidMatchListType;
@@ -47,7 +48,6 @@ import io.github.mzmine.datamodel.features.types.annotations.MissingValueType;
 import io.github.mzmine.datamodel.features.types.annotations.MolecularStructureType;
 import io.github.mzmine.datamodel.features.types.annotations.SmilesStructureType;
 import io.github.mzmine.datamodel.features.types.annotations.SpectralLibraryMatchesType;
-import io.github.mzmine.datamodel.features.types.annotations.compounddb.DatabaseNameType;
 import io.github.mzmine.datamodel.features.types.annotations.formula.FormulaType;
 import io.github.mzmine.datamodel.features.types.annotations.iin.IonTypeType;
 import io.github.mzmine.datamodel.features.types.numbers.CCSType;
@@ -319,7 +319,7 @@ public class CompoundAnnotationUtils {
       case MobilityType _ -> annotation.getMobility();
       case ScoreType _ -> annotation.getScore();
       case RTType _ -> annotation.getRT();
-      case DatabaseNameType _ -> annotation.getDatabase();
+      case DatabaseReferenceType _ -> annotation.getDatabaseReference();
       case AnnotationMethodType _ -> annotation.getAnnotationMethodName();
       // get additional fields from specific annotation classes
       default -> switch (annotation) {
@@ -396,6 +396,7 @@ public class CompoundAnnotationUtils {
     // for now just make sure to delete MZType for compatibility that MZType is not used in CompoundDB
     db.put(MZType.class, null);
     db.putIfNotNull(PrecursorMZType.class, spec.getPrecursorMZ());
+    db.putIfNotNull(DatabaseReferenceType.class, spec.getLibraryReference());
 
     MolecularStructure structure = spec.getStructure();
     if (structure != null) {
@@ -621,26 +622,37 @@ public class CompoundAnnotationUtils {
       @NotNull List<@NotNull FeatureAnnotation> annotations) {
     final Map<String, FeatureAnnotation> keys = new HashMap<>();
     for (final FeatureAnnotation a : annotations) {
-      final String firstBlock = inchiKeyFirstBlock(a.getInChIKey());
-      if (firstBlock != null) {
-        keys.put("K:" + firstBlock, a);
-        continue;
-      }
-      final String formula = a.getFormula();
-      if (formula != null && !formula.isBlank()) {
-        keys.put("F:" + formula.trim(), a);
-        continue;
-      }
-      final String name = a.getCompoundName();
-      if (name != null && !name.isBlank()) {
-        keys.put("N:" + name.trim(), a);
-        continue;
-      }
-
-      // last resort — keep distinct by identity so two unidentified annotations do not collapse
-      keys.put("id:" + System.identityHashCode(a), a);
+      keys.put(uniqueAnnotationKey(a), a);
     }
     return keys.values();
+  }
+
+  /// Key used by {@link #getUniqueAnnotations(List)}: InChIKey first block, then the lipid
+  /// annotation name for lipids, then molecular formula, then name, and object identity when all
+  /// are missing.
+  ///
+  /// @param annotation the annotation
+  /// @return the key, annotations with equal keys describe the same compound
+  public static @NotNull String uniqueAnnotationKey(@NotNull FeatureAnnotation annotation) {
+    final String firstBlock = inchiKeyFirstBlock(annotation.getInChIKey());
+    if (firstBlock != null) {
+      return "K:" + firstBlock;
+    }
+    // lipid isomers share a formula (e.g. PG 40:5 and BMP 40:5). The annotation name is the
+    // molecular species name if available, otherwise the species name
+    if (annotation instanceof MatchedLipid lipid) {
+      return "L:" + lipid.getLipidAnnotation().getAnnotation();
+    }
+    final String formula = annotation.getFormula();
+    if (formula != null && !formula.isBlank()) {
+      return "F:" + formula.trim();
+    }
+    final String name = annotation.getCompoundName();
+    if (name != null && !name.isBlank()) {
+      return "N:" + name.trim();
+    }
+    // last resort — keep distinct by identity so two unidentified annotations do not collapse
+    return "id:" + System.identityHashCode(annotation);
   }
 
   /// Count distinct annotations keyed by InChIKey first block; fall back to the molecular formula

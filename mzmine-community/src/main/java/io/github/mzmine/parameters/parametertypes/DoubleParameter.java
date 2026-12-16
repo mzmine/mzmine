@@ -96,9 +96,9 @@ public class DoubleParameter implements UserParameter<Double, DoubleComponent> {
   }
 
   @Override
-  public void setValueFromComponent(final DoubleComponent component) {
+  public void setValueFromComponent(final @NotNull DoubleComponent component) {
     try {
-      value = format.parse(component.getText()).doubleValue();
+      value = component.getValue();
     } catch (Exception e) {
       value = null;
     }
@@ -115,14 +115,22 @@ public class DoubleParameter implements UserParameter<Double, DoubleComponent> {
   }
 
   @Override
-  public void setValueToComponent(final DoubleComponent component,
+  public void setValueToComponent(final @NotNull DoubleComponent component,
       final @Nullable Double newValue) {
-    component.setText(newValue != null ? format.format(newValue) : "");
+    component.setValue(newValue);
   }
 
   @Override
   public Double getValue() {
     return value;
+  }
+
+  /**
+   * Returns a detached copy of the native display format. Its precision describes rendering,
+   * not a restriction on values accepted by this parameter.
+   */
+  public @NotNull NumberFormat getNumberFormat() {
+    return (NumberFormat) format.clone();
   }
 
   @Override

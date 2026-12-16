@@ -40,33 +40,60 @@ import io.github.mzmine.taskcontrol.TaskStatus;
 import io.github.mzmine.taskcontrol.threadpools.ThreadPoolTask;
 import java.io.File;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class AllSpectralDataImportMainTask extends AbstractTask {
 
   private final @NotNull MZmineProject project;
   private final ThreadPoolTask mainImportTask;
+  private final MZmineProject project;
   private final File metadataFile;
-  private final ParameterSet parameters;
+  private final AllSpectralDataImportParameters allSpecDataImportParam;
   // embedded extraction parameters if the option is selected, otherwise null
   private final ParameterSet extractMetadataParameters;
   private final boolean sortAndRecolor;
+  private final Set<RawDataFile> baselineRawDataFiles;
+  private final Set<RawDataFile> reusedRawDataFiles;
+  private final int requestedRawDataFileCount;
+  private final AtomicInteger failedRawDataImportCount = new AtomicInteger(0);
+  private volatile @Nullable Task currentFollowupTask;
 
-  /**
-   * @param project the project the data is imported into
-   */
   public AllSpectralDataImportMainTask(final @NotNull MZmineProject project,
-      final @NotNull List<? extends Task> tasks, final @NotNull ParameterSet parameters) {
+      final @NotNull List<? extends Task> tasks,
+      final @NotNull List<? extends Task> rawDataImportTasks,
+      final @NotNull ParameterSet parameters) {
     super(Instant.now(), "Main data import task");
     this.project = project;
+    this.allSpecDataImportParam = (AllSpectralDataImportParameters) parameters;
+    this.project = project;
     mainImportTask = ThreadPoolTask.createDefaultTaskManagerPool("Importing data", tasks);
-    metadataFile = parameters.getEmbeddedParameterValueIfSelectedOrElse(
+    metadataFile = allSpecDataImportParam.getEmbeddedParameterValueIfSelectedOrElse(
         AllSpectralDataImportParameters.metadataFile, null);
-    extractMetadataParameters = parameters.getEmbeddedParametersIfSelectedOrElse(
+    extractMetadataParameters = allSpecDataImportParam.getEmbeddedParametersIfSelectedOrElse(
         AllSpectralDataImportParameters.extractMetadata, null);
-    sortAndRecolor = parameters.getValue(AllSpectralDataImportParameters.sortAndRecolor);
-    this.parameters = parameters;
+    sortAndRecolor = allSpecDataImportParam.getValue(
+        AllSpectralDataImportParameters.sortAndRecolor);
+    baselineRawDataFiles = Set.copyOf(project.getCurrentRawDataFiles());
+    reusedRawDataFiles = Set.copyOf(
+        AllSpectralDataImportParameters.getLoadedRawDataFiles(project, allSpecDataImportParam));
+    requestedRawDataFileCount = (int) Arrays.stream(
+            allSpecDataImportParam.getValue(AllSpectralDataImportParameters.fileNames))
+        .filter(Objects::nonNull).count();
+
+    // ERROR is a final status, so each task is counted at most once
+    for (final Task importTask : rawDataImportTasks) {
+      importTask.addTaskStatusListener((_, newStatus, _) -> {
+        if (newStatus == TaskStatus.ERROR) {
+          failedRawDataImportCount.incrementAndGet();
+        }
+      });
+    }
   }
 
 
@@ -128,18 +155,18 @@ public class AllSpectralDataImportMainTask extends AbstractTask {
 
   private ColorByMetadataTask recolorBlanksAndQcs() {
     List<RawDataFile> loaded = AllSpectralDataImportParameters.getLoadedRawDataFiles(project,
-        parameters);
+        allSpecDataImportParam);
 
     ColorByMetadataTask task = new ColorByMetadataTask(project, moduleCallDate,
         ColorByMetadataParameters.createDefault(loaded), AllSpectralDataImportModule.class);
-    task.run();
+    runFollowupTask(task);
     return task;
   }
 
   private Task loadMetadata() {
     var metaParams = ProjectMetadataImportParameters.create(metadataFile, false, false);
     var metadataTask = new ProjectMetadataImportTask(project, metaParams, moduleCallDate);
-    metadataTask.run();
+    runFollowupTask(metadataTask);
     return metadataTask;
   }
 
@@ -153,8 +180,55 @@ public class AllSpectralDataImportMainTask extends AbstractTask {
     return extractTask;
   }
 
+  /**
+   * Cancels both the pool and whichever native post-import task is currently running.
+   */
+  @Override
+  public void cancel() {
+    super.cancel();
+    // also cancels all wrapped import tasks
+    mainImportTask.cancel();
+    final Task followup = currentFollowupTask;
+    if (followup != null) {
+      followup.cancel();
+    }
+  }
+
+  /**
+   * Actual raw files added while this native import task was running.
+   */
+  public @NotNull List<RawDataFile> getNewlyImportedRawDataFiles() {
+    return AllSpectralDataImportParameters.getLoadedRawDataFiles(project, allSpecDataImportParam)
+        .stream().filter(raw -> !baselineRawDataFiles.contains(raw)).toList();
+  }
+
+  /**
+   * Bounded measured import counts for the prepared native import.
+   */
+  public @NotNull ImportOutcome getImportOutcome() {
+    final int selected = requestedRawDataFileCount;
+    final int reused = reusedRawDataFiles.size();
+    final int imported = getNewlyImportedRawDataFiles().size();
+    final int failed = failedRawDataImportCount.get();
+    return new ImportOutcome(selected, reused, imported, failed);
+  }
+
+  private void runFollowupTask(final @NotNull Task task) {
+    currentFollowupTask = task;
+    try {
+      task.run();
+    } finally {
+      currentFollowupTask = null;
+    }
+  }
+
   @Override
   public TaskPriority getTaskPriority() {
     return TaskPriority.HIGH;
+  }
+
+  public record ImportOutcome(int selectedRawFileCount, int reusedRawFileCount,
+                              int importedRawFileCount, int failedRawFileCount) {
+
   }
 }

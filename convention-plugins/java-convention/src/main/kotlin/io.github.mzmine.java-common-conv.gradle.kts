@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2024 The MZmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -45,6 +45,15 @@ configurations.all {
         if (requested.group == "org.apache.logging.log4j") {
             useVersion(libs.findVersion("log4j.core").get().preferredVersion)  // strict version
             because("patch all transitive dependencies to latest version")
+        }
+
+        if (requested.group == "org.apache.httpcomponents" && requested.name in setOf(
+                "httpclient",
+                "httpcore"
+            )
+        ) {
+            useVersion(libs.findVersion(requested.name).get().requiredVersion)
+            because("netcdf requests httpclient 4.2.x; a single version keeps IntelliJ from loading it before keycloak's 4.5.x")
         }
 
         /*if (requested.group == "org.apache.xmlgraphics") { // currently not needed, but may be requiredto enforce a single batik version in the future

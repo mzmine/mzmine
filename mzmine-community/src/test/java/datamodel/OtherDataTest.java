@@ -1,3 +1,28 @@
+/*
+ * Copyright (c) 2004-2026 The mzmine Development Team
+ *
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
+ */
+
 package datamodel;
 
 import io.github.mzmine.datamodel.FeatureStatus;
@@ -186,5 +211,41 @@ public class OtherDataTest {
     Assertions.assertEquals(mrmTransitionList,
         DataTypeTestUtils.saveAndLoad(new MrmTransitionListType(), mrmTransitionList, proj, flist,
             row, feature, file));
+  }
+
+  /**
+   * Resolved features of the same chromatogram share one {@link MrmTransitionList} instance.
+   * Setting the quantifier of one feature must not change the quantifier of the others.
+   */
+  @Test
+  void testSetQuantifierOnSharedMrmTransitionList() {
+    final List<Scan> scans = IonTimeSeriesTest.makeSomeScans(file, 10);
+    scans.forEach(file::addScan);
+    final SimpleIonTimeSeries seriesA = new SimpleIonTimeSeries(null,
+        new double[]{127, 127, 127, 127, 127}, new double[]{1, 2, 5, 3, 4},
+        file.getScans().subList(3, 8));
+    final SimpleIonTimeSeries seriesB = new SimpleIonTimeSeries(null,
+        new double[]{127, 127, 127, 127, 127}, new double[]{4, 5, 10, 5, 4},
+        file.getScans().subList(3, 8));
+
+    final MrmTransition mrmA = new MrmTransition(127, 109, seriesA);
+    final MrmTransition mrmB = new MrmTransition(127, 110, seriesB);
+    final MrmTransitionList shared = new MrmTransitionList(List.of(mrmA, mrmB));
+    // most intense transition is the default quantifier
+    Assertions.assertEquals(mrmB, shared.quantifier());
+
+    // two resolved features of the same chromatogram, holding the same list instance
+    final ModularFeature first = new ModularFeature(flist, file, seriesB, FeatureStatus.DETECTED);
+    final ModularFeature second = new ModularFeature(flist, file, seriesB, FeatureStatus.DETECTED);
+    flist.addRow(new ModularFeatureListRow(flist, 2, first));
+    flist.addRow(new ModularFeatureListRow(flist, 3, second));
+    first.set(MrmTransitionListType.class, shared);
+    second.set(MrmTransitionListType.class, shared);
+
+    shared.setQuantifier(mrmA, second);
+
+    Assertions.assertEquals(mrmB, first.get(MrmTransitionListType.class).quantifier());
+    Assertions.assertEquals(mrmA, second.get(MrmTransitionListType.class).quantifier());
+    Assertions.assertEquals(5f, second.getHeight());
   }
 }

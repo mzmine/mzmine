@@ -32,18 +32,20 @@ import io.github.mzmine.datamodel.IsotopePattern;
 import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
+import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.datamodel.features.ModularDataModelMap;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.datamodel.features.ModularFeatureListRow;
 import io.github.mzmine.datamodel.features.compoundannotations.CompoundDBAnnotation;
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
 import io.github.mzmine.datamodel.features.compoundannotations.FeatureAnnotation;
 import io.github.mzmine.datamodel.features.types.DataType;
 import io.github.mzmine.datamodel.features.types.DataTypes;
 import io.github.mzmine.datamodel.features.types.annotations.AnalogSpectralLibraryMatchesType;
 import io.github.mzmine.datamodel.features.types.annotations.AnnotationMethodType;
+import io.github.mzmine.datamodel.features.types.annotations.DatabaseReferenceType;
 import io.github.mzmine.datamodel.features.types.annotations.InChIKeyStructureType;
 import io.github.mzmine.datamodel.features.types.annotations.SpectralLibraryMatchesType;
-import io.github.mzmine.datamodel.features.types.annotations.compounddb.DatabaseNameType;
 import io.github.mzmine.datamodel.features.types.numbers.CCSRelativeErrorType;
 import io.github.mzmine.datamodel.features.types.numbers.MatchingSignalsType;
 import io.github.mzmine.datamodel.features.types.numbers.MzAbsoluteDifferenceType;
@@ -58,6 +60,7 @@ import io.github.mzmine.datamodel.structures.MolecularStructure;
 import io.github.mzmine.modules.io.export_features_csv.CSVExportModularTask;
 import io.github.mzmine.modules.io.projectload.version_3_0.CONST;
 import io.github.mzmine.modules.io.projectsave.FeatureListSaveTask;
+import io.github.mzmine.modules.visualization.spectra.spectralmatchresults.SpectralMatchPanelFX;
 import io.github.mzmine.util.DataPointSorter;
 import io.github.mzmine.util.ParsingUtils;
 import io.github.mzmine.util.SortingDirection;
@@ -71,6 +74,7 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
 import java.util.logging.Logger;
+import javafx.scene.Node;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 import javax.xml.stream.XMLStreamWriter;
@@ -459,8 +463,8 @@ public class SpectralDBAnnotation extends ModularDataModelMap implements Feature
   }
 
   @Override
-  public @Nullable String getDatabase() {
-    return entry.getLibraryName();
+  public @Nullable DatabaseReference getDatabaseReference() {
+    return entry.getLibraryReference();
   }
 
   @Override
@@ -620,7 +624,7 @@ public class SpectralDBAnnotation extends ModularDataModelMap implements Feature
         case MatchingSignalsType _ -> this.getSimilarity().getOverlap();
         case MzPpmDifferenceType _ -> this.getMzPpmError(); // not added as type so needs mapping
         case AnnotationMethodType _ -> getAnnotationMethodName(); // not in map so need method call
-        case DatabaseNameType _ -> getDatabase();
+        case DatabaseReferenceType _ -> getDatabaseReference();
         default -> null; // just return null here as type is just unknown to this match
       };
     } catch (Exception e) {
@@ -645,5 +649,12 @@ public class SpectralDBAnnotation extends ModularDataModelMap implements Feature
   public @Nullable IsotopePattern getIsotopePattern() {
     // entry caches the isotope pattern
     return entry.getIsotopePattern();
+  }
+
+  @Override
+  public @Nullable Node createAnnotationPane(@Nullable FeatureListRow row) {
+    final SpectralMatchPanelFX pane = new SpectralMatchPanelFX(this);
+    pane.setCoupleZoomY(true);
+    return pane;
   }
 }

@@ -101,7 +101,7 @@ public class MZmineJsonParser extends SpectralDBTextParser {
           if (entry != null) {
             correct++;
             // add entry and process
-            addLibraryEntry(library.getStorage(), errors, entry);
+            addLibraryEntry(library, errors, entry);
           } else {
             error++;
           }

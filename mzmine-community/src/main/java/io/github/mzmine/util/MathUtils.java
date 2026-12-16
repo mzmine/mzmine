@@ -124,7 +124,7 @@ public class MathUtils {
   }
 
   public static double calcCenter(CenterMeasure measure, double[] values, double[] weights,
-      Weighting weightTransform, Double noiseLevel, Double maxWeight) {
+      Weighting weightTransform, @Nullable Double noiseLevel, @Nullable Double maxWeight) {
     switch (measure) {
       case AVG:
         return calcWeightedAvg(values, weights, weightTransform, noiseLevel, maxWeight);
@@ -401,7 +401,7 @@ public class MathUtils {
    * @return
    */
   public static double calcWeightedAvg(double[] values, double[] weights, Weighting weightTransform,
-      Double noiseLevel, Double maxWeight) {
+      @Nullable Double noiseLevel, @Nullable Double maxWeight) {
     if (values == null || weights == null || values.length != weights.length) {
       return Double.NaN;
     }

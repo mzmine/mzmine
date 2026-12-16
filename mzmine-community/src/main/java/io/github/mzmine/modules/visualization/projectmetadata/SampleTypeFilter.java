@@ -205,11 +205,7 @@ public final class SampleTypeFilter {
     };
   }
 
-  /**
-   * Checks if the sample type metadata column of this file matches the filter. If the column does
-   * not exist, falls back to guessing the type from the file name - the same guess that would have
-   * been written into the column on import.
-   */
+  /** Matches against explicitly supplied project metadata. */
   public boolean matches(@NotNull final MetadataTable metadata, @NotNull final RawDataFile file) {
     final MetadataColumn<String> metadataColumn = (MetadataColumn<String>) metadata.getColumnByName(
         MetadataColumn.SAMPLE_TYPE_HEADER);

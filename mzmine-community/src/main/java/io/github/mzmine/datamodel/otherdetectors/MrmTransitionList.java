@@ -1,3 +1,28 @@
+/*
+ * Copyright (c) 2004-2026 The mzmine Development Team
+ *
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
+ */
+
 package io.github.mzmine.datamodel.otherdetectors;
 
 import com.google.common.collect.Range;
@@ -11,6 +36,7 @@ import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.datamodel.features.types.FeatureDataType;
 import io.github.mzmine.datamodel.features.types.otherdectectors.MrmTransitionListType;
 import io.github.mzmine.modules.io.projectload.version_3_0.CONST;
+import io.github.mzmine.util.maths.Precision;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -68,7 +94,7 @@ public final class MrmTransitionList {
    */
   public MrmTransitionList(double q1mass, @NotNull List<MrmTransition> transitions,
       @NotNull MrmTransition quantifier) {
-    if (transitions.stream().anyMatch(t -> Double.compare(t.q1mass(), q1mass) != 0)) {
+    if (transitions.stream().anyMatch(t -> !Precision.equalFloatSignificance(t.q1mass(), q1mass))) {
       throw new IllegalArgumentException("Transition list contains different Q1 masses");
     }
 
@@ -147,12 +173,13 @@ public final class MrmTransitionList {
 
   /**
    * Sets the quantifier of this transition list after checking that the transition is in this list.
-   * If {@param feature} is not null, it is checked, that the feature contains this transition list
-   * and then updates the feature data. Throws an exception otherwise.
+   * If {@param feature} is not null, it is checked, that the feature contains this transition list.
+   * Then, this list is left unchanged and the feature receives a copy of this list with the new
+   * quantifier and updated feature data. Throws an exception otherwise.
    *
    * @param newQuantifier The new quantifier. Must be in this list.
    * @param feature       The feature to which this transition belongs. If not null, the feature is
-   *                      updated.
+   *                      updated with its own copy of this list.
    */
   public void setQuantifier(@NotNull MrmTransition newQuantifier,
       @Nullable final ModularFeature feature) {
@@ -162,22 +189,28 @@ public final class MrmTransitionList {
               transitions.stream().map(MrmTransition::toString).collect(Collectors.joining(", "))));
     }
 
-    if (feature != null && feature.get(MrmTransitionListType.class) != this) {
+    if (feature == null) {
+      quantifier = newQuantifier;
+      return;
+    }
+
+    if (feature.get(MrmTransitionListType.class) != this) {
       throw new IllegalArgumentException("The given feature goes not contain this mrm transition.");
     }
 
-    quantifier = newQuantifier;
+    // decision: features may share this instance (e.g. resolved features copy the reference of
+    // their chromatogram), so never mutate it here. Give the feature its own copy instead.
+    feature.set(MrmTransitionListType.class,
+        new MrmTransitionList(q1mass, transitions, newQuantifier));
 
-    if (feature != null) {
-      // the mrm transition list is not resolved, so get the correct sub series here.
-      final Range<Float> rtRange = feature.getRawDataPointsRTRange();
-      final IonTimeSeries<? extends Scan> chromatogram = quantifier.chromatogram();
-      feature.set(FeatureDataType.class, chromatogram.subSeries(
-          ((ModularFeatureList) feature.getFeatureList()).getMemoryMapStorage(),
-          rtRange.lowerEndpoint().floatValue(), rtRange.upperEndpoint().floatValue()));
-      // important note: the m/zs in all transitions are the mzs of the precursor mass
-      FeatureDataUtils.recalculateIonSeriesDependingTypes(feature);
-    }
+    // the mrm transition list is not resolved, so get the correct sub series here.
+    final Range<Float> rtRange = feature.getRawDataPointsRTRange();
+    final IonTimeSeries<? extends Scan> chromatogram = newQuantifier.chromatogram();
+    feature.set(FeatureDataType.class, chromatogram.subSeries(
+        ((ModularFeatureList) feature.getFeatureList()).getMemoryMapStorage(),
+        rtRange.lowerEndpoint().floatValue(), rtRange.upperEndpoint().floatValue()));
+    // important note: the m/zs in all transitions are the mzs of the precursor mass
+    FeatureDataUtils.recalculateIonSeriesDependingTypes(feature);
   }
 
   /**

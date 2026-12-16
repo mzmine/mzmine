@@ -108,7 +108,7 @@ public class RsdFilterParameters extends SimpleParameterSet {
    * Create a filter for a specific data table. Will automatically select only the grouped data
    * files
    */
-  @NotNull RsdFilter createFilter(@NotNull MetadataTable metadata,
+  public @NotNull RsdFilter createFilter(@NotNull MetadataTable metadata,
       @NotNull List<FeatureListRow> rows, @NotNull List<RawDataFile> rawFiles) {
     // prepare data
     final AbundanceMeasure measure = getValue(abundanceMeasure);

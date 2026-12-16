@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2025 The mzmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -35,6 +35,7 @@ import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.logging.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.w3c.dom.Element;
@@ -47,15 +48,16 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
     UserParameter<EnumType, ModuleOptionsEnumComponent<EnumType>>,
     EmbeddedParameterSet<ParameterSet, EnumType> {
 
+  private static final Logger logger = Logger.getLogger(
+      ModuleOptionsEnumComboParameter.class.getName());
   private static final String MODULE_ELEMENT = "module"; // same as old ModuleComboParameter
   private static final String NAME_ATTRIBUTE = "name";
   private static final String SELECTED_ATTRIBUTE = "selected_item";
-
-  private final String name;
-  private final String description;
   protected final EnumMap<EnumType, ParameterSet> parametersMap;
   protected final boolean alwaysOpen;
-  private EnumType selectedValue;
+  private final String name;
+  private final String description;
+  private @Nullable EnumType selectedValue;
 
   public ModuleOptionsEnumComboParameter(final String name, final String description,
       @NotNull final EnumType defaultValue) {
@@ -100,11 +102,17 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
   }
 
   /**
-   * Used in clone parameter
+   * Used in clone parameter and to offer specialized parameter sets for some options, e.g., with
+   * fewer choices in a specific context.
+   *
+   * @param selectedValue the selected option, null if none is selected, e.g., after loading a
+   *                      removed option. checkValue then requires the user to select one.
+   * @param parameters    the options and their parameters, used as is (not cloned)
+   * @param alwaysOpen    if the parameters of the selected option are always shown
    */
-  protected ModuleOptionsEnumComboParameter(final String name, final String description,
-      final EnumType selectedValue, final EnumMap<EnumType, ParameterSet> parameters,
-      boolean alwaysOpen) {
+  public ModuleOptionsEnumComboParameter(final String name, final String description,
+      @Nullable final EnumType selectedValue,
+      @NotNull final EnumMap<EnumType, ParameterSet> parameters, final boolean alwaysOpen) {
     this.name = name;
     this.description = description;
     this.selectedValue = selectedValue;
@@ -112,9 +120,15 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
     this.alwaysOpen = alwaysOpen;
   }
 
-  public void setValue(final EnumType value, ParameterSet parameters) {
+  /**
+   * Selects an option and sets its parameters
+   *
+   * @param value      the option to select
+   * @param parameters the parameters of this option, values are copied
+   */
+  public void setValue(@NotNull final EnumType value, @NotNull final ParameterSet parameters) {
     setValue(value);
-    setEmbeddedParameters(parameters);
+    setEmbeddedParameters(value, parameters);
   }
 
 
@@ -127,10 +141,31 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
     return getEmbeddedParameters(selectedValue);
   }
 
-  public void setEmbeddedParameters(ParameterSet params) {
-    var embeddedParameters = getEmbeddedParameters();
+  /**
+   * Sets the parameters of the currently selected option. Requires a selected option, use
+   * {@link #setValue(Enum, ParameterSet)} to select an option and set its parameters at once.
+   *
+   * @param params the parameters of the selected option, values are copied
+   * @throws IllegalStateException if no option is selected, e.g., after loading a removed option
+   */
+  public void setEmbeddedParameters(@NotNull final ParameterSet params) {
+    if (selectedValue == null) {
+      throw new IllegalStateException(
+          "Cannot set embedded parameters of parameter '%s' as no option is selected".formatted(
+              name));
+    }
+    setEmbeddedParameters(selectedValue, params);
+  }
+
+  /**
+   * @param option the option to set the parameters for
+   * @param params the parameters of this option, values are copied
+   */
+  private void setEmbeddedParameters(@NotNull final EnumType option,
+      @NotNull final ParameterSet params) {
+    final ParameterSet embeddedParameters = getEmbeddedParameters(option);
     if (embeddedParameters == null) {
-      parametersMap.put(selectedValue, params);
+      parametersMap.put(option, params);
     } else {
       // copy parameters over. Just in case if there is already a component showing those parameters
       ParameterUtils.copyParameters(params, embeddedParameters);
@@ -148,6 +183,7 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
   }
 
   @Override
+  @Nullable
   public EnumType getValue() {
     return selectedValue;
   }
@@ -172,12 +208,14 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
       var cloneParam = copy.get(key).cloneParameterSet();
       copy.put(key, cloneParam);
     }
-    return new ModuleOptionsEnumComboParameter<>(name, description, selectedValue, copy, alwaysOpen);
+    return new ModuleOptionsEnumComboParameter<>(name, description, selectedValue, copy,
+        alwaysOpen);
   }
 
   @Override
   public ModuleOptionsEnumComponent<EnumType> createEditingComponent() {
-    return new ModuleOptionsEnumComponent<>(name, parametersMap, selectedValue, alwaysOpen);
+    return new ModuleOptionsEnumComponent<>(name, description, parametersMap, selectedValue,
+        alwaysOpen);
   }
 
   @Override
@@ -215,7 +253,15 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
       });
     }
 
-    getOptionByName(selectedAttr).ifPresent(this::setValue);
+    getOptionByName(selectedAttr).ifPresentOrElse(this::setValue, () -> {
+      // removed options (e.g., an old mass detector) the value is set to null so that
+      // the user has to select an option. checkValue prohibits a batch start
+      // ParameterSet implementations may set a replacement in handleLoadedParameters
+      logger.warning(
+          "Option '%s' of parameter '%s' is not available anymore. Please select another option.".formatted(
+              selectedAttr, name));
+      setValue(null);
+    });
   }
 
   private @NotNull Optional<EnumType> getOptionByName(final String id) {
@@ -225,7 +271,9 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
 
   @Override
   public void saveValueToXML(@NotNull MZmineProject project, @NotNull Element xmlElement) {
-    xmlElement.setAttribute(SELECTED_ATTRIBUTE, selectedValue.getStableId());
+    if (selectedValue != null) {
+      xmlElement.setAttribute(SELECTED_ATTRIBUTE, selectedValue.getStableId());
+    }
 
     var document = xmlElement.getOwnerDocument();
 
@@ -243,6 +291,9 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
   public boolean checkValue(@NotNull MZmineProject project,
       @NotNull Collection<String> errorMessages) {
     if (selectedValue == null) {
+      errorMessages.add(
+          "No option selected for parameter '%s'. Please select one of: %s".formatted(name,
+              parametersMap.keySet()));
       return false;
     }
     return checkEmbeddedValues(project, errorMessages);

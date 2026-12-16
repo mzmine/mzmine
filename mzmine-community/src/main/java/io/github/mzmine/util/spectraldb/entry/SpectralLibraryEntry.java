@@ -30,6 +30,7 @@ import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.MassList;
 import io.github.mzmine.datamodel.PolarityType;
 import io.github.mzmine.datamodel.features.ModularDataModel;
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
 import io.github.mzmine.datamodel.features.types.DataType;
 import io.github.mzmine.datamodel.features.types.DataTypes;
 import io.github.mzmine.datamodel.features.types.annotations.MolecularStructureType;
@@ -39,6 +40,7 @@ import io.github.mzmine.datamodel.identities.iontype.IonType;
 import io.github.mzmine.datamodel.identities.iontype.IonTypeParser;
 import io.github.mzmine.datamodel.structures.MolecularStructure;
 import io.github.mzmine.datamodel.structures.StructureParser;
+import java.io.File;
 import java.util.Map;
 import java.util.Optional;
 import java.util.logging.Level;
@@ -251,11 +253,45 @@ public interface SpectralLibraryEntry extends MassList {
     };
   }
 
+  /**
+   * @return the live library, if it is still reachable
+   */
   @Nullable SpectralLibrary getLibrary();
 
-  void setLibrary(@Nullable SpectralLibrary library);
+  /**
+   * @param library the destination library
+   * @return this entry if it belongs to the library, otherwise a copy sharing the spectrum buffers
+   */
+  @NotNull SpectralLibraryEntry withLibrary(@NotNull SpectralLibrary library);
 
-  @Nullable String getLibraryName();
+  /**
+   * @return the source metadata, if known
+   */
+  @Nullable DatabaseReference getLibraryReference();
+
+  /**
+   * @return the source library name, if known
+   */
+  default @Nullable String getLibraryName() {
+    final DatabaseReference reference = getLibraryReference();
+    return reference == null ? null : reference.name();
+  }
+
+  /**
+   * @return the source library file, if known
+   */
+  default @Nullable File getLibraryPath() {
+    final DatabaseReference reference = getLibraryReference();
+    return reference == null ? null : reference.path();
+  }
+
+  /**
+   * @return the source library version, if known
+   */
+  default @Nullable String getLibraryVersion() {
+    final DatabaseReference reference = getLibraryReference();
+    return reference == null ? null : reference.version();
+  }
 
   /**
    * @return Formula from the entered formula or from the structure if no formula provided

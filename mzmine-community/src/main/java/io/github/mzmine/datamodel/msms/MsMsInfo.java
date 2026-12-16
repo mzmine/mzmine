@@ -88,10 +88,7 @@ public interface MsMsInfo {
   }
 
   static MsMsInfo fromMzML(MzMLPrecursorElement precursorElement, int msLevel) {
-    Optional<MzMLPrecursorSelectedIonList> list = precursorElement.getSelectedIonList();
-    if (list.isEmpty()) {
-      return null;
-    }
+    Optional<MzMLPrecursorSelectedIonList> selectedIonList = precursorElement.getSelectedIonList();
 
     Double precursorMz = null;
     Integer charge = null;
@@ -130,17 +127,20 @@ public interface MsMsInfo {
       method = ActivationMethod.EAD;
     }
 
-    List<MzMLCVParam> cvParamsList = list.get().getSelectedIonList().get(0).getCVParamsList();
-    for (MzMLCVParam param : cvParamsList) {
-      if (param.getAccession().equals(MzMLCV.cvPrecursorMz)) {
-        // the value can be "inf" in some mzmls, use safe parsing
-        precursorMz = ParsingUtils.stringToDouble(param.getValue().get());
-      }
-      if (param.getAccession().equals(MzMLCV.cvChargeState)) {
-        try {
-          charge = Integer.parseInt(param.getValue().get());
-        } catch (NumberFormatException e) {
-          // silent
+    if (selectedIonList.isPresent() && !selectedIonList.get().getSelectedIonList().isEmpty()) {
+      List<MzMLCVParam> cvParamsList = selectedIonList.get().getSelectedIonList().getFirst()
+          .getCVParamsList();
+      for (MzMLCVParam param : cvParamsList) {
+        if (param.getAccession().equals(MzMLCV.cvPrecursorMz)) {
+          // the value can be "inf" in some mzmls, use safe parsing
+          precursorMz = ParsingUtils.stringToDouble(param.getValue().get());
+        }
+        if (param.getAccession().equals(MzMLCV.cvChargeState)) {
+          try {
+            charge = Integer.parseInt(param.getValue().get());
+          } catch (NumberFormatException e) {
+            // silent
+          }
         }
       }
     }
