@@ -27,26 +27,21 @@ package io.github.mzmine.modules.visualization.lipidannotationsummary;
 
 import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.features.FeatureList;
-import io.github.mzmine.datamodel.features.FeatureListRow;
-import io.github.mzmine.datamodel.features.types.annotations.LipidMatchListType;
-import io.github.mzmine.gui.mainwindow.MZmineTab;
 import io.github.mzmine.main.MZmineCore;
 import io.github.mzmine.modules.MZmineModuleCategory;
 import io.github.mzmine.modules.MZmineRunnableModule;
-import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationParameters;
-import io.github.mzmine.modules.dataprocessing.id_lipidid.common.identification.matched_levels.MatchedLipid;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.taskcontrol.Task;
 import io.github.mzmine.util.ExitCode;
 import java.time.Instant;
 import java.util.Collection;
-import java.util.List;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Alert.AlertType;
+import java.util.logging.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class LipidAnnotationSummaryModule implements MZmineRunnableModule {
+
+  private static final Logger logger = Logger.getLogger(LipidAnnotationSummaryModule.class.getName());
 
   @Override
   public @NotNull String getName() {
@@ -64,40 +59,41 @@ public class LipidAnnotationSummaryModule implements MZmineRunnableModule {
     return "This module summarizes the lipid annotation results of a selected feature list";
   }
 
+  /**
+   * @param project        mzmine project for this invocation
+   * @param parameters     view settings with the requested feature lists
+   * @param tasks          tasks to schedule, unused because this module opens tabs directly
+   * @param moduleCallDate time this invocation was requested
+   * @return OK when at least one requested feature list produced a tab
+   */
   @Override
-  public @NotNull ExitCode runModule(@NotNull MZmineProject project,
-      @NotNull ParameterSet parameters, @NotNull Collection<Task> tasks,
-      @NotNull Instant moduleCallDate) {
-
-    FeatureList[] featureLists = parameters.getParameter(
-            parameters.getParameter(LipidAnnotationParameters.featureLists)).getValue()
+  public @NotNull ExitCode runModule(final @NotNull MZmineProject project,
+      final @NotNull ParameterSet parameters, final @NotNull Collection<Task> tasks,
+      final @NotNull Instant moduleCallDate) {
+    final var featureLists = parameters.getValue(LipidAnnotationSummaryParameters.featureLists)
         .getMatchingFeatureLists();
-    for (FeatureList featureList : featureLists) {
-      List<FeatureListRow> rowsWithLipidID = featureList.getRows().stream()
-          .filter(this::rowHasMatchedLipidSignals).toList();
-      if (!rowsWithLipidID.isEmpty()) {
-        MZmineTab tab = new LipidAnnotationSummaryTab("Lipid Annotation summary", parameters,
-            featureList);
-        MZmineCore.getDesktop().addTab(tab);
-      } else {
-        Alert alert = new Alert(AlertType.WARNING);
-        alert.setTitle("No Lipid Annotations found in " + featureList.getName());
-        alert.setContentText("No Lipid Annotations found in " + featureList.getName()
-                             + ". Did you run the Lipid Annotation module?");
-        alert.showAndWait();
-      }
+    if (featureLists.length == 0) {
+      logger.warning("Select a feature list with lipid annotations to open " + getName() + ".");
+      return ExitCode.ERROR;
     }
 
-    return ExitCode.OK;
+    boolean openedTab = false;
+    for (final FeatureList featureList : featureLists) {
+      if (featureList.getRows().stream().anyMatch(row -> !row.getLipidMatches().isEmpty())) {
+        final var tab = new LipidAnnotationSummaryTab("Lipid Annotation summary",
+            parameters, featureList);
+        MZmineCore.getDesktop().addTab(tab);
+        openedTab = true;
+      } else {
+        logger.warning(() -> "No lipid annotations found in " + featureList.getName()
+            + ". Run Lipid annotation first.");
+      }
+    }
+    return openedTab ? ExitCode.OK : ExitCode.ERROR;
   }
 
   @Override
   public @NotNull MZmineModuleCategory getModuleCategory() {
     return MZmineModuleCategory.VISUALIZATIONFEATURELIST;
-  }
-
-  private boolean rowHasMatchedLipidSignals(FeatureListRow row) {
-    List<MatchedLipid> matches = row.get(LipidMatchListType.class);
-    return matches != null && !matches.isEmpty();
   }
 }
