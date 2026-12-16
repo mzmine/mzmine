@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.main.MZmineCore;
 import io.github.mzmine.javafx.concurrent.threading.FxThread;
@@ -38,6 +39,7 @@ import io.github.mzmine.modules.tools.tools_autoparam.optimizer.search.Optimizer
 import io.github.mzmine.modules.tools.tools_autoparam.optimizer.search.PatternSearchOptimizerModule;
 import io.github.mzmine.modules.tools.tools_autoparam.statistics.RawDataPreparation;
 import io.github.mzmine.parameters.ParameterSet;
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.taskcontrol.TaskStatus;
 import java.io.File;
 import java.time.Instant;
@@ -55,6 +57,29 @@ class BatchOptimizationTaskLifecycleTest {
   @BeforeAll
   static void initializeConfiguration() {
     MZmineCore.getConfiguration().getPreferences();
+  }
+
+  @Test
+  void reviewedImportUsesTheOriginalProjectAndStopsIfItChanges() {
+    final var approved = Mockito.mock(MZmineProject.class);
+    final var replacement = Mockito.mock(MZmineProject.class);
+    final var sequence = Mockito.mock(WizardSequence.class);
+    Mockito.when(sequence.copy()).thenReturn(sequence);
+    final var files = new File[]{new File("fixture.mzML")};
+    final var task = new BatchOptimizationMainTask(null, Instant.now(), files, null, sequence,
+        OptimizerParameters.create(new SimpleOptimizerParameters()), approved);
+    try (final var projects = Mockito.mockStatic(ProjectService.class);
+        final var preparation = Mockito.mockStatic(RawDataPreparation.class);
+        final var estimation = Mockito.mockStatic(WizardParameterEstimationResult.class)) {
+      projects.when(ProjectService::getProject).thenReturn(approved, replacement);
+      task.run();
+      preparation.verify(() -> RawDataPreparation.importFilesBlocking(Mockito.any(File[].class),
+          Mockito.isNull(), Mockito.same(approved)));
+      estimation.verify(() -> WizardParameterEstimationResult.requireSupportedWorkflow(sequence));
+      estimation.verifyNoMoreInteractions();
+      assertEquals(TaskStatus.ERROR, task.getStatus());
+      assertEquals("The reviewed project changed. Optimization stopped.", task.getErrorMessage());
+    }
   }
 
   @Test

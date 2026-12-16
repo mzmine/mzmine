@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.tools.tools_autoparam.optimizer.execution;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.main.MZmineCore;
 import io.github.mzmine.modules.MZmineModule;
@@ -190,15 +191,34 @@ public class WizardOptimizationProblem extends AbstractProblem implements Search
       @NotNull PreparedParameterSet prepared, @NotNull ParameterSet param,
       @NotNull AtomicReference<TaskStatus> externalStatus, int maxBatchExecutions,
       @NotNull BooleanSupplier stopSearchRequestedSupplier) {
+    this(estimationContext, prepared, param, externalStatus, maxBatchExecutions,
+        stopSearchRequestedSupplier, null);
+  }
+
+  /**
+   * @param estimationContext estimates and data for the optimization
+   * @param prepared settings derived from the estimates
+   * @param param optimizer settings
+   * @param externalStatus status of the controlling task
+   * @param maxBatchExecutions budget for full batch runs
+   * @param stopSearchRequestedSupplier whether the user requested a graceful stop
+   * @param reviewedProject project approved for batch execution, if applicable
+   */
+  public WizardOptimizationProblem(final @NotNull ParameterEstimationContext estimationContext,
+      final @NotNull PreparedParameterSet prepared, final @NotNull ParameterSet param,
+      final @NotNull AtomicReference<TaskStatus> externalStatus, final int maxBatchExecutions,
+      final @NotNull BooleanSupplier stopSearchRequestedSupplier,
+      final @Nullable MZmineProject reviewedProject) {
     this(estimationContext, prepared, param, resolveParamToOptimize(prepared, param),
-        externalStatus, maxBatchExecutions, stopSearchRequestedSupplier);
+        externalStatus, maxBatchExecutions, stopSearchRequestedSupplier, reviewedProject);
   }
 
   private WizardOptimizationProblem(@NotNull ParameterEstimationContext estimationContext,
       @NotNull PreparedParameterSet prepared, @NotNull ParameterSet param,
       @NotNull List<ParameterDefinition<?>> paramToOptimize,
       @NotNull AtomicReference<TaskStatus> externalStatus, int maxBatchExecutions,
-      @NotNull BooleanSupplier stopSearchRequestedSupplier) {
+      @NotNull BooleanSupplier stopSearchRequestedSupplier,
+      final @Nullable MZmineProject reviewedProject) {
 
     // decision: super() must be first — use static helper for objective count before enabledMetrics field is assigned
     super(paramToOptimize.size(), calculateNumberOfObjectives(param),
@@ -218,7 +238,7 @@ public class WizardOptimizationProblem extends AbstractProblem implements Search
     final File[] files = stats.stream().map(DataFileStatistics::file)
         .map(RawDataFile::getAbsoluteFilePath).toArray(File[]::new);
     batchEvaluator = new OptimizationBatchEvaluator(files, enabledMetrics, new MetricContext(target),
-        fileOnlyBenchmarkFeatures, externalStatus);
+        fileOnlyBenchmarkFeatures, externalStatus, reviewedProject);
 
     preparedParameters = prepared;
     estimationEvidence = prepared.parameters().stream().collect(Collectors.toUnmodifiableMap(

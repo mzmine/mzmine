@@ -142,10 +142,23 @@ public final class RawDataPreparation {
    */
   public static @NotNull List<RawDataFile> importFilesBlocking(File @NotNull [] filesToImport,
       @Nullable File metadata) {
+    return importFilesBlocking(filesToImport, metadata, ProjectService.getProject());
+  }
+
+  /**
+   * Imports into the supplied project without looking up a different target during preparation.
+   *
+   * @param filesToImport raw data files requested for this run
+   * @param metadata optional metadata file
+   * @param project the target project
+   * @return matching files available in that project after import
+   * @throws IllegalStateException if the import cannot start, fails or is cancelled
+   */
+  public static @NotNull List<RawDataFile> importFilesBlocking(final File @NotNull [] filesToImport,
+      final @Nullable File metadata, final @NotNull MZmineProject project) {
     final ParameterSet importParam = AllSpectralDataImportParameters.create(
         VendorImportParameters.createDefault(), filesToImport, metadata, null);
     final List<Task> tasks = new ArrayList<>();
-    final MZmineProject project = ProjectService.getProject();
     final ExitCode exitCode = MZmineCore.getModuleInstance(AllSpectralDataImportModule.class)
         .runModule(project, importParam, tasks, Instant.now());
     if (exitCode != ExitCode.OK || tasks.isEmpty()) {
