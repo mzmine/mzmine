@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2024 The MZmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -84,10 +84,9 @@ public final class WorkflowDiaWizardParameters extends WorkflowWizardParameters 
   }
 
 
-  public WorkflowDiaWizardParameters(final boolean applyNetworking,
-      final boolean applyAnalogSearch, final boolean exportActive, final File exportBasePath,
-      final boolean exportGnpsActive, boolean exportSiriusActive,
-      boolean exportAnnotationGraphicsActive) {
+  public WorkflowDiaWizardParameters(final boolean applyNetworking, final boolean applyAnalogSearch,
+      final boolean exportActive, final File exportBasePath, final boolean exportGnpsActive,
+      boolean exportSiriusActive, boolean exportAnnotationGraphicsActive) {
     this();
     setParameter(applySpectralNetworking, applyNetworking);
     setParameter(analogSearch, applyAnalogSearch);
@@ -144,18 +143,18 @@ public final class WorkflowDiaWizardParameters extends WorkflowWizardParameters 
       return;
     }
     // decision: only the old RT values mark an old preset, a missing algorithm alone means auto
-    if (!loadedParams.containsKey(LEGACY_MIN_PEARSON) && !loadedParams.containsKey(
+    if (loadedParams.containsKey(LEGACY_MIN_PEARSON) || loadedParams.containsKey(
         LEGACY_MIN_CORRELATED_POINTS)) {
+      final ParameterSet rt = workflow.getParameter(pseudoMs2Algorithm)
+          .setOptionGetParameters(WizardDiaPseudoMs2Options.RT_CORRELATION);
+      if (loadedParams.get(LEGACY_MIN_PEARSON) instanceof DoubleParameter p) {
+        rt.setParameter(WizardDiaRtCorrelationParameters.minPearson, p.getValue());
+      }
+      if (loadedParams.get(LEGACY_MIN_CORRELATED_POINTS) instanceof IntegerParameter p) {
+        rt.setParameter(WizardDiaRtCorrelationParameters.minCorrelatedPoints, p.getValue());
+      }
+    } else {
       workflow.getParameter(pseudoMs2Algorithm).setValue(WizardDiaPseudoMs2Options.AUTO);
-      return;
-    }
-    final ParameterSet rt = workflow.getParameter(pseudoMs2Algorithm)
-        .setOptionGetParameters(WizardDiaPseudoMs2Options.RT_CORRELATION);
-    if (loadedParams.get(LEGACY_MIN_PEARSON) instanceof DoubleParameter p) {
-      rt.setParameter(WizardDiaRtCorrelationParameters.minPearson, p.getValue());
-    }
-    if (loadedParams.get(LEGACY_MIN_CORRELATED_POINTS) instanceof IntegerParameter p) {
-      rt.setParameter(WizardDiaRtCorrelationParameters.minCorrelatedPoints, p.getValue());
     }
   }
 }
