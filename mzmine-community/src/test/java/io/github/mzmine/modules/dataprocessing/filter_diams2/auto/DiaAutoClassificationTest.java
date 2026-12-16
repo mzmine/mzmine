@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.dataprocessing.filter_diams2.auto;
 
+import com.google.common.collect.Range;
 import io.github.mzmine.datamodel.AcquisitionMode;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.features.rawfiletypes.AcquisitionModeType;
@@ -38,6 +39,7 @@ import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.DiaSlidi
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.combowithinput.DefaultOffCustomOption;
 import io.github.mzmine.parameters.parametertypes.combowithinput.DefaultOffCustomValue;
+import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
 import io.github.mzmine.project.ProjectService;
 import java.util.List;
 import org.jetbrains.annotations.NotNull;
@@ -126,6 +128,29 @@ class DiaAutoClassificationTest {
     Assertions.assertEquals(mode, raw.getFileMetadata().get(AcquisitionModeType.class),
         "acquisition mode classified on import of " + file);
     Assertions.assertEquals(route, route(raw), "route of " + file);
+  }
+
+  /**
+   * An MS2 selection limited to the first third of the RT range counts only the MS1 cycles in that
+   * range. Counting all MS1 cycles of the file would make the windows non-repeating.
+   *
+   * @param file     test resource in rawdatafiles/additional
+   * @param expected expected acquisition mode
+   */
+  @ParameterizedTest
+  // assumption: the ZT Scan excerpt has only 3 MS1 cycles, a third has no repeating windows
+  @CsvSource({"dia_classification/sciex_swath_fixed_10da.mzML, DIA"})
+  void classifiesRtLimitedSelection(@NotNull final String file,
+      @NotNull final AcquisitionMode expected) throws InterruptedException {
+    MZmineTestUtil.cleanProject();
+    MZmineTestUtil.importFiles(List.of("rawdatafiles/additional/" + file), 60);
+    final RawDataFile raw = ProjectService.getProject().getDataFiles()[0];
+
+    final Range<Float> rt = raw.getDataRTRange();
+    final float end = rt.lowerEndpoint() + (rt.upperEndpoint() - rt.lowerEndpoint()) / 3;
+    final ScanSelection firstThird = new ScanSelection(2, Range.closed(rt.lowerEndpoint(), end));
+    Assertions.assertEquals(expected, AcquisitionModeClassifier.classify(raw, firstThird),
+        "RT limited classification of " + file);
   }
 
   /**

@@ -28,12 +28,14 @@ package io.github.mzmine.modules.dataprocessing.filter_diams2.auto;
 import com.google.common.collect.Range;
 import io.github.mzmine.datamodel.AcquisitionMode;
 import io.github.mzmine.datamodel.Frame;
+import io.github.mzmine.datamodel.MassSpectrumType;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.features.rawfiletypes.InstrumentModelType;
 import io.github.mzmine.datamodel.msms.DDAMsMsInfo;
 import io.github.mzmine.datamodel.msms.IonMobilityMsMsInfo;
 import io.github.mzmine.datamodel.msms.MsMsInfo;
+import io.github.mzmine.parameters.parametertypes.combowithinput.MsLevelFilter;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
 import io.github.mzmine.util.MathUtils;
 import java.util.Comparator;
@@ -88,8 +90,10 @@ public final class AcquisitionModeClassifier {
    */
   public static @NotNull AcquisitionMode classify(@NotNull final RawDataFile file,
       @Nullable final ScanSelection ms2ScanSelection) {
-    final int numMs1 = file.getScanNumbers(1).size();
-    final Map<WindowKey, Integer> counts = countWindows(file, ms2ScanSelection);
+    final ScanSelection ms2Selection = Objects.requireNonNullElse(ms2ScanSelection,
+        new ScanSelection(2));
+    final int numMs1 = ms1CycleSelection(ms2Selection).getMatchingScanNumbers(file).length;
+    final Map<WindowKey, Integer> counts = countWindows(file, ms2Selection);
 
     final double minCount = Math.max(2, numMs1 * MIN_REPEATING_CYCLES);
     long acquisitions = 0;
@@ -151,14 +155,24 @@ public final class AcquisitionModeClassifier {
   }
 
   /**
+   * @param ms2Selection the MS2 scans
+   * @return MS1 scans in the same RT and scan number range and polarity as the MS2 selection, so
+   * the cycle count matches the selected MS2 scans
+   */
+  static @NotNull ScanSelection ms1CycleSelection(@NotNull final ScanSelection ms2Selection) {
+    // decision: no scan definition, spectrum type and every n-th scan filter, they describe MS2
+    // scans and may exclude all MS1 scans
+    return new ScanSelection(ms2Selection.getScanNumberRange(), null, ms2Selection.getScanRTRange(),
+        null, ms2Selection.getPolarity(), MassSpectrumType.ANY, MsLevelFilter.of(1), null);
+  }
+
+  /**
    * @return number of acquisitions per isolation window, frames count once per window
    */
   private static @NotNull Map<WindowKey, Integer> countWindows(@NotNull final RawDataFile file,
-      @Nullable final ScanSelection ms2ScanSelection) {
+      @NotNull final ScanSelection ms2Selection) {
     final Map<WindowKey, Integer> counts = new HashMap<>();
-    final ScanSelection selection = Objects.requireNonNullElse(ms2ScanSelection,
-        new ScanSelection(2));
-    for (final Scan scan : selection.getMatchingScans(file)) {
+    for (final Scan scan : ms2Selection.getMatchingScans(file)) {
       if (scan instanceof Frame frame) {
         for (final IonMobilityMsMsInfo info : frame.getImsMsMsInfos()) {
           counts.merge(WindowKey.of(info), 1, Integer::sum);
