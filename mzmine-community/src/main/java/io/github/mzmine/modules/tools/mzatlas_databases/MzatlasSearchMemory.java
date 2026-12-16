@@ -30,19 +30,20 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * How much of the searched databases the mzatlas engine keeps in memory, its search memory. Parts
- * that no longer fit the budget are read from disk for every search. The engine reads this setting
- * when it starts.
+ * How much of the searched databases the mzatlas engine keeps in memory. Data that does not fit is
+ * read from disk for every search. The engine reads this setting on start.
  *
- * @param mode      the budget mode
- * @param gibibytes the budget in GiB for {@link Mode#CUSTOM}; the other modes keep it, so the
- *                  editor shows the last custom budget
+ * @param mode      the mode
+ * @param gibibytes the size in GiB, only used by {@link Mode#CUSTOM}. Other modes keep the value
+ *                  for the editor.
  */
 public record MzatlasSearchMemory(@NotNull Mode mode, @Nullable Double gibibytes) implements
     ComboWithInputValue<MzatlasSearchMemory.Mode, Double> {
 
-  /** The custom budget offered first. */
+  /** The default custom size. */
   public static final double DEFAULT_CUSTOM_GIBIBYTES = 8;
+  /** The largest custom size. Larger values are better set with {@link Mode#ALL}. */
+  public static final double MAX_CUSTOM_GIBIBYTES = 1024;
   /** The engine's default: an eighth of the computer's RAM. */
   public static final MzatlasSearchMemory AUTO = new MzatlasSearchMemory(Mode.AUTO,
       DEFAULT_CUSTOM_GIBIBYTES);
@@ -50,13 +51,13 @@ public record MzatlasSearchMemory(@NotNull Mode mode, @Nullable Double gibibytes
   private static final double BYTES_PER_GIBIBYTE = 1024d * 1024 * 1024;
 
   public enum Mode implements UniqueIdSupplier {
-    /** The engine's default budget, an eighth of the computer's RAM (8 GiB of 64 GB). */
+    /** The engine default: 1/8 of the computer's RAM (8 GiB of 64 GB). */
     AUTO,
-    /** No budget: every database and shard that is used stays in memory. */
+    /** No limit: every searched database stays in memory. */
     ALL,
     /** Every search reads its spectra from disk. */
     OFF,
-    /** A budget in GiB. */
+    /** A size in GiB. */
     CUSTOM;
 
     @Override
@@ -81,30 +82,33 @@ public record MzatlasSearchMemory(@NotNull Mode mode, @Nullable Double gibibytes
   }
 
   /**
-   * Whether the engine can take this setting: a custom budget needs a positive size.
+   * @return true if the engine can use this setting: a custom size must be in
+   * {@code (0, MAX_CUSTOM_GIBIBYTES]}
    */
   public boolean isValid() {
-    return mode != Mode.CUSTOM || (gibibytes != null && gibibytes > 0 && !gibibytes.isInfinite());
+    return mode != Mode.CUSTOM || (gibibytes != null && gibibytes > 0
+        && gibibytes <= MAX_CUSTOM_GIBIBYTES);
   }
 
   /**
-   * The engine's argument for this setting: {@code auto}, {@code off}, or a budget in bytes.
-   * {@link Mode#ALL} is the largest budget, so no part is ever skipped; an invalid custom budget
-   * falls back to {@code auto}.
+   * @return the engine argument: {@code auto}, {@code off}, or a size in bytes. {@link Mode#ALL}
+   * is the largest size. An invalid custom size falls back to {@code auto}.
    */
   public @NotNull String engineArgument() {
     return switch (mode) {
       case AUTO -> "auto";
       case OFF -> "off";
       case ALL -> Long.toString(Long.MAX_VALUE);
-      case CUSTOM -> isValid() ? Long.toString(
-          (long) Math.min(gibibytes * BYTES_PER_GIBIBYTE, Long.MAX_VALUE)) : "auto";
+      case CUSTOM -> isValid() ? Long.toString((long) (gibibytes * BYTES_PER_GIBIBYTE)) : "auto";
     };
   }
 
   /**
-   * Whether the engine would run the same way with {@code other}: the custom size kept by another
-   * mode does not count.
+   * Compares the engine arguments. The custom size counts only if {@link Mode#CUSTOM} is
+   * selected, other modes ignore it.
+   *
+   * @param other the other setting
+   * @return true if the engine runs the same way with both settings
    */
   public boolean sameEngineSetting(@Nullable MzatlasSearchMemory other) {
     return other != null && engineArgument().equals(other.engineArgument());

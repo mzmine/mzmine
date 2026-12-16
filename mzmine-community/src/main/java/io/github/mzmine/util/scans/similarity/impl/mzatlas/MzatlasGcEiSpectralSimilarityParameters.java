@@ -6,8 +6,7 @@ import io.github.mzmine.parameters.parametertypes.DoubleParameter;
 import java.text.DecimalFormat;
 
 /**
- * Parameters of {@link MzatlasGcEiSpectralSimilarity}: the settings of an mzatlas GC-EI identity
- * search.
+ * Parameters of {@link MzatlasGcEiSpectralSimilarity}, the mzatlas GC-EI identity score.
  */
 public class MzatlasGcEiSpectralSimilarityParameters extends SimpleParameterSet {
 
@@ -16,8 +15,8 @@ public class MzatlasGcEiSpectralSimilarityParameters extends SimpleParameterSet 
    */
   public static final double DEFAULT_MIN_SIMILARITY = 0.7;
 
-  // decision: no "detect" choice; only callers that see the data (the unified spectral library
-  // search) resolve GcEiMassResolution.DETECT and pass the result here
+  // decision: no AUTO choice here. Callers that see the data, e.g., the spectral library search,
+  // resolve GcEiMassResolution.AUTO and pass the result.
   public static final ComboParameter<GcEiMassResolution> resolution = new ComboParameter<>(
       "Mass resolution", """
       Nominal mass sums both spectra to integer m/z and scores by the composite of the cosine and \

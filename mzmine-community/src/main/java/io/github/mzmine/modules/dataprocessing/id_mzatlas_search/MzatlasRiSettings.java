@@ -31,33 +31,31 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The retention index options of one mzatlas search as the engine takes them (mzatlas doc 05 §4,
- * doc 03 §2): each GC-EI identity query of a row with an RI carries one RI filter of these
- * options.
+ * Retention index (RI) options of the spectral library search. They apply to GC-EI queries of rows
+ * with an RI.
  *
- * @param column              the column class whose library values count
- * @param penaltyWeight       the RI ranking penalty weight; 0 = no ranking
- * @param window              the RI window (±) outside which matches are removed; 0 = no window
- * @param includePredicted    whether predicted library values count
- * @param requireLibraryValue whether library compounds without a counted value are removed
+ * @param column              the GC column class of the library RI values to use
+ * @param penaltyWeight       the RI penalty weight to rank matches; 0 to not rank
+ * @param window              the RI window (±) outside which matches are removed; 0 for no window
+ * @param includePredicted    whether predicted library RI values are used
+ * @param requireLibraryValue whether matches without a library RI are removed
  */
 public record MzatlasRiSettings(@NotNull RIColumn column, double penaltyWeight, double window,
                          boolean includePredicted, boolean requireLibraryValue) {
 
   /**
-   * The RI evidence without the advanced options: rank by RI with the benchmarked weight on the
-   * DB-5 column class, predicted values included, nothing removed.
+   * Default without the advanced options: rank by RI on the semi-standard non-polar (DB-5) column
+   * class, with predicted values. No matches are removed.
    */
   public static final MzatlasRiSettings DEFAULT = new MzatlasRiSettings(RIColumn.SEMIPOLAR,
       RetentionIndexCheckParameters.DEFAULT_PENALTY_WEIGHT, 0, true, false);
 
   /**
-   * The RI options of the search parameters.
+   * Reads the RI options from the search parameters.
    *
    * @param parameters the {@link UnifiedSpectralLibrarySearchParameters}
-   * @return the settings ({@link #DEFAULT} without the advanced options), or {@code null} if the
-   * search uses no RI evidence: the option is off, or it neither ranks nor removes matches (the
-   * engine rejects such a filter)
+   * @return the settings, {@link #DEFAULT} without the advanced options, or {@code null} if the RI
+   * is not used: the option is off or neither ranks nor removes matches
    */
   public static @Nullable MzatlasRiSettings fromParameters(@NotNull final ParameterSet parameters) {
     if (!parameters.getValue(UnifiedSpectralLibrarySearchParameters.advanced)) {
@@ -82,14 +80,14 @@ public record MzatlasRiSettings(@NotNull RIColumn column, double penaltyWeight, 
   }
 
   /**
-   * @return whether the engine re-ranks matches by RI
+   * @return whether matches are ranked by RI
    */
   public boolean ranks() {
     return penaltyWeight > 0;
   }
 
   /**
-   * @return whether the engine removes matches by RI: a window or a required library value
+   * @return whether matches are removed by the RI window or a missing library RI
    */
   boolean removesMatches() {
     return window > 0 || requireLibraryValue;

@@ -25,9 +25,7 @@
 
 package io.github.mzmine.modules.dataprocessing.id_mzatlas_search;
 
-import static io.github.mzmine.javafx.components.factories.FxButtons.createButton;
-import static io.github.mzmine.javafx.components.factories.FxButtons.createLabelButton;
-
+import io.github.mzmine.javafx.components.factories.FxButtons;
 import io.github.mzmine.javafx.components.factories.FxLabels;
 import io.github.mzmine.javafx.components.factories.FxPopOvers;
 import io.github.mzmine.javafx.components.util.FxLayout;
@@ -63,9 +61,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A button naming the selected databases; it opens a popover that lists the engine's installed
- * databases and their group tags as check boxes, with {@code ALL} as the default. The list is read
- * from the engine each time the popover opens (starting it if needed), off the JavaFX thread, via
+ * Button that shows the selected mzatlas databases and opens a popover with check boxes for
+ * {@code ALL}, the group names and the installed databases. The selection is a list of entries,
+ * each a database id, a group name (e.g. {@code ALL_MS2}, {@code ALL_GC_EI}) or {@code ALL}. The
+ * databases are loaded in the background each time the popover opens, see
  * {@link MzatlasDatabasesHooks#listDatabases()}.
  */
 public class MzatlasDatabaseSelectionComponent extends BorderPane implements
@@ -75,24 +74,20 @@ public class MzatlasDatabaseSelectionComponent extends BorderPane implements
       List.of(MzatlasDatabaseSelectionParameter.ALL));
   private final VBox content = FxLayout.newVBox(FxLayout.DEFAULT_PADDING_INSETS);
   private final PopOver popOver = FxPopOvers.newPopOver(content);
-  /** The engine's databases of the last load, or {@code null} while loading or unavailable. */
+  /** Installed databases of the last load, or {@code null} while loading or on failure. */
   private @Nullable List<MzatlasDatabaseInfo> cards;
   private @Nullable String loadProblem;
-  /** True without an engine (mzmine community): there is nothing to manage or reload. */
+  /** True if mzatlas is not available, e.g., in mzmine community. Hides manage and reload. */
   private boolean noEngine;
-  /** Counts loads; only the latest one may update the popover. */
+  /** Counts loads, so only the latest load updates the popover. */
   private int loadGeneration;
-  /** Explains above the check boxes how the selection is used. */
+  /** Text above the check boxes that explains how the selection is used. */
   private final String hintText;
-  /** Shows the shard filters (spectral search); lookups have none. */
+  /** Shows the low-resolution MS2 and non-commercial filters, used by the spectral search. */
   private final boolean shardFilters;
-  /**
-   * Also search the low-resolution MS2 shards of the selected databases (mzatlas doc 03 §3).
-   */
+  /** Also search the low-resolution MS2 spectra of the selected databases. */
   private final BooleanProperty includeLowResolutionMs2 = new SimpleBooleanProperty(false);
-  /**
-   * Also return library spectra under non-commercial licenses (mzatlas doc 06 §2).
-   */
+  /** Also return library spectra with a non-commercial license. */
   private final BooleanProperty includeNonCommercial = new SimpleBooleanProperty(false);
 
   private static final String SEARCH_HINT = """
@@ -104,7 +99,11 @@ public class MzatlasDatabaseSelectionComponent extends BorderPane implements
   }
 
   /**
-   * The spectral search selection: databases and, above them, the shard filters.
+   * Creates the component of the spectral search, with the low-resolution MS2 and non-commercial
+   * filters.
+   *
+   * @param tokens the selected entries
+   * @return the component
    */
   static @NotNull MzatlasDatabaseSelectionComponent withShardFilters(
       @Nullable List<String> tokens) {
@@ -112,6 +111,7 @@ public class MzatlasDatabaseSelectionComponent extends BorderPane implements
   }
 
   /**
+   * @param tokens   the selected entries
    * @param hintText how the caller uses the selection, shown above the check boxes
    */
   public MzatlasDatabaseSelectionComponent(@Nullable List<String> tokens,
@@ -124,7 +124,7 @@ public class MzatlasDatabaseSelectionComponent extends BorderPane implements
     this.hintText = hintText;
     this.shardFilters = shardFilters;
     setValue(tokens);
-    final Button button = createLabelButton(
+    final Button button = FxButtons.createLabelButton(
         Bindings.createStringBinding(
             () -> summary(value.get(), includeLowResolutionMs2.get(), includeNonCommercial.get()),
             value, includeLowResolutionMs2, includeNonCommercial),
@@ -135,14 +135,26 @@ public class MzatlasDatabaseSelectionComponent extends BorderPane implements
     setLeft(button);
   }
 
-  /** The button text: "All databases" or the selected tokens. */
+  /**
+   * Returns the button text: "All databases" or the selected entries.
+   *
+   * @param tokens the selected entries
+   * @return the button text
+   */
   static @NotNull String summary(@Nullable List<String> tokens) {
     final List<String> selected = MzatlasDatabaseSelectionParameter.orAll(tokens);
     return selected.equals(List.of(MzatlasDatabaseSelectionParameter.ALL)) ? "All databases"
         : String.join(", ", selected);
   }
 
-  /** The button text with the filters that are on. */
+  /**
+   * Returns the button text with the active filters.
+   *
+   * @param tokens                  the selected entries
+   * @param includeLowResolutionMs2 whether low-resolution MS2 spectra are included
+   * @param includeNonCommercial    whether non-commercial spectra are included
+   * @return the button text
+   */
   static @NotNull String summary(@Nullable List<String> tokens, boolean includeLowResolutionMs2,
       boolean includeNonCommercial) {
     return summary(tokens) + (includeLowResolutionMs2 ? " + low resolution MS2" : "")
@@ -181,7 +193,7 @@ public class MzatlasDatabaseSelectionComponent extends BorderPane implements
     });
   }
 
-  /** Recreate the popover content for the current cards and selection. */
+  /** Recreates the popover content for the loaded databases and the selection. */
   private void rebuild() {
     final List<String> selected = MzatlasDatabaseSelectionParameter.orAll(value.get());
     final boolean all = selected.contains(MzatlasDatabaseSelectionParameter.ALL);
@@ -228,7 +240,7 @@ public class MzatlasDatabaseSelectionComponent extends BorderPane implements
       }
       content.getChildren().addAll(FxLabels.newBoldLabel("Databases"), databasePane);
     }
-    // keep tokens that match nothing listed (e.g. from a batch file) visible and removable
+    // keep unknown entries (e.g. from a batch file) visible, so they can be removed
     for (final String token : selected) {
       if (!token.equals(MzatlasDatabaseSelectionParameter.ALL) && !boxes.containsKey(token)) {
         final CheckBox box = new CheckBox(token + (cards == null ? "" : " (not installed)"));
@@ -246,18 +258,19 @@ public class MzatlasDatabaseSelectionComponent extends BorderPane implements
     if (noEngine) {
       return;
     }
-    final Button manage = createButton("Manage databases", FxIcons.GEAR_PREFERENCES,
+    final Button manage = FxButtons.createButton("Manage databases", FxIcons.GEAR_PREFERENCES,
         "Open the mzatlas database manager in the main window", () -> {
           popOver.hide();
           MzatlasDatabasesHooks.HOOKS.get().showDatabaseManager();
         });
-    final Button reload = createButton("Reload", FxIcons.RELOAD, null, this::load);
+    final Button reload = FxButtons.createButton("Reload", FxIcons.RELOAD, null, this::load);
     content.getChildren().add(FxLayout.newHBox(Pos.CENTER_LEFT, Insets.EMPTY, manage, reload));
   }
 
   /**
-   * "Include: [ ] Low resolution MS2 [ ] Non-commercial": the filters choose shards and records
-   * within the selected databases.
+   * Creates the row with the low-resolution MS2 and non-commercial check boxes.
+   *
+   * @return the filter row
    */
   private @NotNull HBox filterRow() {
     final CheckBox lowResolution = new CheckBox("Low resolution MS2");
@@ -309,7 +322,11 @@ public class MzatlasDatabaseSelectionComponent extends BorderPane implements
     return value.get();
   }
 
-  /** The selected tokens, for views that follow the selection outside a parameter dialog. */
+  /**
+   * Returns the selected entries, e.g., for views outside a parameter dialog.
+   *
+   * @return the selected entries
+   */
   public @NotNull ReadOnlyObjectProperty<List<String>> valueProperty() {
     return value;
   }
@@ -320,7 +337,7 @@ public class MzatlasDatabaseSelectionComponent extends BorderPane implements
         MzatlasDatabaseSelectionParameter.clean(MzatlasDatabaseSelectionParameter.orAll(tokens)));
   }
 
-  /** Whether the low-resolution MS2 shards are searched as well. */
+  /** Whether the low-resolution MS2 spectra are searched as well. */
   public boolean isIncludeLowResolutionMs2() {
     return includeLowResolutionMs2.get();
   }
@@ -329,7 +346,7 @@ public class MzatlasDatabaseSelectionComponent extends BorderPane implements
     includeLowResolutionMs2.set(include);
   }
 
-  /** Whether library spectra under non-commercial licenses are returned as well. */
+  /** Whether library spectra with a non-commercial license are returned as well. */
   public boolean isIncludeNonCommercial() {
     return includeNonCommercial.get();
   }

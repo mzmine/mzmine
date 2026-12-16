@@ -14,77 +14,71 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Extension points of the mzatlas databases: the database manager view, the actions around an
- * install of mzatlas database files, and the search of the databases in the spectral library
- * search. mzmine pro registers its implementation in {@link #HOOKS} at startup. Without a
- * registration every method does nothing: the files are still installed into the chosen folder,
- * and the spectral library search covers the imported spectral libraries only.
+ * Hooks for the mzatlas databases: the database manager, installing database files, and searching
+ * the databases in the spectral library search. mzmine pro sets its implementation in
+ * {@link #HOOKS} at startup. Without it, database files are still installed and the spectral
+ * library search uses only the imported libraries.
  */
 public interface MzatlasDatabasesHooks {
 
   /**
-   * The registered hooks, used by every mzatlas feature of mzmine community. Holds hooks that do
-   * nothing until mzmine pro sets its own at startup.
+   * The registered hooks. The default hooks do nothing.
    */
   AtomicReference<MzatlasDatabasesHooks> HOOKS = new AtomicReference<>(
       new MzatlasDatabasesHooks() {
       });
 
   /**
-   * Show the database manager.
+   * Shows the database manager.
    */
   default void showDatabaseManager() {
   }
 
   /**
-   * The engine's databases, locked ones included, for the database selection of searches and
-   * lookups. Called off the JavaFX thread; may start the engine.
+   * Lists the mzatlas databases, including locked ones, for the database selection of a search.
+   * Call it off the JavaFX thread, as it may take a while.
    *
-   * @return the databases in the engine's order
-   * @throws UnsupportedOperationException without a registration, since mzmine community has no
-   *                                       engine; registrations throw other runtime exceptions if
-   *                                       the engine cannot be started or reached
+   * @return the databases
+   * @throws UnsupportedOperationException if no implementation is registered
+   * @throws RuntimeException              if the databases cannot be loaded
    */
   default @NotNull List<MzatlasDatabaseInfo> listDatabases() {
     throw new UnsupportedOperationException("mzatlas databases not available in community build.");
   }
 
   /**
-   * Whether mzatlas databases are installed for the search, for example to decide if the batch
-   * wizard adds a spectral library search without imported libraries. Called on the JavaFX
-   * thread, so it checks the database folders on disk and does not start the engine.
+   * Checks if any mzatlas database is installed, e.g., to decide if the batch wizard adds a
+   * spectral library search. Fast enough for the JavaFX thread.
    *
-   * @return true if at least one mzatlas database is installed; false without a registration
+   * @return true if at least one mzatlas database is installed, false if no implementation is
+   * registered
    */
   default boolean hasInstalledDatabases() {
     return false;
   }
 
   /**
-   * The release formats the bundled engine reads, to flag releases it would skip. Called on the
-   * JavaFX thread, so it does not start the engine.
+   * Returns the database formats this mzmine can read, to flag releases that cannot be used. Fast
+   * enough for the JavaFX thread.
    *
-   * @return the formats, or {@code null} if they are not known: without a registration, or when the
-   * engine does not report them. Then no release is flagged.
+   * @return the formats, or {@code null} if unknown. Then no release is flagged.
    */
   default @Nullable MzatlasReleaseFormats supportedReleaseFormats() {
     return null;
   }
 
   /**
-   * The mzatlas part of one spectral library search. {@link UnifiedSpectralLibrarySearchTask} calls
-   * this on its own thread, so it may start the engine, and then runs the returned task on that
-   * thread after the imported libraries, forwarding a cancel. The task adds its matches to the
-   * rows' spectral library matches.
+   * Creates the task that searches the selected mzatlas databases in a spectral library search.
+   * {@link UnifiedSpectralLibrarySearchTask} calls this and runs the task on its own thread, after
+   * the imported libraries. The task adds its matches to the feature list rows.
    *
-   * @param parameters        the {@link UnifiedSpectralLibrarySearchParameters}, with the mzatlas
-   *                          databases selected
+   * @param parameters        the {@link UnifiedSpectralLibrarySearchParameters}
    * @param featureLists      the feature lists to search
    * @param librariesSearched whether imported libraries are searched too
    * @param storage           storage of the matched library spectra
    * @param moduleCallDate    the module call date
-   * @return the task, or {@code null} if no mzatlas database can be searched, always without a
-   * registration
+   * @return the task, or {@code null} if no mzatlas database can be searched or no implementation
+   * is registered
    */
   default @Nullable Task createSearchTask(@NotNull ParameterSet parameters,
       @NotNull ModularFeatureList[] featureLists, boolean librariesSearched,
@@ -93,10 +87,10 @@ public interface MzatlasDatabasesHooks {
   }
 
   /**
-   * Called on the install task's thread before releases are written into {@code folder}: release
-   * every file of the databases there, since Windows cannot rename files that are open or mapped.
+   * Called before releases are installed into {@code folder}. Implementations close all open
+   * database files in that folder, since Windows cannot replace open files.
    *
-   * @param folder            the database folder the releases go to
+   * @param folder            the database folder to install into
    * @param releasesToInstall the releases that will be installed
    */
   default void beforeInstall(@NotNull File folder,
@@ -104,10 +98,10 @@ public interface MzatlasDatabasesHooks {
   }
 
   /**
-   * Called on the install task's thread after the install ended, also when it failed or was
-   * canceled, so views of the installed databases show the new state.
+   * Called after an install ended, also if it failed or was canceled, to refresh views of the
+   * installed databases.
    *
-   * @param folder    the database folder the releases went to
+   * @param folder    the database folder installed into
    * @param installed the releases that were installed
    */
   default void afterInstall(@NotNull File folder, @NotNull List<MzatlasArchiveRelease> installed) {

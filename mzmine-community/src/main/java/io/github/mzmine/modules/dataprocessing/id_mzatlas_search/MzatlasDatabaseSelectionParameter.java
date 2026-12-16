@@ -34,33 +34,28 @@ import org.jetbrains.annotations.Nullable;
 import org.w3c.dom.Element;
 
 /**
- * Which mzatlas databases to search, as selection tokens: {@value #ALL} (the default), group
- * tags, or database ids, and which of their shards: the low-resolution MS2 shards (ion-trap and
- * triple-quadrupole libraries, matched at integer m/z;
- * mzatlas doc 03 §3) unless excluded, and spectra under non-commercial licenses (CC BY-NC
- * records an open database keeps; mzatlas doc 06 §2) only when included. Chosen in a popover
- * listing the engine's databases; the tokens are stored as a comma-separated list, so batch files
- * stay readable.
+ * Selects the mzatlas databases to search. The selection is a list of entries, each a database id,
+ * a group name (e.g. {@code ALL_MS2}, {@code ALL_GC_EI}) or {@value #ALL}. Two filters include
+ * low-resolution MS2 spectra and spectra with a non-commercial license. The entries are saved as a
+ * comma-separated list.
  */
 public class MzatlasDatabaseSelectionParameter extends
     AbstractParameter<MzatlasSelection, MzatlasDatabaseSelectionComponent> {
 
-  /** Selects every installed database; the default. */
+  /** Entry that selects all installed databases; the default. */
   public static final String ALL = "ALL";
-  /** The XML attribute of the low-resolution MS2 filter. */
+  /** XML attribute of the low-resolution MS2 filter. */
   private static final String INCLUDE_LR_MS2_ATTRIBUTE = "include_lr_ms2";
-  /** The XML attribute of the non-commercial filter. */
+  /** XML attribute of the non-commercial filter. */
   private static final String INCLUDE_NON_COMMERCIAL_ATTRIBUTE = "include_non_commercial";
-  /**
-   * The low-resolution MS2 filter's default, also for a saved selection without the attribute.
-   */
+  /** Default of the low-resolution MS2 filter, also used when the XML attribute is missing. */
   static final boolean DEFAULT_INCLUDE_LR_MS2 = true;
 
   private MzatlasSelection value;
 
   public MzatlasDatabaseSelectionParameter() {
     super("mzatlas databases", """
-        The mzatlas databases to search: ALL installed databases (default), group tags such as \
+        The mzatlas databases to search: ALL installed databases (default), group names such as \
         ALL_MS2 or open, or single databases. Each query only uses the selected databases that \
         are unlocked and hold its spectrum type and polarity. Include low resolution MS2 (on by \
         default) also searches their ion trap and triple quadrupole MS2 libraries at integer m/z; \
@@ -82,14 +77,22 @@ public class MzatlasDatabaseSelectionParameter extends
   }
 
   /**
-   * @param tokens the selected tokens
-   * @return the tokens a blank selection stands for: {@value #ALL}
+   * Returns the selected entries, or {@value #ALL} if there are none.
+   *
+   * @param tokens the selected entries
+   * @return the entries, or a list with only {@value #ALL}
    */
   public static @NotNull List<String> orAll(@Nullable List<String> tokens) {
     return tokens == null || tokens.isEmpty() ? List.of(ALL) : tokens;
   }
 
-  /** Trim, drop blanks and duplicates; {@code ALL} absorbs everything else. */
+  /**
+   * Trims the entries and removes blanks and duplicates. Returns only {@value #ALL} if it is
+   * selected.
+   *
+   * @param values the selected entries
+   * @return the cleaned entries, empty if there are none
+   */
   static @NotNull List<String> clean(@Nullable Collection<String> values) {
     final List<String> cleaned = new ArrayList<>();
     if (values == null) {
@@ -104,7 +107,12 @@ public class MzatlasDatabaseSelectionParameter extends
     return cleaned.contains(ALL) ? List.of(ALL) : cleaned;
   }
 
-  /** Parse the stored comma-separated form. */
+  /**
+   * Parses the saved comma-separated entries.
+   *
+   * @param text the saved text
+   * @return the cleaned entries, empty if there are none
+   */
   static @NotNull List<String> parse(@Nullable String text) {
     return text == null ? List.of() : clean(List.of(text.split(",")));
   }
@@ -126,7 +134,7 @@ public class MzatlasDatabaseSelectionParameter extends
   @Override
   public void saveValueToXML(Element xmlElement) {
     xmlElement.setTextContent(String.join(",", value.tokens()));
-    // always written: a batch file must not change meaning with the default
+    // always write it, so a saved batch keeps its meaning if the default changes
     xmlElement.setAttribute(INCLUDE_LR_MS2_ATTRIBUTE,
         Boolean.toString(value.includeLowResolutionMs2()));
     if (value.includeNonCommercial()) {

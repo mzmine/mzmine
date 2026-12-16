@@ -407,8 +407,8 @@ public class MZmineGUI implements MZmineDesktop, JavaFxDesktop {
       lastBatchFile = null;
 
       for (File selectedFile : dragboard.getFiles()) {
-        // mzatlas database files open their install dialog: .mzatlas.zip or .mzatlas
-        if (MzatlasArchive.isArchive(selectedFile)) {
+        // collect mzatlas database files (.mzatlas or .mzatlas.zip) for the install dialog
+        if (MzatlasArchive.isMzatlasFile(selectedFile)) {
           mzatlasArchives.add(selectedFile);
           continue;
         }
@@ -498,7 +498,7 @@ public class MZmineGUI implements MZmineDesktop, JavaFxDesktop {
     if (lastBatchFile != null) {
       BatchModeParameters.showSetupDialogLoadFile(lastBatchFile);
     }
-    // mzatlas database archives open their install dialog
+    // one install dialog for all dropped mzatlas database files
     if (!mzatlasArchives.isEmpty()) {
       FxThread.runLater(() -> MzatlasArchiveInstallDialog.show(mzatlasArchives));
     }

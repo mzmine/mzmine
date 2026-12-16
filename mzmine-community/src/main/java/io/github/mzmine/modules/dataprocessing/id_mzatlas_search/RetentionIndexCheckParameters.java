@@ -35,23 +35,16 @@ import java.text.DecimalFormat;
 import java.util.List;
 
 /**
- * Retention index checks of GC-EI searches: rank library compounds by how well their RI fits the
- * row's RI, optionally remove those outside an RI window, and choose which library values count.
- * The window and a required library RI apply to all libraries; the RI penalty and predicted values
- * are mzatlas' (mzatlas doc 03 §2). The final sort by annotation quality also weighs the RI.
+ * Retention index (RI) checks of GC-EI searches. Ranks library compounds by how well their RI fits
+ * the row's RI and can remove those outside an RI window. The RI window and a required library RI
+ * apply to all libraries, the RI penalty and predicted values only to mzatlas databases.
  */
 public class RetentionIndexCheckParameters extends SimpleParameterSet {
 
-  /**
-   * Default RI window when it is turned on: ±20 removed up to one true hit in ten (mzatlas doc 05
-   * §4, doc 03 §2).
-   */
+  /** Default RI window (±) when the window is turned on. Smaller windows can remove true hits. */
   public static final double DEFAULT_WINDOW = 50d;
 
-  /**
-   * The benchmarked RI penalty weight: on held-out NIST26 compounds and HREI-MSDB standards it
-   * raised top-1 without removing true hits (mzatlas ml doc 04 §8).
-   */
+  /** Default RI penalty weight, chosen in a benchmark on NIST and HREI-MSDB compounds. */
   public static final double DEFAULT_PENALTY_WEIGHT = 0.02;
 
   public static final ComboParameter<RIColumn> column = new ComboParameter<>("RI column class", """

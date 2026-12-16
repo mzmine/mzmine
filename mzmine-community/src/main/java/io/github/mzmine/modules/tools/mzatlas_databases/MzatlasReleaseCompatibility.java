@@ -3,24 +3,26 @@ package io.github.mzmine.modules.tools.mzatlas_databases;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Whether the mzatlas engine of this mzmine can read a release, and if not, which side is outdated.
+ * Whether this mzmine can read an mzatlas database release, and if not, which side is outdated.
  * See {@link MzatlasReleaseFormats#compatibilityOf(MzatlasReleaseManifest)}.
  */
 public enum MzatlasReleaseCompatibility {
   /**
-   * The engine reads the release, or its formats are not known.
+   * This mzmine can read the release, or the supported formats are unknown.
    */
   COMPATIBLE,
   /**
-   * The release was built for an older mzmine: a newer release of the database fixes it.
+   * The release is too old for this mzmine. A newer release of the database is needed.
    */
   OUTDATED_RELEASE,
   /**
-   * The release was built for a newer mzmine: updating mzmine fixes it.
+   * The release needs a newer mzmine version.
    */
   NEEDS_NEWER_MZMINE;
 
   /**
+   * Returns a message for the user.
+   *
    * @return why the release cannot be used, or {@code null} if it can
    */
   public @Nullable String problem() {

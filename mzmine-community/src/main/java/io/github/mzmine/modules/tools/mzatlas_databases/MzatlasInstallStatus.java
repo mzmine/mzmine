@@ -5,9 +5,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * How a release in an archive relates to the release of the same database that is installed
- * already. Version strings are free text and never decide precedence, so newer and older follow
- * the release dates: when each release was last updated ({@link MzatlasArchiveRelease#date()}).
+ * Status of a release in a database file compared to the installed database with the same id.
+ * Newer and older follow the last update dates ({@link MzatlasArchiveRelease#date()}), since
+ * version strings are free text.
  */
 public enum MzatlasInstallStatus {
   /**
@@ -19,7 +19,7 @@ public enum MzatlasInstallStatus {
    */
   NEWER,
   /**
-   * The same release is installed: identical manifests.
+   * The same release is installed (identical manifest).
    */
   SAME,
   /**
@@ -32,21 +32,22 @@ public enum MzatlasInstallStatus {
   OLDER;
 
   /**
-   * @param release   a release in an archive
-   * @param installed the installed release of the same database and schema major, or {@code null}
-   *                  if there is none
-   * @return the status of {@code release} against {@code installed}
+   * Compares a release with the installed database.
+   *
+   * @param release   a release in a database file
+   * @param installed the installed database with the same id and schema, or {@code null} if none
+   * @return the status of {@code release} compared to {@code installed}
    */
   public static @NotNull MzatlasInstallStatus of(@NotNull MzatlasArchiveRelease release,
-      @Nullable MzatlasInstalledRelease installed) {
+      @Nullable MzatlasInstalledDatabase installed) {
     if (installed == null) {
       return NEW;
     }
     if (Arrays.equals(release.manifest().bytes(), installed.manifest().bytes())) {
       return SAME;
     }
-    // decision: releases without an update time in the manifest fall back to zip entry times,
-    // which have a resolution of 2 s, so closer times count as equal
+    // decision: without a date in the manifest, zip entry times are used. They have a resolution
+    // of 2 s, so closer times count as equal.
     final long seconds = release.date().getEpochSecond() - installed.date().getEpochSecond();
     if (Math.abs(seconds) <= 2) {
       return DIFFERENT;

@@ -15,9 +15,8 @@ import java.util.stream.Collectors;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Installs the releases selected in the install dialog into one database folder
- * ({@link MzatlasArchiveInstaller}), one release after the other, between the
- * {@link MzatlasDatabasesHooks}. A release that fails does not stop the others.
+ * Installs the databases selected in the install dialog into one database folder, one after the
+ * other ({@link MzatlasArchiveInstaller}). A database that fails does not stop the others.
  */
 public class MzatlasArchiveInstallTask extends AbstractTask {
 
@@ -126,8 +125,11 @@ public class MzatlasArchiveInstallTask extends AbstractTask {
   }
 
   /**
-   * The engine uses the first configured folder that holds a database id, so a release installed
-   * into a later folder is not searched while an earlier folder holds the same database.
+   * Finds installed databases that hide the new ones. The engine uses the first database folder
+   * that holds a database, so a new version in a later folder is not used.
+   *
+   * @param installed the databases installed now
+   * @return one message per hidden database
    */
   private @NotNull List<String> shadowingNotes(@NotNull List<MzatlasArchiveRelease> installed) {
     final List<File> earlier = new ArrayList<>();
@@ -138,14 +140,17 @@ public class MzatlasArchiveInstallTask extends AbstractTask {
       }
       earlier.add(configured);
     }
-    final List<MzatlasInstalledRelease> present = MzatlasInstalledRelease.scan(earlier);
+    final List<MzatlasInstalledDatabase> present = MzatlasInstalledDatabase.scan(earlier);
     final List<String> notes = new ArrayList<>();
     for (final MzatlasArchiveRelease release : installed) {
       present.stream().filter(other -> other.isSameDatabaseFormat(release.manifest()))
-          .findFirst().ifPresent(other -> notes.add(
-              "mzatlas searches " + other.databaseId() + " " + other.databaseVersion() + " in "
-                  + other.folder() + ", a folder listed earlier, not the release installed now."
-                  + " Remove it there or install into that folder."));
+          .findFirst().ifPresent(other -> {
+            final String old = other.databaseId() + " " + other.databaseVersion();
+            notes.add(old + " in " + other.folder() + " hides the new " + release.databaseId()
+                + " " + release.databaseVersion() + ", because mzatlas uses the first database"
+                + " folder that holds a database. Remove " + old
+                + " from there or install into that folder.");
+          });
     }
     return notes;
   }

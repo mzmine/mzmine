@@ -10,27 +10,27 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * One release in the archive install dialog ({@link MzatlasArchiveInstallDialog}): whether it is
- * selected, and how it relates to the release installed already.
+ * One release in the {@link MzatlasArchiveInstallDialog}: selection state and status compared to
+ * the installed release.
  */
-public final class MzatlasArchiveInstallRow {
+final class MzatlasArchiveInstallRow {
 
   private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
       .withZone(ZoneId.systemDefault());
   private static final double BYTES_PER_GIGABYTE = 1024d * 1024 * 1024;
 
   private final @NotNull MzatlasArchiveRelease release;
-  private final @Nullable MzatlasInstalledRelease installed;
+  private final @Nullable MzatlasInstalledDatabase installed;
   private final @NotNull MzatlasInstallStatus status;
   private final BooleanProperty selected;
 
   /**
-   * @param release   the release in an archive
-   * @param installed the release of the same database and schema major the engine uses now (the
-   *                  first database folder holding it), or {@code null} if it is not installed
+   * @param release   the database in the dropped file
+   * @param installed the installed version with the same id and schema that the engine uses, or
+   *                  {@code null} if not installed
    */
   public MzatlasArchiveInstallRow(@NotNull MzatlasArchiveRelease release,
-      @Nullable MzatlasInstalledRelease installed) {
+      @Nullable MzatlasInstalledDatabase installed) {
     this.release = release;
     this.installed = installed;
     this.status = MzatlasInstallStatus.of(release, installed);
@@ -47,7 +47,7 @@ public final class MzatlasArchiveInstallRow {
    */
   public static @NotNull List<MzatlasArchiveInstallRow> of(
       @NotNull List<MzatlasArchiveRelease> releases,
-      @NotNull List<MzatlasInstalledRelease> installed) {
+      @NotNull List<MzatlasInstalledDatabase> installed) {
     return releases.stream().map(release -> new MzatlasArchiveInstallRow(release,
         installed.stream().filter(present -> present.isSameDatabaseFormat(release.manifest()))
             .findFirst().orElse(null))).toList();
@@ -63,7 +63,7 @@ public final class MzatlasArchiveInstallRow {
   /**
    * @return the installed release of the same database and schema major, or {@code null}
    */
-  public @Nullable MzatlasInstalledRelease installed() {
+  public @Nullable MzatlasInstalledDatabase installed() {
     return installed;
   }
 

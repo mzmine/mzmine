@@ -9,12 +9,11 @@ import java.util.TreeSet;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * The release formats an mzatlas engine reads: the manifest schemas and spectral shard format
- * versions it accepts. The engine skips every other release, so mzmine checks releases against
- * these formats before installing them and when listing them.
+ * The mzatlas database formats that this mzmine can read. Releases in other formats cannot be
+ * used, so mzmine checks releases before it installs or lists them.
  *
- * @param databaseSchemas     the manifest schemas the engine reads
- * @param shardFormatVersions the spectral shard format versions the engine reads
+ * @param databaseSchemas     the readable manifest schema versions
+ * @param shardFormatVersions the readable format versions of the spectral data files (shards)
  */
 public record MzatlasReleaseFormats(@NotNull Set<Integer> databaseSchemas,
                                     @NotNull Set<Integer> shardFormatVersions) {
@@ -22,8 +21,8 @@ public record MzatlasReleaseFormats(@NotNull Set<Integer> databaseSchemas,
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
   /**
-   * @param databaseSchemas     the manifest schemas the engine reads
-   * @param shardFormatVersions the spectral shard format versions the engine reads
+   * @param databaseSchemas     the readable manifest schema versions
+   * @param shardFormatVersions the readable format versions of the spectral data files
    */
   public MzatlasReleaseFormats {
     databaseSchemas = Set.copyOf(databaseSchemas);
@@ -31,12 +30,12 @@ public record MzatlasReleaseFormats(@NotNull Set<Integer> databaseSchemas,
   }
 
   /**
-   * Parse the output of {@code mzatlas-engine --release-formats}:
+   * Parses the formats from JSON, e.g.,
    * {@code {"database_schemas":[2],"shard_format_versions":[2]}}.
    *
-   * @param json the printed JSON
+   * @param json the JSON text
    * @return the formats
-   * @throws IOException if the output is not such a JSON object or lists no format
+   * @throws IOException if the text is not such a JSON object or lists no format
    */
   public static @NotNull MzatlasReleaseFormats parse(@NotNull String json) throws IOException {
     final JsonNode root = MAPPER.readTree(json);
@@ -65,12 +64,11 @@ public record MzatlasReleaseFormats(@NotNull Set<Integer> databaseSchemas,
   }
 
   /**
-   * A release is readable if the engine reads its manifest schema and the format of every shard.
-   * Otherwise a version above all the engine reads means the release needs a newer mzmine, and
-   * any other mismatch that the release is outdated.
+   * Checks if this mzmine can read a release. A schema or file format newer than all supported
+   * ones needs a newer mzmine. Any other mismatch means the release is outdated.
    *
-   * @param manifest the release's manifest
-   * @return whether the engine can read the release
+   * @param manifest the manifest of the release
+   * @return the compatibility of the release
    */
   public @NotNull MzatlasReleaseCompatibility compatibilityOf(
       @NotNull MzatlasReleaseManifest manifest) {
@@ -80,7 +78,7 @@ public record MzatlasReleaseFormats(@NotNull Set<Integer> databaseSchemas,
     if (readable) {
       return MzatlasReleaseCompatibility.COMPATIBLE;
     }
-    // decision: a newer version wins over an older one, since only a newer mzmine can read it
+    // decision: report a newer mzmine as needed even if another version is outdated
     final boolean newerSchema = manifest.schema() > max(databaseSchemas);
     final int maxShardFormat = max(shardFormatVersions);
     final boolean newerShard = shardFormats.stream().anyMatch(format -> format > maxShardFormat);

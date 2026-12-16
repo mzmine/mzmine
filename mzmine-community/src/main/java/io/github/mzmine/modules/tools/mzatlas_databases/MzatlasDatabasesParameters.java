@@ -37,11 +37,10 @@ import java.util.logging.Logger;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * The database manager's settings, kept with mzmine's configuration: the additional folders the
- * mzatlas engine scans for databases, its search memory, and how long it stays loaded. The engine
- * reads them when it starts. They are edited in the
- * database manager, so running the module opens it without a dialog; installing a dropped
- * mzatlas database file into a new folder adds it ({@link #addDirectory(File)}).
+ * Settings of the mzatlas engine, saved in the mzmine configuration: additional database folders,
+ * search memory and how long the engine stays loaded. The engine reads them on start. The database
+ * manager edits and saves them ({@link #saveEngineSettings}), the install dialog adds new folders
+ * ({@link #addDirectory(File)}).
  */
 public class MzatlasDatabasesParameters extends CurrentProjectNoDialogParameterSet {
 
@@ -49,9 +48,8 @@ public class MzatlasDatabasesParameters extends CurrentProjectNoDialogParameterS
 
   public static final MzatlasDatabaseDirectoriesParameter additionalDirectories = new MzatlasDatabaseDirectoriesParameter(
       "Additional database folders", """
-      Folders that hold mzatlas database releases (each release is a subfolder with its \
-      manifest.json), for example a shared network folder. The engine scans them before the \
-      databases installed by you.""", new File[0]);
+      Folders that hold mzatlas databases, for example a shared network folder. The engine \
+      scans them before the databases installed by you.""", new File[0]);
 
   public static final MzatlasSearchMemoryParameter searchMemory = new MzatlasSearchMemoryParameter(
       "Search memory", """
@@ -75,8 +73,10 @@ public class MzatlasDatabasesParameters extends CurrentProjectNoDialogParameterS
   }
 
   /**
-   * The additional folders of the user's configuration; empty when there is none, also when no
-   * configuration is loaded (tests).
+   * Reads the folders from the configuration, which the database manager and the install dialog
+   * save on every change.
+   *
+   * @return the additional database folders, empty if no configuration is loaded (tests)
    */
   public static @NotNull List<File> configuredDirectories() {
     try {
@@ -90,8 +90,8 @@ public class MzatlasDatabasesParameters extends CurrentProjectNoDialogParameterS
   }
 
   /**
-   * The search memory of the user's configuration; {@link MzatlasSearchMemory#AUTO}, the engine's
-   * default, when there is none or it is invalid.
+   * @return the search memory of the configuration, or {@link MzatlasSearchMemory#AUTO} if there is
+   * none or it is invalid
    */
   public static @NotNull MzatlasSearchMemory configuredSearchMemory() {
     try {
@@ -107,8 +107,8 @@ public class MzatlasDatabasesParameters extends CurrentProjectNoDialogParameterS
   }
 
   /**
-   * How long the engine stays loaded in the user's configuration;
-   * {@link MzatlasEngineKeepLoaded#DEFAULT} when there is none.
+   * @return how long the engine stays loaded, or {@link MzatlasEngineKeepLoaded#DEFAULT} if there
+   * is no configuration
    */
   public static @NotNull MzatlasEngineKeepLoaded configuredKeepLoaded() {
     try {
@@ -124,11 +124,12 @@ public class MzatlasDatabasesParameters extends CurrentProjectNoDialogParameterS
   }
 
   /**
-   * Store the additional folders, the search memory, and how long the engine stays loaded in the
-   * user's configuration and save it, so the next engine launch, also after a restart of mzmine,
-   * uses them.
+   * Saves the engine settings in the configuration. The next engine start uses them.
    *
-   * @return whether the configuration was saved
+   * @param directories     the additional database folders
+   * @param memory          the search memory
+   * @param keepLoadedValue how long the engine stays loaded
+   * @return true if the configuration was saved
    */
   public static boolean saveEngineSettings(@NotNull List<File> directories,
       @NotNull MzatlasSearchMemory memory, @NotNull MzatlasEngineKeepLoaded keepLoadedValue) {
@@ -144,12 +145,11 @@ public class MzatlasDatabasesParameters extends CurrentProjectNoDialogParameterS
   }
 
   /**
-   * Append a folder to the additional folders of the user's configuration, after the folders
-   * listed already (a folder earlier in the list shadows a database of the same id later on), and
-   * save the configuration. A folder that is listed already is not added again.
+   * Adds a folder to the end of the additional folders and saves the configuration. Databases in
+   * earlier folders hide databases with the same id in later folders.
    *
    * @param directory the folder to add
-   * @return whether the folder is in the saved configuration now
+   * @return true if the folder is in the saved configuration
    */
   public static boolean addDirectory(@NotNull File directory) {
     final ParameterSet parameters = ConfigService.getConfiguration()

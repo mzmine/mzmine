@@ -31,8 +31,8 @@ import io.github.mzmine.parameters.parametertypes.PercentParameter;
 import io.github.mzmine.parameters.parametertypes.submodules.OptionalModuleParameter;
 
 /**
- * Retention index, retention time and CCS checks of the spectral library search. Without them,
- * GC-EI matches are ranked by RI with the defaults ({@link MzatlasRiSettings#DEFAULT}).
+ * Retention index, retention time and CCS checks of the spectral library search. Without these
+ * advanced parameters, GC-EI matches are ranked by RI with {@link MzatlasRiSettings#DEFAULT}.
  */
 public class UnifiedSpectralLibrarySearchAdvancedParameters extends SimpleParameterSet {
 

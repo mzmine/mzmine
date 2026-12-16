@@ -16,11 +16,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Search in mzmine against libraries, similar to mzatlas.
- * <p>
- * GC-EI identity search of {@link MzatlasGcEiSpectralSimilarity} against a list of library entries:
- * at nominal mass with the engine's candidate index, built once here, otherwise by scoring every
- * library spectrum.
+ * GC-EI identity search of {@link MzatlasGcEiSpectralSimilarity} against library entries. At
+ * nominal mass, a candidate index is built once for all queries. Otherwise, every library spectrum
+ * is scored. Library spectra with a precursor m/z are MS2 spectra and are not matched.
  */
 final class MzatlasGcEiLibrarySearch implements LibrarySpectralSearch {
 
@@ -31,9 +29,11 @@ final class MzatlasGcEiLibrarySearch implements LibrarySpectralSearch {
   private final GcEiScorer.Tolerance tolerance;
   private final int minMatch;
   private final @Nullable NominalGcEiIndex index;
-  // decision: scratch reused across queries is pooled here instead of in a ThreadLocal, so it is
-  // released with this search instead of staying in the long-lived worker threads. The pool holds
-  // at most one state per query that ran at the same time.
+  /**
+   * Reusable buffers, at most one per query that ran at the same time. decision: pooled here
+   * instead of in a ThreadLocal, so they are released with this search and not kept by the worker
+   * threads.
+   */
   private final ConcurrentLinkedQueue<State> states = new ConcurrentLinkedQueue<>();
 
   MzatlasGcEiLibrarySearch(@NotNull final MzatlasGcEiSpectralSimilarity function,
@@ -81,23 +81,23 @@ final class MzatlasGcEiLibrarySearch implements LibrarySpectralSearch {
         }
       } else {
         for (int row = 0; row < entries.size(); row++) {
-          if (admitted.test(row)) {
+          if (isGcEi(entries.get(row)) && admitted.test(row)) {
             score(s, row, minMz, matches);
           }
         }
       }
       return matches;
     } finally {
-      // assumption: every query prepares or clears the scratch it reads, so a state left by a failed
-      // query can be reused
+      // assumption: each query overwrites the buffers it reads, so buffers of a failed query can be
+      // reused
       states.offer(s);
     }
   }
 
   /**
-   * Takes a state from the pool for one query; give it back with {@code states.offer}.
+   * Takes buffers from the pool for one query. Return them with {@code states.offer}.
    *
-   * @return a free state, new if all are in use
+   * @return free buffers, new if all are in use
    */
   private @NotNull State acquire() {
     final State s = states.poll();
@@ -115,7 +115,15 @@ final class MzatlasGcEiLibrarySearch implements LibrarySpectralSearch {
   }
 
   /**
-   * Scratch for one query at a time, pooled in {@link #states}.
+   * @param entry a library entry
+   * @return true for GC-EI spectra, which have no precursor m/z
+   */
+  private static boolean isGcEi(@NotNull final SpectralLibraryEntry entry) {
+    return entry.getPrecursorMZ() == null;
+  }
+
+  /**
+   * Buffers for one query at a time, pooled in {@link #states}.
    */
   private static final class State {
 
@@ -130,7 +138,7 @@ final class MzatlasGcEiLibrarySearch implements LibrarySpectralSearch {
   }
 
   /**
-   * Library entries as index rows.
+   * Library entries as index rows. MS2 entries have no peaks in the index.
    */
   private record EntrySpectra(List<? extends SpectralLibraryEntry> entries) implements
       NominalGcEiIndex.Spectra {
@@ -142,7 +150,8 @@ final class MzatlasGcEiLibrarySearch implements LibrarySpectralSearch {
 
     @Override
     public int peaks(final int row, @NotNull final PeakBuffers buffers) {
-      return read(entries.get(row), buffers);
+      final SpectralLibraryEntry entry = entries.get(row);
+      return isGcEi(entry) ? read(entry, buffers) : 0;
     }
 
     static int read(final SpectralLibraryEntry entry, final PeakBuffers buffers) {

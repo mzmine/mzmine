@@ -191,10 +191,10 @@ class UnifiedSpectralLibrarySearchParametersTest {
         parameters.getParameters()[2].getName(), "the m/z tolerance comes last");
     assertFalse(parameters.hasParameter(MzatlasCosineParameters.signalFilters));
     assertNull(auto.mzTolerance(parameters), "each routed shard keeps its tolerances");
-    assertEquals(GcEiMassResolution.DETECT, auto.gcEiResolution(parameters));
+    assertEquals(GcEiMassResolution.AUTO, auto.gcEiResolution(parameters));
 
     final ParameterSet gc = MzatlasMatchingAlgorithm.GC_EI_COSINE_IDENTITY.getModuleParameters();
-    assertEquals(GcEiMassResolution.DETECT,
+    assertEquals(GcEiMassResolution.AUTO,
         MzatlasMatchingAlgorithm.GC_EI_COSINE_IDENTITY.gcEiResolution(gc));
     gc.setParameter(MzatlasGcEiCosineParameters.resolution, GcEiMassResolution.NOMINAL);
     assertEquals(GcEiMassResolution.NOMINAL,

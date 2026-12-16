@@ -140,17 +140,16 @@ public class SpectralSimilarity {
   }
 
   /**
-   * The result of a similarity scored outside mzmine, such as by a search engine that reports the
-   * explained library intensity itself. Unlike
-   * {@link #SpectralSimilarity(String, double, int, DataPoint[], DataPoint[], List)}, this does not
-   * derive the explained intensity from the aligned data points, so a signal may appear in several
-   * pairs: a scorer that sums several query signals into one integer m/z pairs each of them with
-   * the same library signal.
+   * A similarity whose explained library intensity is computed by the scorer. Unlike
+   * {@link #SpectralSimilarity(String, double, int, DataPoint[], DataPoint[], List)}, it is not
+   * derived from the aligned data points. So a signal may appear in several pairs, e.g., when
+   * several query signals are summed to one integer m/z and each is paired with the same library
+   * signal.
    *
    * @param funcitonName              Similarity function name
    * @param score                     similarity score
-   * @param overlap                   count of matched signals as the scorer reports it
-   * @param explainedLibraryIntensity ratio of explained lib intensity as the scorer reports it
+   * @param overlap                   number of matched signals from the scorer
+   * @param explainedLibraryIntensity ratio of explained library intensity from the scorer
    * @param librarySpec               library spectrum which was matched to querySpec (may be
    *                                  filtered)
    * @param querySpec                 query spectrum which was matched to librarySpec (may be

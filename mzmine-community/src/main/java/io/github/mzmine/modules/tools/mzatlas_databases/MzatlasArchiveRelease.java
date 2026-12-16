@@ -7,18 +7,19 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The database release of an mzatlas database file ({@link MzatlasArchive}).
+ * One version (release) of an mzatlas database, read from a database file
+ * ({@link MzatlasArchive}).
  *
- * @param archive          the dropped file, a {@code .mzatlas} or {@code .mzatlas.zip} file
+ * @param archive          the database file, a {@code .mzatlas} or {@code .mzatlas.zip} file
  * @param manifest         the release manifest
- * @param manifestEntry    the entry name of the manifest in the {@code .mzatlas} file
- * @param componentEntries the entry name of each file in the {@code .mzatlas} file, by its path in
+ * @param manifestEntry    the zip entry name of the manifest in the {@code .mzatlas} file
+ * @param componentEntries the zip entry name of each file listed in the manifest, by its path in
  *                         the manifest
- * @param compressedEntry  the entry of a {@code .mzatlas.zip} file that holds the {@code .mzatlas}
- *                         file, or {@code null} if {@code archive} is the {@code .mzatlas} file
- * @param date             when the release was last updated, as its manifest states; for older
- *                         releases without that, the time of the manifest entry
- * @param sizeBytes        the installed size: the size of the {@code .mzatlas} file
+ * @param compressedEntry  the entry name of the {@code .mzatlas} file in a {@code .mzatlas.zip}
+ *                         file, or {@code null} if {@code archive} is a {@code .mzatlas} file
+ * @param date             the last update time from the manifest, or the time of the manifest
+ *                         entry if the manifest has none
+ * @param sizeBytes        the size of the {@code .mzatlas} file, which is also the installed size
  * @param problem          why the release cannot be installed, or {@code null} if it can
  */
 public record MzatlasArchiveRelease(@NotNull File archive, @NotNull MzatlasReleaseManifest manifest,
@@ -28,8 +29,10 @@ public record MzatlasArchiveRelease(@NotNull File archive, @NotNull MzatlasRelea
                                     long sizeBytes, @Nullable String problem) {
 
   /**
-   * @param added another reason the release cannot be installed
-   * @return this release with {@code added} after its other problems
+   * Returns a copy of this release with another reason why it cannot be installed.
+   *
+   * @param added the reason to add
+   * @return a copy with {@code added} appended to the existing problems
    */
   public @NotNull MzatlasArchiveRelease withProblem(@NotNull String added) {
     final String combined = problem == null ? added : problem + "; " + added;
@@ -38,7 +41,7 @@ public record MzatlasArchiveRelease(@NotNull File archive, @NotNull MzatlasRelea
   }
 
   /**
-   * @return the database id, also the name of the installed {@code <database_id>.mzatlas} file
+   * @return the database id
    */
   public @NotNull String databaseId() {
     return manifest.databaseId();

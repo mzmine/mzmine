@@ -104,10 +104,10 @@ class MzatlasArchiveInstallerTest {
     assertNull(read.problem());
     assertFalse(read.isCompressed());
     assertEquals(archive.length(), read.sizeBytes());
-    assertTrue(MzatlasArchive.isArchive(archive));
-    assertTrue(MzatlasArchive.isArchive(root.resolve("testdb.MZATLAS.zip").toFile()));
+    assertTrue(MzatlasArchive.isMzatlasFile(archive));
+    assertTrue(MzatlasArchive.isMzatlasFile(root.resolve("testdb.MZATLAS.zip").toFile()));
     assertTrue(MzatlasArchive.isCompressed(root.resolve("testdb.mzatlas.zip").toFile()));
-    assertFalse(MzatlasArchive.isArchive(root.resolve("testdb.zip").toFile()));
+    assertFalse(MzatlasArchive.isMzatlasFile(root.resolve("testdb.zip").toFile()));
     assertFalse(MzatlasArchive.isCompressed(archive));
   }
 
@@ -123,7 +123,7 @@ class MzatlasArchiveInstallerTest {
     assertEquals(BUILT, read.date());
     final Path folder = Files.createDirectories(root.resolve("library"));
     install(archive, folder);
-    final MzatlasInstalledRelease installed = MzatlasInstalledRelease.scan(
+    final MzatlasInstalledDatabase installed = MzatlasInstalledDatabase.scan(
         List.of(folder.toFile())).getFirst();
     assertEquals(BUILT, installed.date());
   }
@@ -137,7 +137,7 @@ class MzatlasArchiveInstallerTest {
     final Path folder = Files.createDirectories(root.resolve("library"));
     MzatlasArchiveInstaller.install(read, folder, (_, _) -> {
     }, () -> false);
-    assertEquals(BUILT, MzatlasInstalledRelease.scan(List.of(folder.toFile())).getFirst().date());
+    assertEquals(BUILT, MzatlasInstalledDatabase.scan(List.of(folder.toFile())).getFirst().date());
   }
 
   @Test
@@ -162,7 +162,7 @@ class MzatlasArchiveInstallerTest {
     assertArrayEquals(Files.readAllBytes(archive.toPath()), Files.readAllBytes(installedFile));
     assertFolderHolds(folder, installedFile);
 
-    final List<MzatlasInstalledRelease> installed = MzatlasInstalledRelease.scan(
+    final List<MzatlasInstalledDatabase> installed = MzatlasInstalledDatabase.scan(
         List.of(folder.toFile(), root.resolve("unplugged").toFile()));
     assertEquals(1, installed.size());
     assertEquals(installedFile, installed.getFirst().path());
@@ -206,11 +206,11 @@ class MzatlasArchiveInstallerTest {
     stored(folder.resolve("testdb-copy.mzatlas").toFile(), old.entries(), BUILT);
     final Release other = Release.of("otherdb", "1", BUILT, "other");
     stored(folder.resolve("otherdb.mzatlas").toFile(), other.entries(), BUILT);
-    assertEquals(3, MzatlasInstalledRelease.scan(List.of(folder.toFile())).size());
+    assertEquals(3, MzatlasInstalledDatabase.scan(List.of(folder.toFile())).size());
 
     final Release update = Release.of("testdb", "20261210", BUILT.plusSeconds(86_400), "v2");
     final MzatlasArchiveRelease newer = MzatlasArchive.read(archive("new.mzatlas", update));
-    final MzatlasInstalledRelease present = MzatlasInstalledRelease.scan(
+    final MzatlasInstalledDatabase present = MzatlasInstalledDatabase.scan(
         List.of(folder.toFile())).stream().filter(r -> r.databaseId().equals("testdb"))
         .findFirst().orElseThrow();
     assertEquals(oldFolder, present.path(), "the folder comes first");
@@ -220,10 +220,10 @@ class MzatlasArchiveInstallerTest {
     }, () -> false);
     assertFolderHolds(folder, folder.resolve("otherdb.mzatlas"),
         folder.resolve("testdb.f2.mzatlas"));
-    final List<MzatlasInstalledRelease> installed = MzatlasInstalledRelease.scan(
+    final List<MzatlasInstalledDatabase> installed = MzatlasInstalledDatabase.scan(
         List.of(folder.toFile()));
     assertEquals(List.of("otherdb", "testdb"),
-        installed.stream().map(MzatlasInstalledRelease::databaseId).toList());
+        installed.stream().map(MzatlasInstalledDatabase::databaseId).toList());
     assertEquals("20261210", installed.getLast().databaseVersion());
 
     final MzatlasArchiveRelease older = MzatlasArchive.read(archive("old.mzatlas", old));
@@ -246,7 +246,7 @@ class MzatlasArchiveInstallerTest {
     final MzatlasArchiveRelease update = MzatlasArchive.read(
         archive("update.mzatlas", Release.of("testdb", "20261210", BUILT.plusSeconds(60), "v2")));
     final List<MzatlasArchiveInstallRow> rows = MzatlasArchiveInstallRow.of(List.of(update),
-        MzatlasInstalledRelease.scan(List.of(folder.toFile())));
+        MzatlasInstalledDatabase.scan(List.of(folder.toFile())));
     assertEquals(legacyFile, rows.getFirst().installed().path(), "compared with schema 2 only");
     assertEquals(MzatlasInstallStatus.NEWER, rows.getFirst().status());
 
@@ -256,8 +256,8 @@ class MzatlasArchiveInstallerTest {
     assertFolderHolds(folder, folder.resolve("testdb.f2.mzatlas"),
         folder.resolve("testdb.f3.mzatlas"));
     assertEquals(List.of("20261210", "20270101"),
-        MzatlasInstalledRelease.scan(List.of(folder.toFile())).stream()
-            .map(MzatlasInstalledRelease::databaseVersion).toList());
+        MzatlasInstalledDatabase.scan(List.of(folder.toFile())).stream()
+            .map(MzatlasInstalledDatabase::databaseVersion).toList());
   }
 
   @Test
@@ -395,17 +395,16 @@ class MzatlasArchiveInstallerTest {
         archive("a.mzatlas", Release.of("testdb", "2", BUILT, "v2")));
     final MzatlasReleaseManifest otherManifest = MzatlasReleaseManifest.parse(
         Release.of("testdb", "1", BUILT, "v1").manifest());
-    final File folder = root.toFile();
     final Path path = root.resolve("testdb.mzatlas");
     assertEquals(MzatlasInstallStatus.NEW, MzatlasInstallStatus.of(release, null));
     assertEquals(MzatlasInstallStatus.NEWER, MzatlasInstallStatus.of(release,
-        new MzatlasInstalledRelease(folder, path, otherManifest, BUILT.minusSeconds(60))));
+        new MzatlasInstalledDatabase(path, otherManifest, BUILT.minusSeconds(60))));
     assertEquals(MzatlasInstallStatus.OLDER, MzatlasInstallStatus.of(release,
-        new MzatlasInstalledRelease(folder, path, otherManifest, BUILT.plusSeconds(60))));
+        new MzatlasInstalledDatabase(path, otherManifest, BUILT.plusSeconds(60))));
     assertEquals(MzatlasInstallStatus.DIFFERENT, MzatlasInstallStatus.of(release,
-        new MzatlasInstalledRelease(folder, path, otherManifest, BUILT.plusSeconds(1))));
+        new MzatlasInstalledDatabase(path, otherManifest, BUILT.plusSeconds(1))));
     assertEquals(MzatlasInstallStatus.SAME, MzatlasInstallStatus.of(release,
-        new MzatlasInstalledRelease(folder, path, release.manifest(), BUILT.plusSeconds(600))));
+        new MzatlasInstalledDatabase(path, release.manifest(), BUILT.plusSeconds(600))));
   }
 
   private static void assertProblem(File file, String problem, Path folder) throws IOException {

@@ -57,42 +57,38 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Searches imported spectral libraries with mzmine's library matching ({@link RowsSpectralMatchTask})
- * by translating the spectral library search parameters into its parameters. The rows are split by
- * the data kind of their spectra (GC-EI or MS2) and by the RI and CCS filters that apply to them, and
- * each part is searched with its own parameters:
+ * Searches imported spectral libraries with {@link RowsSpectralMatchTask}, using parameters created
+ * from the {@link UnifiedSpectralLibrarySearchParameters}. Rows are split into groups by data kind
+ * (GC-EI or MS2) and by the RI and CCS filters that apply to them. Each group is searched with its
+ * own parameters:
  * <ul>
- *   <li>GC-EI: MS1 level, the mzatlas GC-EI identity function (the engine's candidate index,
- *   scoring and match factor, at the GC-EI resolution and from the file's scan start), so imported
- *   libraries score like mzatlas databases; MS2: MS2 level, weighted cosine with square-root
- *   weights at the cosine. Both keep the minimum of matched signals.</li>
- *   <li>Removing matches by RI (window or required library RI) applies to GC-EI rows with an RI;
- *   rows without one are searched without it. RI ranking needs no filter: the final sort by
- *   annotation quality ranks by RI.</li>
- *   <li>The query spectra pass the signal filter of their data kind, as for mzatlas databases.</li>
- *   <li>A custom m/z tolerance is the precursor and the fragment tolerance; Auto uses the
- *   tolerances below, for GC-EI fragments of the resolution.</li>
- *   <li>A required RT match filters by the RT tolerance; library spectra without an RT stay.
- *   The CCS tolerance applies to rows with a CCS; library spectra without a CCS are not matched to
- *   them.</li>
+ *   <li>GC-EI: MS1 level with the mzatlas GC-EI identity function, so imported libraries score like
+ *   mzatlas databases. MS2: weighted cosine with square-root intensity weights.</li>
+ *   <li>The RI filter (window or required library RI) applies to GC-EI rows. Rows without RI are
+ *   searched without it. RI ranking needs no filter, as the final sort by annotation quality
+ *   scores the RI.</li>
+ *   <li>Query spectra are filtered with the signal filter of their data kind.</li>
+ *   <li>A custom m/z tolerance is used for precursor and fragments. Auto uses the defaults below.</li>
+ *   <li>The RT filter keeps library spectra without RT. The CCS filter applies to rows with a CCS
+ *   and removes library spectra without CCS.</li>
  * </ul>
  */
 final class LegacyLibrarySearch {
 
-  /** MS2 tolerances for imported libraries, as the mzmine batch wizard sets them. */
+  /** MS2 tolerances for imported libraries, same as in the mzmine batch wizard. */
   static final MZTolerance MS2_PRECURSOR_TOLERANCE = new MZTolerance(0.01, 25);
   static final MZTolerance MS2_FRAGMENT_TOLERANCE = new MZTolerance(0.01, 25);
-  /** GC-EI fragment tolerances: nominal mass, and high resolution as mzatlas matches it. */
+  /** GC-EI fragment tolerances at nominal mass and at high resolution. */
   static final MZTolerance GC_EI_NOMINAL_TOLERANCE = new MZTolerance(0.5, 0);
   static final MZTolerance GC_EI_HIGH_RESOLUTION_TOLERANCE = new MZTolerance(0.01, 0);
-  /** Library spectra read per library to tell whether it is high resolution. */
+  /** Number of library spectra checked to decide if a library is high resolution. */
   private static final int RESOLUTION_SAMPLE = 10_000;
 
   private LegacyLibrarySearch() {
   }
 
   /**
-   * The rows searched with the same parameters.
+   * Rows that are searched with the same parameters.
    *
    * @param kind      the data kind of the rows' spectra
    * @param riFilter  whether matches are removed by RI
@@ -103,8 +99,12 @@ final class LegacyLibrarySearch {
   }
 
   /**
-   * One search of imported libraries: its rows, their parameters and the filter of their query
-   * signals.
+   * One search of imported libraries.
+   *
+   * @param group        the data kind and filters of the rows
+   * @param rows         the rows
+   * @param parameters   the {@link SpectralLibrarySearchParameters}
+   * @param signalFilter the filter of the query signals
    */
   record Search(@NotNull Group group, @NotNull List<FeatureListRow> rows,
                 @NotNull ParameterSet parameters, @NotNull SpectralSignalFilter signalFilter) {
@@ -126,6 +126,7 @@ final class LegacyLibrarySearch {
     final MzatlasRiSettings ri =
         algorithm.supportsRiFilter() ? MzatlasRiSettings.fromParameters(parameters) : null;
     final boolean riRemoves = ri != null && ri.removesMatches();
+    final boolean riRequired = ri != null && ri.requireLibraryValue();
     final boolean ccs = ccsTolerance(parameters) != null;
 
     final Map<Group, List<FeatureListRow>> groups = new LinkedHashMap<>();
@@ -135,9 +136,11 @@ final class LegacyLibrarySearch {
         continue;
       }
       final DataKind kind = dataKind(algorithm, scans);
-      final Group group = new Group(kind,
-          riRemoves && kind == DataKind.GC_EI && hasRi(row.getAverageRI()),
-          ccs && row.getAverageCCS() != null);
+      final Float rowRi = row.getAverageRI();
+      // rows without RI pass the RI window, so they share the search and the GC-EI library index
+      final boolean riFilter = riRemoves && kind == DataKind.GC_EI
+          && (hasRi(rowRi) || (rowRi == null && !riRequired));
+      final Group group = new Group(kind, riFilter, ccs && row.getAverageCCS() != null);
       groups.computeIfAbsent(group, _ -> new ArrayList<>()).add(row);
     }
 
@@ -165,7 +168,7 @@ final class LegacyLibrarySearch {
   }
 
   /**
-   * The default fragment tolerance of a data kind, for GC-EI of its resolution.
+   * Returns the default fragment tolerance of a data kind and, for GC-EI, of the resolution.
    *
    * @param kind           the data kind
    * @param gcEiResolution {@link GcEiMassResolution#NOMINAL} or
@@ -182,7 +185,9 @@ final class LegacyLibrarySearch {
   }
 
   /**
-   * The data kind of a row: GC-EI if the algorithm searches any of its fragment scans as GC-EI.
+   * @param algorithm the matching algorithm
+   * @param scans     the fragment scans of a row
+   * @return GC-EI if the algorithm searches any of the scans as GC-EI, else MS2
    */
   static @NotNull DataKind dataKind(@NotNull final MzatlasMatchingAlgorithm algorithm,
       @NotNull final List<Scan> scans) {
@@ -192,18 +197,18 @@ final class LegacyLibrarySearch {
   }
 
   /**
-   * The resolution GC-EI spectra are matched at: high resolution when the data is, by the setting
-   * or detected, and every library is. Nominal-mass libraries are matched at nominal mass.
+   * Returns the resolution to match GC-EI spectra: high resolution only if the data (set or
+   * detected) and all libraries are high resolution, else nominal mass.
    *
    * @param setting   the GC-EI resolution setting
-   * @param gcEiRows  the GC-EI rows, whose spectra {@link GcEiMassResolution#DETECT} reads
+   * @param gcEiRows  the GC-EI rows, only read for {@link GcEiMassResolution#AUTO}
    * @param libraries the selected libraries
    * @return {@link GcEiMassResolution#NOMINAL} or {@link GcEiMassResolution#HIGH_RESOLUTION}
    */
   static @NotNull GcEiMassResolution gcEiResolution(@NotNull final GcEiMassResolution setting,
       @NotNull final List<FeatureListRow> gcEiRows,
       @NotNull final List<SpectralLibrary> libraries) {
-    final List<DataPoint[]> spectra = setting != GcEiMassResolution.DETECT ? List.of()
+    final List<DataPoint[]> spectra = setting != GcEiMassResolution.AUTO ? List.of()
         : gcEiRows.stream().flatMap(row -> row.getAllFragmentScans().stream())
             .map(ScanUtils::extractDataPoints).toList();
     return setting.isHighResolution(spectra) && libraries.stream()
@@ -212,9 +217,11 @@ final class LegacyLibrarySearch {
   }
 
   /**
-   * Whether a library's GC-EI spectra, those without a precursor m/z, are high resolution, judged
-   * on the first {@value #RESOLUTION_SAMPLE}. A library without such spectra does not limit the
-   * resolution.
+   * Checks if the GC-EI spectra (without precursor m/z) of a library are high resolution, based on
+   * the first {@value #RESOLUTION_SAMPLE} spectra.
+   *
+   * @param library a spectral library
+   * @return true if high resolution or if the library has no GC-EI spectra
    */
   static boolean highResolutionGcEiLibrary(@NotNull final SpectralLibrary library) {
     final List<DataPoint[]> spectra = library.getEntries().stream()
@@ -224,15 +231,14 @@ final class LegacyLibrarySearch {
   }
 
   /**
-   * The parameters of mzmine's library matching for one group of rows.
+   * Creates the {@link SpectralLibrarySearchParameters} for one group of rows.
    *
    * @param parameters        the {@link UnifiedSpectralLibrarySearchParameters}
-   * @param group              the rows' data kind and filters
-   * @param precursorTolerance the precursor m/z tolerance; GC-EI queries have no precursor m/z
+   * @param group              the data kind and filters of the rows
+   * @param precursorTolerance the precursor m/z tolerance, not used for GC-EI
    * @param fragmentTolerance  the fragment m/z tolerance
-   * @param gcEiResolution     the resolution GC-EI rows are matched at,
-   *                           {@link GcEiMassResolution#NOMINAL} or
-   *                           {@link GcEiMassResolution#HIGH_RESOLUTION}; unused for MS2
+   * @param gcEiResolution     {@link GcEiMassResolution#NOMINAL} or
+   *                           {@link GcEiMassResolution#HIGH_RESOLUTION}, not used for MS2
    * @return a new {@link SpectralLibrarySearchParameters}
    */
   static @NotNull ParameterSet parameters(@NotNull final ParameterSet parameters,
@@ -263,7 +269,7 @@ final class LegacyLibrarySearch {
       final ParameterSet identity = similarity.setOptionGetParameters(
           SpectralSimilarityFunctions.MZATLAS_GC_EI_IDENTITY);
       identity.setParameter(MzatlasGcEiSpectralSimilarityParameters.resolution, gcEiResolution);
-      // GC-EI applies the minimum similarity to the match factor, as mzatlas does
+      // the minimum similarity applies to the match factor, as in mzatlas
       identity.setParameter(MzatlasGcEiSpectralSimilarityParameters.minSimilarity,
           threshold.minSimilarity());
     } else {
@@ -306,16 +312,21 @@ final class LegacyLibrarySearch {
   }
 
   /**
-   * The RI filter of mzmine's library matching: the window, or without one any library RI of the
-   * column class when a library RI is required. Library spectra without an RI stay unless one is
-   * required.
+   * Creates the RI filter: the RI window, or no window if only a library RI is required. Library
+   * spectra without RI pass unless a library RI is required.
+   *
+   * @param ri the RI settings
+   * @return the RI tolerance
    */
   static @NotNull RITolerance riTolerance(@NotNull final MzatlasRiSettings ri) {
     final float window = ri.window() > 0 ? (float) ri.window() : Float.MAX_VALUE;
     return new RITolerance(window, ri.column(), !ri.requireLibraryValue());
   }
 
-  /** The RT tolerance when an RT match is required, else {@code null}. */
+  /**
+   * @param parameters the {@link UnifiedSpectralLibrarySearchParameters}
+   * @return the RT tolerance if an RT match is required, else {@code null}
+   */
   static @Nullable RTTolerance requiredRtTolerance(@NotNull final ParameterSet parameters) {
     if (!parameters.getValue(UnifiedSpectralLibrarySearchParameters.advanced)) {
       return null;
@@ -331,7 +342,10 @@ final class LegacyLibrarySearch {
         RetentionTimeCheckParameters.rtTolerance) : null;
   }
 
-  /** The relative CCS tolerance, or {@code null} without one. */
+  /**
+   * @param parameters the {@link UnifiedSpectralLibrarySearchParameters}
+   * @return the relative CCS tolerance, or {@code null} if not set
+   */
   static @Nullable Double ccsTolerance(@NotNull final ParameterSet parameters) {
     if (!parameters.getValue(UnifiedSpectralLibrarySearchParameters.advanced)) {
       return null;

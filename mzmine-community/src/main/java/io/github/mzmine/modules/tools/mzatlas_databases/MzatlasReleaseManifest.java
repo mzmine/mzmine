@@ -15,20 +15,18 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The parts of an mzatlas release manifest ({@code manifest.json}) that installing needs: identity,
- * when the release was last updated, and every component file with its SHA-256. Component paths
- * are checked to stay inside the release directory.
+ * The manifest ({@code manifest.json}) of an mzatlas database release: its id, version, last update
+ * time and all files with their SHA-256 checksums. Parsing checks that the file paths stay inside
+ * the release folder.
  *
- * @param databaseId      the database id, also the name of the release directory
+ * @param databaseId      the database id, also the name of the release folder
  * @param databaseVersion the release version, free text
- * @param updatedAt       when the release was last updated, or {@code null} for releases whose
- *                        manifest does not state it
- * @param components      every file of the release besides the manifest
- * @param schema          the manifest schema, {@code 0} if the manifest does not state it
- * @param shardFormats    the format version of each spectral shard, {@code 0} for a shard that
- *                        does not state it; with {@code schema}, {@link MzatlasReleaseFormats}
- *                        tells if the engine can read the release
- * @param bytes           the manifest as read; installed byte for byte
+ * @param updatedAt       the last update time, or {@code null} if the manifest does not state it
+ * @param components      all files of the release except the manifest
+ * @param schema          the manifest schema version, {@code 0} if not stated
+ * @param shardFormats    the format version of each spectral data file (shard), {@code 0} if not
+ *                        stated
+ * @param bytes           the content of the manifest file, installed unchanged
  */
 public record MzatlasReleaseManifest(@NotNull String databaseId, @NotNull String databaseVersion,
                                      @Nullable Instant updatedAt,
@@ -37,16 +35,17 @@ public record MzatlasReleaseManifest(@NotNull String databaseId, @NotNull String
                                      byte @NotNull [] bytes) {
 
   /**
-   * The manifest file name, the readiness marker of a release directory.
+   * File name of the manifest in a release folder.
    */
   public static final String FILE_NAME = "manifest.json";
   /**
-   * Manifests are small; anything larger is not a manifest.
+   * Maximum size of a manifest in bytes. Larger files are rejected.
    */
   public static final int MAX_BYTES = 16 * 1024 * 1024;
 
   /**
-   * Database ids: 1–128 lowercase ASCII letters, digits, or internal hyphens.
+   * Valid database ids: 1-128 lowercase letters, digits or hyphens, not starting or ending with a
+   * hyphen.
    */
   private static final Pattern DATABASE_ID = Pattern.compile(
       "[a-z0-9](?:[a-z0-9-]{0,126}[a-z0-9])?");
@@ -54,9 +53,9 @@ public record MzatlasReleaseManifest(@NotNull String databaseId, @NotNull String
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
   /**
-   * One release file.
+   * One file of a release.
    *
-   * @param path   path relative to the release directory, {@code /}-separated
+   * @param path   path relative to the release folder, {@code /}-separated
    * @param sha256 lowercase hex SHA-256 of the file
    */
   public record Component(@NotNull String path, @NotNull String sha256) {
@@ -64,7 +63,9 @@ public record MzatlasReleaseManifest(@NotNull String databaseId, @NotNull String
   }
 
   /**
-   * @param id a database id candidate
+   * Checks if an id is a valid database id.
+   *
+   * @param id the id to check
    * @return true if {@code id} is a valid database id
    */
   public static boolean isValidDatabaseId(@NotNull String id) {
@@ -72,9 +73,9 @@ public record MzatlasReleaseManifest(@NotNull String databaseId, @NotNull String
   }
 
   /**
-   * Parse and validate a release manifest.
+   * Parses and validates a release manifest.
    *
-   * @param bytes the manifest file
+   * @param bytes the content of the manifest file
    * @return the parsed manifest
    * @throws IOException if it is not a valid release manifest
    */
@@ -98,7 +99,7 @@ public record MzatlasReleaseManifest(@NotNull String databaseId, @NotNull String
       throw new IOException("manifest has an invalid updated_at: " + root.get("updated_at"), e);
     }
 
-    // assumption: a manifest without a schema predates schemas, so it reads as the oldest format
+    // assumption: a manifest without a schema has the oldest format
     final int schema = root.path("schema").asInt(0);
     final List<Integer> shardFormats = new ArrayList<>();
     final List<Component> components = new ArrayList<>();
@@ -121,9 +122,10 @@ public record MzatlasReleaseManifest(@NotNull String databaseId, @NotNull String
   }
 
   /**
-   * @param fileTime the time of the manifest file or archive entry
-   * @return when the release was last updated: the time the manifest states, else
-   * {@code fileTime}, which older releases keep from their build
+   * Returns the last update time from the manifest, or {@code fileTime} if the manifest has none.
+   *
+   * @param fileTime the time of the manifest file or zip entry
+   * @return the last update time
    */
   public @NotNull Instant updatedAtOr(@NotNull Instant fileTime) {
     return updatedAt != null ? updatedAt : fileTime;
@@ -150,11 +152,12 @@ public record MzatlasReleaseManifest(@NotNull String databaseId, @NotNull String
   }
 
   /**
-   * A component path must name a file below the release directory: relative, {@code /}-separated,
-   * no empty, {@code .}, or {@code ..} segments, and no characters that change meaning on Windows.
+   * Checks that a file path from the manifest stays inside the release folder. The path must be
+   * relative and {@code /}-separated, without empty, {@code .} or {@code ..} parts, without
+   * backslashes or colons, and must not be the manifest itself.
    *
-   * @param path the component path
-   * @throws IOException if the path could leave the release directory
+   * @param path the file path
+   * @throws IOException if the path is unsafe
    */
   static void checkRelativePath(@NotNull String path) throws IOException {
     final boolean unsafeChars = path.contains("\\") || path.contains(":") || path.startsWith("/");

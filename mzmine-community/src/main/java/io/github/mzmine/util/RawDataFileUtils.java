@@ -253,15 +253,14 @@ public class RawDataFileUtils {
   }
 
   /**
-   * The m/z the MS1 scans of a raw data file start at: the lowest positive start of their scanning
-   * m/z ranges. GC-EI library matching (mzmine and mzatlas) leaves library signals below it out, so
-   * a library spectrum recorded from a lower m/z is not penalized for signals the sample could not
-   * contain. A scan reports its data range when the file declares no scan range, which lies at or
-   * above the true start; over all scans of a file the lowest value lies close to it, and a value
-   * too low only keeps library signals in the match.
+   * Returns the lowest positive start of the scanning m/z ranges of all MS1 scans. GC-EI library
+   * matching ignores library signals below this m/z, so library spectra recorded from a lower m/z
+   * are not penalized. Without a declared scan range, scans report their data range, so the lowest
+   * value of all scans is close to the true start.
    *
    * @param file the raw data file, may be null
-   * @return empty when the file is null or has no MS1 scan with a positive start
+   * @return the lowest scan start, or empty if the file is null or has no MS1 scan with a positive
+   * start
    */
   public static @NotNull Optional<Double> lowestMs1ScanStart(@Nullable final RawDataFile file) {
     if (file == null) {

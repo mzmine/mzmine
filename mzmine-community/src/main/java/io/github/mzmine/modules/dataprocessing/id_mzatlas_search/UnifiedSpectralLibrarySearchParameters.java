@@ -25,12 +25,8 @@
 
 package io.github.mzmine.modules.dataprocessing.id_mzatlas_search;
 
-import static io.github.mzmine.javafx.components.factories.FxTexts.boldText;
-import static io.github.mzmine.javafx.components.factories.FxTexts.colored;
-import static io.github.mzmine.javafx.components.factories.FxTexts.hyperlinkText;
-import static io.github.mzmine.javafx.components.factories.FxTexts.text;
-
 import io.github.mzmine.javafx.components.factories.FxTextFlows;
+import io.github.mzmine.javafx.components.factories.FxTexts;
 import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.SpectraMergeSelectParameter;
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
@@ -110,9 +106,9 @@ public class UnifiedSpectralLibrarySearchParameters extends SimpleParameterSet {
     final Color color = ConfigService.getConfiguration().getDefaultColorPalette()
         .getPositiveColor();
     return FxTextFlows.newTextFlowInAccordion("Information", true,
-        colored(boldText("NIST library support:"), color), text(
+        FxTexts.colored(FxTexts.boldText("NIST library support:"), color), FxTexts.text(
             " mzatlas offers advanced library searches against the latest NIST library obtained through mzio ("),
-        hyperlinkText("mzio.io/nist", "https://mzio.io/nist/"), text("""
+        FxTexts.hyperlinkText("mzio.io/nist", "https://mzio.io/nist/"), FxTexts.text("""
             ).
             This module combines searches against mzatlas databases and spectral libraries imported \
             from various formats (.mgf, .json, .msp & more) into mzmine, and ranks all matches of \
