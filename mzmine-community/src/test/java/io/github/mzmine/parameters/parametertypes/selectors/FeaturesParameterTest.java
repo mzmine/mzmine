@@ -57,13 +57,13 @@ class FeaturesParameterTest {
     final var saved = reference(3);
     project.removeFeatureList(table);
 
-    FeaturesParameter.loadProjectReferencesLater(project, () -> parameter.loadValueFromXML(saved));
+    parameter.loadValueFromXML(saved);
     final var copy = parameter.cloneParameter();
     Assertions.assertFalse(copy.checkValue(new ArrayList<>()));
     final var preserved = XMLUtils.newDocument().createElement("parameter");
     copy.saveValueToXML(preserved);
     Assertions.assertEquals("3", ((Element) preserved.getFirstChild())
-        .getElementsByTagName("peaklist_row_id").item(0).getTextContent());
+        .getAttribute("peaklist_row_id"));
 
     project.addFeatureList(table);
     Assertions.assertTrue(copy.checkValue(new ArrayList<>()));
@@ -72,14 +72,30 @@ class FeaturesParameterTest {
   }
 
   @Test
-  void deferredSelectionBelongsToTheProjectItWasLoadedFrom() throws Exception {
+  void removingATableInvalidatesAnAlreadyResolvedArchiveSelection() throws Exception {
     final var parameter = new FeaturesParameter();
-    final var saved = reference(3);
-    FeaturesParameter.loadProjectReferencesLater(project, () -> parameter.loadValueFromXML(saved));
+    parameter.loadValueFromXML(reference(3));
+    Assertions.assertEquals(List.of(chosen), parameter.getValue());
 
-    ProjectService.getProjectManager().setCurrentProject(new MZmineProjectImpl());
-    Assertions.assertFalse(parameter.checkValue(new ArrayList<>()));
+    project.removeFeatureList(table);
     Assertions.assertTrue(parameter.getValue().isEmpty());
+    Assertions.assertFalse(parameter.checkValue(new ArrayList<>()));
+  }
+
+  @Test
+  void renamingTheSelectedTableKeepsTheManualPickAndSavesItsCurrentName() throws Exception {
+    final var parameter = new FeaturesParameter();
+    parameter.setValue(List.of(chosen));
+    table.setName("renamed");
+
+    Assertions.assertEquals(List.of(chosen), parameter.getValue());
+    final var xml = XMLUtils.newDocument().createElement("parameter");
+    parameter.saveValueToXML(xml);
+    Assertions.assertEquals(table.getName(), ((Element) xml.getFirstChild())
+        .getAttribute("peaklist_name"));
+    final var copy = new FeaturesParameter();
+    copy.loadValueFromXML(xml);
+    Assertions.assertEquals(List.of(chosen), copy.getValue());
   }
 
   @Test
@@ -91,20 +107,8 @@ class FeaturesParameterTest {
 
     final var otherProject = new MZmineProjectImpl();
     ProjectService.getProjectManager().setCurrentProject(otherProject);
-    // Sharing a table does not transfer a saved selection to the other project.
     otherProject.addFeatureList(table);
     assertUnavailable(copy);
-  }
-
-  @Test
-  void removingATableInvalidatesAnAlreadyResolvedArchiveSelection() throws Exception {
-    final var parameter = new FeaturesParameter();
-    final var saved = reference(3);
-    FeaturesParameter.loadProjectReferencesLater(project, () -> parameter.loadValueFromXML(saved));
-    Assertions.assertEquals(List.of(chosen), parameter.getValue());
-
-    project.removeFeatureList(table);
-    assertUnavailable(parameter);
   }
 
   @Test
@@ -138,7 +142,7 @@ class FeaturesParameterTest {
 
     Assertions.assertEquals(List.of(alternate, chosen), loaded.getValue());
     Assertions.assertEquals("3", ((Element) xml.getFirstChild())
-        .getElementsByTagName("peaklist_row_id").item(0).getTextContent());
+        .getAttribute("peaklist_row_id"));
   }
 
   @Test
@@ -155,24 +159,31 @@ class FeaturesParameterTest {
   }
 
   @Test
-  void missingOrAmbiguousReferencesCannotLeaveAnOldSelectionActive() throws Exception {
+  void missingOrAmbiguousReferencesPreventUsingTheResolvedSubset() throws Exception {
     final var parameter = new FeaturesParameter();
-    parameter.setValue(List.of(chosen));
-    final var missing = reference(999);
-    Assertions.assertThrows(IllegalArgumentException.class,
-        () -> parameter.loadValueFromXML(missing));
-    Assertions.assertTrue(parameter.getValue().isEmpty());
+    parameter.setValue(List.of(alternate));
+    final var saved = reference(999);
+    saved.appendChild(saved.getOwnerDocument().importNode(reference(3).getFirstChild(), true));
+    parameter.loadValueFromXML(saved);
+    Assertions.assertEquals(List.of(chosen), parameter.getValue());
     Assertions.assertFalse(parameter.checkValue(new ArrayList<>()));
     Assertions.assertFalse(parameter.cloneParameter().checkValue(new ArrayList<>()));
 
     table.addRow(new ModularFeatureListRow(table, 3));
-    final var ambiguous = reference(3);
-    Assertions.assertThrows(IllegalArgumentException.class,
-        () -> parameter.loadValueFromXML(ambiguous));
+    parameter.loadValueFromXML(reference(3));
     Assertions.assertTrue(parameter.getValue().isEmpty());
+    Assertions.assertFalse(parameter.checkValue(new ArrayList<>()));
+  }
 
-    parameter.setValue(List.of(alternate));
-    Assertions.assertTrue(parameter.checkValue(new ArrayList<>()));
+  @Test
+  void malformedEntryRejectsTheSelectionAsAWhole() throws Exception {
+    final var parameter = new FeaturesParameter();
+    final var saved = reference(3);
+    XMLUtils.appendElement(saved, "feature").setAttribute("peaklist_name", table.getName());
+
+    Assertions.assertThrows(IllegalArgumentException.class, () -> parameter.loadValueFromXML(saved));
+    Assertions.assertTrue(parameter.getValue().isEmpty());
+    Assertions.assertFalse(parameter.checkValue(new ArrayList<>()));
   }
 
   /**

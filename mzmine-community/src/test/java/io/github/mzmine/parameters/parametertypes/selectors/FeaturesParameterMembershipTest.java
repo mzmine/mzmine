@@ -36,7 +36,13 @@ class FeaturesParameterMembershipTest {
 
       final var other = new MZmineProjectImpl();
       manager.setCurrentProject(other);
-      other.addFeatureList(new ModularFeatureList(table.getName(), null, file));
+      final var otherFile = new RawDataFileImpl(file.getName(), null, null);
+      final var otherTable = new ModularFeatureList(table.getName(), null, otherFile);
+      final var otherRow = new ModularFeatureListRow(otherTable, row.getID());
+      otherRow.addFeature(otherFile, new ModularFeature(otherTable, otherFile, FeatureStatus.DETECTED));
+      otherTable.addRow(otherRow);
+      other.addFile(otherFile);
+      other.addFeatureList(otherTable);
       final var errors = new ArrayList<String>();
       Assertions.assertFalse(selection.checkValue(errors));
       Assertions.assertFalse(errors.isEmpty());
