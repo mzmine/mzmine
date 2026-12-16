@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.util.XMLUtils;
 import java.io.File;
 import java.nio.file.Files;
@@ -50,10 +51,10 @@ class DirectoryListParameterTest {
   void loadsExistingSingleDirectoryPreference() throws Exception {
     var legacy = new DirectoryParameter("Temporary file directory", "", root.toString());
     Element xml = XMLUtils.newDocument().createElement("parameter");
-    legacy.saveValueToXML(xml);
+    legacy.saveValueToXML(ProjectService.getProject(), xml);
     var parameter = new DirectoryListParameter(legacy.getName(), "", new File[0]);
 
-    parameter.loadValueFromXML(xml);
+    parameter.loadValueFromXML(ProjectService.getProject(), xml);
 
     assertArrayEquals(new File[]{root.toFile()}, parameter.getValue());
   }
@@ -65,15 +66,15 @@ class DirectoryListParameterTest {
         new File[]{directory});
     Element xml = XMLUtils.newDocument().createElement("parameter");
 
-    parameter.saveValueToXML(xml);
+    parameter.saveValueToXML(ProjectService.getProject(), xml);
 
     assertEquals(directory.getPath(), xml.getTextContent());
     assertEquals(0, xml.getElementsByTagName("file").getLength());
     var legacy = new DirectoryParameter(parameter.getName(), "");
-    legacy.loadValueFromXML(xml);
+    legacy.loadValueFromXML(ProjectService.getProject(), xml);
     assertEquals(directory, legacy.getValue());
     var loaded = new DirectoryListParameter(parameter.getName(), "");
-    loaded.loadValueFromXML(xml);
+    loaded.loadValueFromXML(ProjectService.getProject(), xml);
     assertArrayEquals(new File[]{directory}, loaded.getValue());
   }
 
@@ -83,14 +84,14 @@ class DirectoryListParameterTest {
         root.resolve("third drive").toFile()};
     var parameter = new DirectoryListParameter("Temporary file directory", "", directories);
     Element xml = XMLUtils.newDocument().createElement("parameter");
-    parameter.saveValueToXML(xml);
+    parameter.saveValueToXML(ProjectService.getProject(), xml);
     assertEquals(directories.length, xml.getElementsByTagName("file").getLength());
     var loaded = new DirectoryListParameter(parameter.getName(), "", new File[0]);
 
-    loaded.loadValueFromXML(xml);
+    loaded.loadValueFromXML(ProjectService.getProject(), xml);
 
     assertArrayEquals(directories, loaded.getValue());
-    assertTrue(loaded.checkValue(new ArrayList<>()));
+    assertTrue(loaded.checkValue(ProjectService.getProject(), new ArrayList<>()));
   }
 
   @Test
@@ -112,10 +113,10 @@ class DirectoryListParameterTest {
     var legacy = new FileNamesParameter("Temporary file directory", "", List.of(), null,
         directories, null, FileNamesParameter.DEFAULT_ALL_FILES_MAPPER);
     Element xml = XMLUtils.newDocument().createElement("parameter");
-    legacy.saveValueToXML(xml);
+    legacy.saveValueToXML(ProjectService.getProject(), xml);
     var loaded = new DirectoryListParameter(legacy.getName(), "");
 
-    loaded.loadValueFromXML(xml);
+    loaded.loadValueFromXML(ProjectService.getProject(), xml);
 
     assertArrayEquals(directories, loaded.getValue());
   }
@@ -136,10 +137,10 @@ class DirectoryListParameterTest {
   @Test
   void rejectsFilesAndEmptyListsButAcceptsDirectoriesToBeCreated() throws Exception {
     var parameter = new DirectoryListParameter("Temporary file directory", "", new File[0]);
-    assertFalse(parameter.checkValue(new ArrayList<>()));
+    assertFalse(parameter.checkValue(ProjectService.getProject(), new ArrayList<>()));
     parameter.setValue(new File[]{Files.createFile(root.resolve("file")).toFile()});
-    assertFalse(parameter.checkValue(new ArrayList<>()));
+    assertFalse(parameter.checkValue(ProjectService.getProject(), new ArrayList<>()));
     parameter.setValue(new File[]{root.resolve("new-directory").toFile()});
-    assertTrue(parameter.checkValue(new ArrayList<>()));
+    assertTrue(parameter.checkValue(ProjectService.getProject(), new ArrayList<>()));
   }
 }

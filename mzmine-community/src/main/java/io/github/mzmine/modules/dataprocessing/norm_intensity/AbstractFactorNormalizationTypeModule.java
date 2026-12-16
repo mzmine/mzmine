@@ -52,9 +52,10 @@ public abstract sealed class AbstractFactorNormalizationTypeModule extends
 
   @Override
   public @NotNull List<RawDataFile> getReferenceSamples(@NotNull FeatureList flist,
-      @NotNull SamplesBatch samplesBatch, @NotNull ParameterSet normalizationModuleParameters) {
+      @NotNull SamplesBatch samplesBatch, @NotNull MetadataTable metadata,
+      @NotNull ParameterSet normalizationModuleParameters) {
     // select reference samples (like pooled QCs)
-    return NormalizationFunctionUtils.getReferenceSamplesOrThrow(false, samplesBatch,
+    return NormalizationFunctionUtils.getReferenceSamplesOrThrow(metadata, false, samplesBatch,
         normalizationModuleParameters.getValue(
             FeatureIntensityNormalizationParameters.sampleTypes));
   }
@@ -80,7 +81,7 @@ public abstract sealed class AbstractFactorNormalizationTypeModule extends
       final RawDataFile file = entry.getKey();
       final NormalizationFunction function = entry.getValue();
       // add or merge function into a new instance within summary
-      summary.addMergeFunction(file, function);
+      summary.addMergeFunction(metadata, file, function);
     }
     return referenceFunctions.functions();
   }

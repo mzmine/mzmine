@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.tools.tools_autoparam.optimizer;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.features.types.numbers.MZType;
 import io.github.mzmine.datamodel.features.types.numbers.MobilityType;
 import io.github.mzmine.datamodel.features.types.numbers.RTType;
@@ -76,9 +77,10 @@ public class BenchmarkFeatureParameters extends SimpleParameterSet {
   }
 
   @Override
-  public boolean checkParameterValues(@NotNull final Collection<String> errorMessages,
+  public boolean checkParameterValues(@NotNull final MZmineProject project,
+      @NotNull final Collection<String> errorMessages,
       final boolean skipRawDataAndFeatureListParameters) {
-    final boolean superCheck = super.checkParameterValues(errorMessages,
+    final boolean superCheck = super.checkParameterValues(project, errorMessages,
         skipRawDataAndFeatureListParameters);
 
     final long mzAndRtColumns = getValue(benchmarkFeatureTypes).stream()

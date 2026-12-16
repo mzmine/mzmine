@@ -25,6 +25,7 @@
 
 package io.github.mzmine.parameters.parametertypes;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.utils.UniqueIdSupplier;
 import io.github.mzmine.parameters.UserParameter;
 import java.util.ArrayList;
@@ -147,7 +148,7 @@ public class CheckListParameter<T extends UniqueIdSupplier> implements
   }
 
   @Override
-  public void loadValueFromXML(@NotNull Element xmlElement) {
+  public void loadValueFromXML(@NotNull MZmineProject project, @NotNull Element xmlElement) {
     final NodeList items = xmlElement.getElementsByTagName("item");
     final List<T> loaded = new ArrayList<>();
     for (int i = 0; i < items.getLength(); i++) {
@@ -160,7 +161,7 @@ public class CheckListParameter<T extends UniqueIdSupplier> implements
   }
 
   @Override
-  public void saveValueToXML(@NotNull Element xmlElement) {
+  public void saveValueToXML(@NotNull MZmineProject project, @NotNull Element xmlElement) {
     final Document doc = xmlElement.getOwnerDocument();
     for (final T selected : value) {
       final Element item = doc.createElement("item");
@@ -170,7 +171,8 @@ public class CheckListParameter<T extends UniqueIdSupplier> implements
   }
 
   @Override
-  public boolean checkValue(@NotNull Collection<String> errorMessages) {
+  public boolean checkValue(@NotNull MZmineProject project,
+      @NotNull Collection<String> errorMessages) {
     if (value.isEmpty()) {
       errorMessages.add(name + ": select at least one item.");
       return false;

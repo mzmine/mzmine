@@ -65,7 +65,7 @@ public class DiaMs2CorrModule implements MZmineProcessingModule {
       @NotNull Instant moduleCallDate) {
     final MemoryMapStorage storage = MemoryMapStorage.forFeatureList();
     final ModularFeatureList[] samples = parameters.getValue(DiaMs2CorrParameters.flists)
-        .getMatchingFeatureLists();
+        .getMatchingFeatureLists(project);
     final int threads = TaskService.getController().getNumberOfThreads();
     for (int i = 0; i < samples.length; i++) {
       final int workers = WorkSharing.workersForTask(threads, samples.length, i);

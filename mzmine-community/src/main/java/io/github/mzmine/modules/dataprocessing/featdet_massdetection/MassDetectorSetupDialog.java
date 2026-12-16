@@ -32,6 +32,9 @@ import io.github.mzmine.modules.visualization.spectra.simplespectra.SpectrumPlot
 import io.github.mzmine.modules.visualization.spectra.simplespectra.datasets.ScanDataSet;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.dialogs.ParameterSetupDialogWithScanPreview;
+import io.github.mzmine.project.ProjectService;
+import io.github.mzmine.util.color.ColorUtils;
+import java.awt.Color;
 import java.util.ArrayList;
 import javafx.util.Duration;
 import org.jetbrains.annotations.Nullable;
@@ -73,7 +76,8 @@ public class MassDetectorSetupDialog extends ParameterSetupDialogWithScanPreview
     // If there is some illegal value, show no centroids. The empty task still replaces older
     // previews, so they do not add their centroids.
     ArrayList<String> errorMessages = new ArrayList<String>();
-    boolean paramsOK = parameterSet.checkParameterValues(errorMessages, true);
+    boolean paramsOK = parameterSet.checkParameterValues(ProjectService.getProject(), errorMessages,
+        true);
     MassDetector massDetector = null;
     if (paramsOK) {
       var detector = parameterSet.getParameter(MassDetectionParameters.massDetector)

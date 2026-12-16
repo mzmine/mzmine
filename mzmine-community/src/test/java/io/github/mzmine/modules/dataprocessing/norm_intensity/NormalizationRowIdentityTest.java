@@ -1,5 +1,26 @@
 /*
  * Copyright (c) 2004-2026 The mzmine Development Team
+ *
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
  */
 package io.github.mzmine.modules.dataprocessing.norm_intensity;
 
@@ -22,6 +43,7 @@ import io.github.mzmine.modules.dataprocessing.filter_rowsfilter.RowsFilterParam
 import io.github.mzmine.modules.dataprocessing.filter_rowsfilter.RowsFilterTask;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.OriginalFeatureListHandlingParameter.OriginalFeatureListOption;
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.project.impl.MZmineProjectImpl;
 import io.github.mzmine.project.impl.RawDataFileImpl;
 import io.github.mzmine.taskcontrol.TaskStatus;
@@ -158,8 +180,9 @@ class NormalizationRowIdentityTest {
     final RawDataFileImpl raw = createRawFile("sample", LocalDateTime.of(2026, 1, 1, 0, 0));
     final ModularFeatureList list = new ModularFeatureList("list", null, raw);
     final ModularFeatureListRow row = addRow(list, 1, raw, 10f, null, null);
-    list.setSettings(list.getSettings().withNormalization(new IntensityNormalizationSummary(
-        List.of(new RawFileNormalizationFunction(raw, new FactorNormalizationFunction(3d))))));
+    list.setSettings(list.getSettings().withNormalization(new IntensityNormalizationSummary(List.of(
+        new RawFileNormalizationFunction(ProjectService.getProject().getProjectMetadata(), raw,
+            new FactorNormalizationFunction(3d))))));
     final ModularFeature newFeature = new ModularFeature(list, row.getFeature(raw));
     newFeature.setRow(null);
 
@@ -182,8 +205,8 @@ class NormalizationRowIdentityTest {
     addRow(list, 7, raw, 20f, 20f, null, null, null, 200d, 2f, null);
     list.addFeatureType(DataTypes.get(NormalizedAreaType.class));
     list.addFeatureType(DataTypes.get(NormalizedHeightType.class));
-    list.setSettings(list.getSettings().withNormalization(new IntensityNormalizationSummary(
-        List.of(new RawFileNormalizationFunction(raw,
+    list.setSettings(list.getSettings().withNormalization(new IntensityNormalizationSummary(List.of(
+        new RawFileNormalizationFunction(ProjectService.getProject().getProjectMetadata(), raw,
             new FeatureRowNormalizationFunction(Map.of(5, 2d, 7, 4d), Map.of(6, "removed")))))));
     final MZmineProjectImpl project = new MZmineProjectImpl();
     project.addFeatureList(list);

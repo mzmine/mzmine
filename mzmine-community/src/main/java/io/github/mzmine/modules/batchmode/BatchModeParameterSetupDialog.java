@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2025 The mzmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -29,6 +29,7 @@ import io.github.mzmine.javafx.dialogs.DialogLoggerUtil;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.dialogs.ParameterSetupDialog;
 import io.github.mzmine.parameters.parametertypes.filenames.FileNameListSilentParameter;
+import io.github.mzmine.project.ProjectService;
 import java.io.File;
 import java.io.IOException;
 import java.util.logging.Level;
@@ -76,7 +77,8 @@ public class BatchModeParameterSetupDialog extends ParameterSetupDialog {
         skipRawDataAndFeatureListParameters)) {
       return false;
     }
-    if (!BatchUtils.confirmBatchParameterWarnings(controller.getValue())) {
+    if (!BatchUtils.confirmBatchParameterWarnings(ProjectService.getProject(),
+        controller.getValue())) {
       return false;
     }
     if (showSuccessDialog) {
