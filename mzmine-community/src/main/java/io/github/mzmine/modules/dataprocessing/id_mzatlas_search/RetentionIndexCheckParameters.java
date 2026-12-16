@@ -55,9 +55,11 @@ public class RetentionIndexCheckParameters extends SimpleParameterSet {
       List.of(RIColumn.SEMIPOLAR, RIColumn.NONPOLAR, RIColumn.POLAR), RIColumn.SEMIPOLAR);
 
   public static final BooleanParameter rankByRi = new BooleanParameter("Rank by RI", """
-      Lower the rank and the shown similarity of library compounds whose RI disagrees with the \
-      row's RI, without removing them. In a benchmark on NIST26 and HREI-MSDB compounds this put \
-      the right compound first more often and removed no true hit.""", true);
+      Rank library compounds lower in the mzatlas results when their RI disagrees with the row's \
+      RI, without removing them. The similarity stays the same. mzmine sorts the matches by \
+      annotation quality, which does not use this rank yet. In a benchmark on NIST26 and \
+      HREI-MSDB compounds the engine rank put the right compound first more often and removed no \
+      true hit.""", true);
 
   public static final OptionalParameter<DoubleParameter> window = new OptionalParameter<>(
       new DoubleParameter("Remove matches outside RI window", """
@@ -78,8 +80,8 @@ public class RetentionIndexCheckParameters extends SimpleParameterSet {
       so a missing library RI never removes a match.""", false);
 
   public static final DoubleParameter penaltyWeight = new DoubleParameter("RI penalty weight", """
-      How much a library RI that disagrees with the row's RI lowers a match's rank and shown \
-      similarity with "Rank by RI": weight × max(0, z − 1), where z is the RI difference divided \
+      How much a library RI that disagrees with the row's RI lowers a match's rank with "Rank by \
+      RI": weight × max(0, z − 1), where z is the RI difference divided \
       by the SD of the library value (10.2 for measured values, the stored SD for predicted \
       ones). 0.02 ranked best in a benchmark on NIST26 and HREI-MSDB compounds; 0 turns ranking \
       off.""",

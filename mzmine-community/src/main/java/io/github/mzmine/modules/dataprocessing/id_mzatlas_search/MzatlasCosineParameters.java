@@ -76,8 +76,7 @@ public class MzatlasCosineParameters extends SimpleParameterSet {
           Minimum similarity (0-1) of a reported match: a preset or a manual value. MS2 matches \
           are scored by the cosine, GC-EI matches by the identity match factor (at nominal mass \
           the composite of the cosine and the agreement of neighboring signal ratios). With "Rank by \
-          RI", a GC-EI match is compared before the RI penalty, which lowers only its rank and \
-          the similarity shown.""",
+          RI", the RI penalty lowers only the rank of a GC-EI match, not its similarity.""",
       SIMILARITY_STRICT, SIMILARITY_DEFAULT, SIMILARITY_OPEN);
 
   /**
