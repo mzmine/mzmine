@@ -179,7 +179,7 @@ public class ScanSelectionParameter extends
     PolarityType polarity = null;
     MassSpectrumType spectrumType = null;
     Integer msLevel = null;
-    String scanDefinition = null;
+    String scanDefinition = "";
 
     scanNumberRange = XMLUtils.parseIntegerRange(xmlElement, "scan_numbers");
     scanMobilityRange = XMLUtils.parseDoubleRange(xmlElement, "mobility");
@@ -213,13 +213,10 @@ public class ScanSelectionParameter extends
     for (int i = 0; i < items.getLength(); i++) {
       scanDefinition = items.item(i).getTextContent();
     }
-    if (scanDefinition != null && scanDefinition.isBlank()) {
-      scanDefinition = null;
-    }
 
     boolean noFilter = (scanNumberRange == null && baseFilteringInteger == null
         && scanMobilityRange == null && scanRTRange == null && polarity == null
-        && spectrumType == null && msLevel == null && scanDefinition == null);
+        && spectrumType == null && msLevel == null && scanDefinition.isBlank());
 
     if (noFilter) {
       setValue(false, ScanSelection.ALL_SCANS);

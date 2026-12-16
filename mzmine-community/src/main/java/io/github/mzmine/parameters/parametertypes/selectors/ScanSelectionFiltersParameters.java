@@ -38,6 +38,7 @@ import io.github.mzmine.parameters.parametertypes.ranges.IntRangeParameter;
 import io.github.mzmine.parameters.parametertypes.ranges.MobilityRangeParameter;
 import io.github.mzmine.parameters.parametertypes.ranges.RTRangeParameter;
 import java.util.List;
+import java.util.Objects;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -90,7 +91,7 @@ public class ScanSelectionFiltersParameters extends SimpleParameterSet {
       setParameter(rtParameter, null);
       setParameter(mobilityParameter, null);
       setParameter(msLevelParameter, null);
-      setParameter(scanDefinitionParameter, null);
+      setParameter(scanDefinitionParameter, "");
       setParameter(polarityParameter, PolarityType.ANY);
       setParameter(spectrumTypeParameter, MassSpectrumType.ANY);
     } else {
@@ -117,7 +118,8 @@ public class ScanSelectionFiltersParameters extends SimpleParameterSet {
     PolarityType polarity = getValue(polarityParameter);
     MassSpectrumType spectrumType = getValue(spectrumTypeParameter);
     MsLevelFilter msLevelFilter = getValue(msLevelParameter);
-    String scanDefinition = getValue(scanDefinitionParameter);
+    // the string parameter value is nullable
+    final String scanDefinition = Objects.requireNonNullElse(getValue(scanDefinitionParameter), "");
 
     return new ScanSelection(scanNumberRange, baseFilteringInteger, scanRTRange, scanMobilityRange,
         polarity, spectrumType, msLevelFilter, scanDefinition);
