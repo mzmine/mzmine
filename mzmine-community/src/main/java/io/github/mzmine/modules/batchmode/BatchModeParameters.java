@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.batchmode;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.javafx.concurrent.threading.FxThread;
 import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.main.MZmineCore;
@@ -32,8 +33,11 @@ import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import io.github.mzmine.parameters.parametertypes.AdvancedParametersParameter;
 import io.github.mzmine.parameters.parametertypes.filenames.FileNameListSilentParameter;
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.util.ExitCode;
 import java.io.File;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class BatchModeParameters extends SimpleParameterSet {
 
@@ -43,6 +47,30 @@ public class BatchModeParameters extends SimpleParameterSet {
 
   public static final AdvancedParametersParameter<AdvancedBatchModeParameters> advanced = new AdvancedParametersParameter<>(
       new AdvancedBatchModeParameters());
+
+  // Invocation only. A saved queue must never carry an earlier project's approval.
+  private @Nullable MZmineProject executionProject;
+
+  /**
+   * @param enabled whether to restrict execution to the project active at this call
+   */
+  public void setProjectBoundExecution(final boolean enabled) {
+    executionProject = enabled ? ProjectService.getProject() : null;
+  }
+
+  /**
+   * Bind the invocation before module dispatch, which may observe a different active project.
+   *
+   * @param project the project that the user approved
+   */
+  public void bindToProject(final @NotNull MZmineProject project) {
+    executionProject = project;
+  }
+
+  /** @return the approved project, or {@code null} for ordinary batches */
+  @Nullable MZmineProject getExecutionProject() {
+    return executionProject;
+  }
 
   public BatchModeParameters() {
     super(

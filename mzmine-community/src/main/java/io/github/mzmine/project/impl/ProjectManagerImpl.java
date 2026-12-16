@@ -46,7 +46,7 @@ public class ProjectManagerImpl implements ProjectManager {
   private static final Logger logger = Logger.getLogger(ProjectManagerImpl.class.getName());
   private static final ProjectManagerImpl myInstance = new ProjectManagerImpl();
 
-  private MZmineProject currentProject;
+  private volatile MZmineProject currentProject;
 
   private ProjectManagerImpl() {
     this.currentProject = new MZmineProjectImpl();
