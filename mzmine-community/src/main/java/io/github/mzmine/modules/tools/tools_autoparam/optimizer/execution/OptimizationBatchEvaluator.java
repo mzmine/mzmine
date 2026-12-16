@@ -78,7 +78,6 @@ final class OptimizationBatchEvaluator implements AutoCloseable {
   private final @NotNull MetricContext metricContext;
   private final @NotNull List<FeatureRecord> benchmarkFeatures;
   private final @NotNull AtomicReference<TaskStatus> externalStatus;
-  private final @Nullable MZmineProject reviewedProject;
   private final @NotNull Object lifecycleLock = new Object();
   /** Guarded by {@link #lifecycleLock}. */
   private @Nullable BatchTask activeBatchTask;
@@ -92,14 +91,12 @@ final class OptimizationBatchEvaluator implements AutoCloseable {
   OptimizationBatchEvaluator(File @NotNull [] files, @NotNull List<SweepMetric> metrics,
       @NotNull MetricContext metricContext,
       @NotNull List<FeatureRecord> benchmarkFeatures,
-      @NotNull AtomicReference<TaskStatus> externalStatus,
-      final @Nullable MZmineProject reviewedProject) {
+      @NotNull AtomicReference<TaskStatus> externalStatus) {
     this.files = files.clone();
     this.metrics = List.copyOf(metrics);
     this.metricContext = metricContext;
     this.benchmarkFeatures = List.copyOf(benchmarkFeatures);
     this.externalStatus = externalStatus;
-    this.reviewedProject = reviewedProject;
   }
 
   @NotNull BatchQueue createEvaluationQueue(final @NotNull WizardSequence sequence) {
@@ -176,18 +173,15 @@ final class OptimizationBatchEvaluator implements AutoCloseable {
   int evaluate(@NotNull WizardSequence sequence, @NotNull Solution solution,
       boolean shapeDiagnosticEnabled, @NotNull IntSupplier reserveBatchExecution) {
     ensureNotCanceledOrClosed();
-    requireReviewedProject();
     final BatchQueue queue = createEvaluationQueue(sequence);
     // decision: reserve immediately before launch so a generational algorithm cannot overshoot
     // the full-batch budget between termination checks.
     final int batchExecutionIndex = reserveBatchExecution.getAsInt();
-    final MZmineProject project = reviewedProject == null ? ProjectService.getProject()
-        : reviewedProject;
+    final MZmineProject project = ProjectService.getProject();
     final BatchTask batchTask = launch(project, queue, "optimization batch");
     try {
       // BatchTask drains submitted children before returning, including after cancellation.
       runBatch(batchTask);
-      requireReviewedProject();
       if (batchTask.getStatus() == TaskStatus.ERROR) {
         throw new RuntimeException("Batch optimization task failed: " + batchTask.getErrorMessage());
       }
@@ -228,22 +222,11 @@ final class OptimizationBatchEvaluator implements AutoCloseable {
     }
   }
 
-  /** Stops evaluation when its approved project is no longer active. */
-  private void requireReviewedProject() {
-    if (reviewedProject != null && ProjectService.getProject() != reviewedProject) {
-      throw new IllegalStateException("The reviewed project changed. Optimization stopped.");
-    }
-  }
-
   private @NotNull BatchTask launch(@NotNull MZmineProject project, @NotNull BatchQueue queue,
       @NotNull String description) {
     synchronized (lifecycleLock) {
       ensureNotCanceledOrClosed();
-      requireReviewedProject();
-      final Instant moduleCallDate = Instant.now();
-      final BatchTask batchTask = reviewedProject == null
-          ? BatchModeModule.prepareBatchTask(project, queue, moduleCallDate)
-          : BatchModeModule.prepareProjectBoundBatchTask(project, queue, moduleCallDate);
+      final BatchTask batchTask = BatchModeModule.prepareBatchTask(project, queue, Instant.now());
       if (batchTask == null) {
         throw new IllegalStateException("Could not prepare " + description);
       }

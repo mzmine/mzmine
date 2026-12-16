@@ -25,7 +25,6 @@
 
 package io.github.mzmine.modules.tools.tools_autoparam.optimizer;
 
-import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.gui.DesktopService;
 import io.github.mzmine.gui.mainwindow.SimpleTab;
@@ -59,7 +58,6 @@ import io.github.mzmine.modules.tools.tools_autoparam.statistics.DataFileStatist
 import io.github.mzmine.modules.tools.tools_autoparam.statistics.FeatureRecord;
 import io.github.mzmine.modules.tools.tools_autoparam.statistics.RawDataPreparation;
 import io.github.mzmine.parameters.ParameterSet;
-import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.taskcontrol.AbstractTask;
 import io.github.mzmine.taskcontrol.TaskStatus;
 import io.github.mzmine.util.MemoryMapStorage;
@@ -126,7 +124,6 @@ public class BatchOptimizationMainTask extends AbstractTask {
    * headless runs, which pre-classify the imported files themselves.
    */
   private final @Nullable ParameterSet preclassification;
-  private final @Nullable MZmineProject reviewedProject;
   private final AtomicReference<TaskStatus> externalStatus = new AtomicReference<>(
       TaskStatus.PROCESSING);
   private final AtomicBoolean stopSearchRequested = new AtomicBoolean();
@@ -157,7 +154,7 @@ public class BatchOptimizationMainTask extends AbstractTask {
     // a copy, so wizard edits during the run do not change later candidates. Must be called on
     // the JavaFX thread
     this(storage, moduleCallDate, files, metadata, tab.getSequence().copy(), tab, params,
-        preclassification, DEFAULT_RANDOM_SEED, null);
+        preclassification, DEFAULT_RANDOM_SEED);
   }
 
   /**
@@ -171,25 +168,6 @@ public class BatchOptimizationMainTask extends AbstractTask {
   }
 
   /**
-   * Runs the optimizer with the project approved during review.
-   *
-   * @param storage storage for optimization data
-   * @param moduleCallDate task invocation date
-   * @param files approved raw data files
-   * @param metadata approved metadata file, if provided
-   * @param sequence approved wizard settings
-   * @param params optimizer settings
-   * @param reviewedProject project approved for the import and each evaluation batch
-   */
-  public BatchOptimizationMainTask(final @Nullable MemoryMapStorage storage,
-      final @NotNull Instant moduleCallDate, final @NotNull File[] files,
-      final @Nullable File metadata, final @NotNull WizardSequence sequence,
-      final @NotNull OptimizerParameters params, final @NotNull MZmineProject reviewedProject) {
-    this(storage, moduleCallDate, files, metadata, sequence, null, params, null, DEFAULT_RANDOM_SEED,
-        reviewedProject);
-  }
-
-  /**
    * Runs headlessly with an explicit random seed, so a caller can measure how much of a result
    * comes from the data and how much from the draw. Use {@link #DEFAULT_RANDOM_SEED} to reproduce
    * what a user would get. The pre-classification runs on the imported files and fails the task
@@ -198,18 +176,17 @@ public class BatchOptimizationMainTask extends AbstractTask {
   public BatchOptimizationMainTask(@Nullable MemoryMapStorage storage,
       @NotNull Instant moduleCallDate, @NotNull File[] files, @Nullable File metadata,
       @NotNull WizardSequence sequence, @NotNull OptimizerParameters params, long randomSeed) {
-    this(storage, moduleCallDate, files, metadata, sequence, null, params, null, randomSeed, null);
+    this(storage, moduleCallDate, files, metadata, sequence, null, params, null, randomSeed);
   }
 
   /**
    * @param preclassification null to pre-classify the imported files without user interaction
-   * @param reviewedProject project approved through review, if applicable
    */
   private BatchOptimizationMainTask(@Nullable MemoryMapStorage storage,
       @NotNull Instant moduleCallDate, @NotNull File[] files, @Nullable File metadata,
       @NotNull WizardSequence sequence, @Nullable BatchWizardTab tab,
       @NotNull OptimizerParameters params, @Nullable ParameterSet preclassification,
-      long randomSeed, final @Nullable MZmineProject reviewedProject) {
+      long randomSeed) {
     super(storage, moduleCallDate);
     this.files = files;
     this.metadata = metadata;
@@ -217,7 +194,6 @@ public class BatchOptimizationMainTask extends AbstractTask {
     this.tab = tab;
     this.params = params;
     this.preclassification = preclassification;
-    this.reviewedProject = reviewedProject;
     this.randomSeed = randomSeed;
     totalBatchExecutions = Math.max(params.getValue(OptimizerParameters.iterations),
         OptimizerParameters.MIN_ITERATIONS);
@@ -315,18 +291,9 @@ public class BatchOptimizationMainTask extends AbstractTask {
     return confirmed.get();
   }
 
-  /** @return whether the optimization stopped because the reviewed project changed */
-  private boolean reviewedProjectChanged() {
-    if (reviewedProject != null && ProjectService.getProject() != reviewedProject) {
-      error("The reviewed project changed. Optimization stopped.");
-      return true;
-    }
-    return false;
-  }
-
   @Override
   public void run() {
-    if (isCanceled() || reviewedProjectChanged()) {
+    if (isCanceled()) {
       return;
     }
     setStatus(TaskStatus.PROCESSING);
@@ -346,12 +313,7 @@ public class BatchOptimizationMainTask extends AbstractTask {
     addTaskStatusListener((_, _, _) -> initialMemoryOption.enforceToMemoryMapping());
     addTaskStatusListener((_, newStatus, _) -> externalStatus.set(newStatus));
 
-    final List<RawDataFile> importedFiles = reviewedProject == null
-        ? RawDataPreparation.importFilesBlocking(files, metadata)
-        : RawDataPreparation.importFilesBlocking(files, metadata, reviewedProject);
-    if (reviewedProjectChanged()) {
-      return;
-    }
+    final List<RawDataFile> importedFiles = RawDataPreparation.importFilesBlocking(files, metadata);
     preparationStep = "classifying raw data files";
     final ParameterSet runPreclassification =
         preclassification != null ? preclassification : preclassifyWithoutUser(importedFiles);
@@ -389,7 +351,7 @@ public class BatchOptimizationMainTask extends AbstractTask {
     PRNG.setSeed(randomSeed);
     final WizardOptimizationProblem optimizationProblem = new WizardOptimizationProblem(
         estimationContext, singlePassEstimates, params, externalStatus, totalBatchExecutions,
-        stopSearchRequested::get, reviewedProject);
+        stopSearchRequested::get);
     problem = optimizationProblem;
     if (getStatus() == TaskStatus.CANCELED) {
       optimizationProblem.cancel();

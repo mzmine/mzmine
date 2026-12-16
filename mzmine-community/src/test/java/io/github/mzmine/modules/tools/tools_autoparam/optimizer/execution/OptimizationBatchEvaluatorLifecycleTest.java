@@ -52,32 +52,6 @@ class OptimizationBatchEvaluatorLifecycleTest {
   }
 
   @Test
-  void reviewedBatchDoesNotFollowAProjectChangeDuringQueuePreparation() {
-    final var approved = mock(MZmineProject.class);
-    final var replacement = mock(MZmineProject.class);
-    final var active = new AtomicReference<>(approved);
-    final var builder = mock(WizardBatchBuilder.class);
-    final var sequence = sequence(builder);
-    when(builder.createQueue()).thenAnswer(_ -> {
-      active.set(replacement);
-      return importQueue();
-    });
-
-    try (final var evaluator = new OptimizationBatchEvaluator(new File[0], List.of(),
-        new io.github.mzmine.modules.tools.tools_autoparam.optimizer.metrics.MetricContext(List.of()),
-        List.of(), new AtomicReference<>(TaskStatus.PROCESSING), approved);
-        final var projects = mockStatic(ProjectService.class);
-        final var batches = mockStatic(BatchModeModule.class)) {
-      projects.when(ProjectService::getProject).thenAnswer(_ -> active.get());
-      final var failure = assertThrows(IllegalStateException.class,
-          () -> evaluator.evaluate(sequence, new Solution(0, 0), false, () -> 1));
-      org.junit.jupiter.api.Assertions.assertEquals(
-          "The reviewed project changed. Optimization stopped.", failure.getMessage());
-      batches.verifyNoInteractions();
-    }
-  }
-
-  @Test
   void closeDuringQueueConstructionPreventsAnyBatchLaunch() throws Exception {
     final var evaluator = evaluator();
     final var builder = mock(WizardBatchBuilder.class);
@@ -180,7 +154,7 @@ class OptimizationBatchEvaluatorLifecycleTest {
   private static @NotNull OptimizationBatchEvaluator evaluator() {
     return new OptimizationBatchEvaluator(new File[0], List.of(),
         new io.github.mzmine.modules.tools.tools_autoparam.optimizer.metrics.MetricContext(List.of()),
-        List.of(), new AtomicReference<>(TaskStatus.PROCESSING), null);
+        List.of(), new AtomicReference<>(TaskStatus.PROCESSING));
   }
 
   private static @NotNull WizardSequence sequence(final @NotNull WizardBatchBuilder builder) {
