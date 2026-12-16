@@ -1,6 +1,8 @@
 package io.github.mzmine.parameters.parametertypes;
 
+import io.github.mzmine.modules.visualization.msms.MsMsParameters;
 import io.github.mzmine.util.XMLUtils;
+import java.util.ArrayList;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -45,6 +47,42 @@ class ComboFieldParameterTest {
     original.loadValueFromXML(xml);
     Assertions.assertEquals("75", original.getValue().getFieldText());
     Assertions.assertEquals(Mode.COUNT, original.getValue().getValueType());
+  }
+
+  @Test
+  void emptyDisabledMsMsFilterKeepsItsDefault() throws Exception {
+    final var parameters = new MsMsParameters().cloneParameterSet();
+    final var filter = parameters.getParameter(MsMsParameters.intensityFiltering);
+    final var xml = XMLUtils.load("<parameter selected=\"false\"/>").getDocumentElement();
+    filter.loadValueFromXML(xml);
+
+    Assertions.assertFalse(filter.getValue());
+    Assertions.assertEquals("95", filter.getEmbeddedParameter().getValue().getFieldText());
+  }
+
+  @Test
+  void rejectsAnEnabledMsMsFilterWithoutAValue() throws Exception {
+    final var parameters = new MsMsParameters().cloneParameterSet();
+    final var filter = parameters.getParameter(MsMsParameters.intensityFiltering);
+    final var xml = XMLUtils.load("<parameter selected=\"true\"/>").getDocumentElement();
+    Assertions.assertThrows(IllegalArgumentException.class, () -> filter.loadValueFromXML(xml));
+    Assertions.assertFalse(filter.getValue());
+    Assertions.assertEquals("95", filter.getEmbeddedParameter().getValue().getFieldText());
+  }
+
+  @Test
+  void enabledMsMsFilterLoadsItsSavedValue() throws Exception {
+    final var parameters = new MsMsParameters().cloneParameterSet();
+    final var filter = parameters.getParameter(MsMsParameters.intensityFiltering);
+    final var type = filter.getEmbeddedParameter().getValue().getValueType();
+    final var xml = XMLUtils.newDocument().createElement("parameter");
+    xml.setAttribute("selected", "true");
+    xml.setTextContent("75\t" + type);
+    filter.loadValueFromXML(xml);
+
+    Assertions.assertTrue(filter.checkValue(new ArrayList<>()));
+    Assertions.assertTrue(filter.getValue());
+    Assertions.assertEquals("75", filter.getEmbeddedParameter().getValue().getFieldText());
   }
 
   private enum Mode {

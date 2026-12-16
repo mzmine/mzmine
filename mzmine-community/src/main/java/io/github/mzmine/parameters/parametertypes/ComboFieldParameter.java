@@ -118,8 +118,8 @@ public class ComboFieldParameter<E extends Enum<?>> implements UserParameter<Com
   @Override
   public void loadValueFromXML(final @NotNull Element xmlElement) {
     final String saved = xmlElement.getTextContent();
-    if (saved.isEmpty()) {
-      setValue(null);
+    // An empty disabled optional setting should keep its value for the editor.
+    if (saved.isBlank() && !"true".equalsIgnoreCase(xmlElement.getAttribute("selected"))) {
       return;
     }
     final String[] fields = saved.split("\t", -1);
