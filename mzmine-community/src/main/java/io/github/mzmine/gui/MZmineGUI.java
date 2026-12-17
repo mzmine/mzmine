@@ -61,6 +61,8 @@ import io.github.mzmine.modules.io.import_rawdata_all.AllSpectralDataImportModul
 import io.github.mzmine.modules.io.import_rawdata_all.AllSpectralDataImportParameters;
 import io.github.mzmine.modules.io.projectload.ProjectLoadModule;
 import io.github.mzmine.modules.tools.batchwizard.io.WizardSequenceIOUtils;
+import io.github.mzmine.modules.tools.mzatlas_databases.MzatlasArchive;
+import io.github.mzmine.modules.tools.mzatlas_databases.MzatlasArchiveInstallDialog;
 import io.github.mzmine.modules.visualization.projectmetadata.table.columns.MetadataColumn;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.WindowSettings;
@@ -390,6 +392,7 @@ public class MZmineGUI implements MZmineDesktop, JavaFxDesktop {
     Dragboard dragboard = event.getDragboard();
     boolean hasFileDropped = false;
     File lastBatchFile = null;
+    final List<File> mzatlasArchives = new ArrayList<>();
     if (dragboard.hasFiles()) {
       hasFileDropped = true;
 
@@ -404,6 +407,11 @@ public class MZmineGUI implements MZmineDesktop, JavaFxDesktop {
       lastBatchFile = null;
 
       for (File selectedFile : dragboard.getFiles()) {
+        // collect mzatlas database files (.mzatlas or .mzatlas.zip) for the install dialog
+        if (MzatlasArchive.isMzatlasFile(selectedFile)) {
+          mzatlasArchives.add(selectedFile);
+          continue;
+        }
         final String extension = FilenameUtils.getExtension(selectedFile.getName()).toLowerCase();
         final boolean isRawDataFile = rawExtensions.contains(extension);
         final boolean isLibraryFile = libraryExtensions.contains(extension);
@@ -489,6 +497,10 @@ public class MZmineGUI implements MZmineDesktop, JavaFxDesktop {
     // load last batch file - only one
     if (lastBatchFile != null) {
       BatchModeParameters.showSetupDialogLoadFile(lastBatchFile);
+    }
+    // one install dialog for all dropped mzatlas database files
+    if (!mzatlasArchives.isEmpty()) {
+      FxThread.runLater(() -> MzatlasArchiveInstallDialog.show(mzatlasArchives));
     }
   }
 
