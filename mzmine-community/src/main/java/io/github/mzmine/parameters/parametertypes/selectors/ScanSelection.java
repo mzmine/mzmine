@@ -63,6 +63,8 @@ public record ScanSelection(Range<Integer> scanNumberRange, Integer baseFilterin
     // and must be equal, e.g., for isActiveFilter
     if (scanDefinition == null || scanDefinition.isBlank()) {
       scanDefinition = "";
+    } else {
+      scanDefinition = scanDefinition.strip();
     }
   }
 
@@ -333,7 +335,7 @@ public record ScanSelection(Range<Integer> scanNumberRange, Integer baseFilterin
     if (baseFilteringInteger != null) {
       b.append("Base filtering interger (").append(baseFilteringInteger).append("), ");
     }
-    if (!scanDefinition.isEmpty()) {
+    if (!scanDefinition.isBlank()) {
       b.append("Scan definition (").append(scanDefinition).append(") ");
     }
 
@@ -367,7 +369,7 @@ public record ScanSelection(Range<Integer> scanNumberRange, Integer baseFilterin
     if (baseFilteringInteger != null) {
       parts.add("Base filter=" + baseFilteringInteger);
     }
-    if (!scanDefinition.isEmpty()) {
+    if (!scanDefinition.isBlank()) {
       parts.add("Definition contains '" + scanDefinition + "'");
     }
 
