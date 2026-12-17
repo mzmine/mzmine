@@ -39,7 +39,7 @@ import io.github.mzmine.gui.chartbasics.simplechart.renderers.ColoredXYLineRende
 import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.modules.dataprocessing.featdet_extract_mz_ranges.ExtractMzRangesIonSeriesFunction;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrTask;
-import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.DiaSlidingMzModule;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.ZtScanDiaModule;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.taskcontrol.operations.AbstractTaskSubSupplier;
@@ -93,7 +93,7 @@ public class ExtractMzIsolationsTask extends AbstractTaskSubSupplier<List<MzData
       return List.of();
     }
 
-    final List<Scan> ms2Cycle = DiaSlidingMzModule.getMs2CycleForRt(feature.getRT(),
+    final List<Scan> ms2Cycle = ZtScanDiaModule.getMs2CycleForRt(feature.getRT(),
         feature.getFeatureData().getSpectra(),
         ms2Scans.getMatchingScans(feature.getRawDataFile().getScans()));
 

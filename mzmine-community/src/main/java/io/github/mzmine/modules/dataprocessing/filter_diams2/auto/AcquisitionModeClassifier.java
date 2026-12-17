@@ -28,14 +28,17 @@ package io.github.mzmine.modules.dataprocessing.filter_diams2.auto;
 import com.google.common.collect.Range;
 import io.github.mzmine.datamodel.AcquisitionMode;
 import io.github.mzmine.datamodel.Frame;
+import io.github.mzmine.datamodel.MassSpectrumType;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.features.rawfiletypes.InstrumentModelType;
 import io.github.mzmine.datamodel.msms.DDAMsMsInfo;
 import io.github.mzmine.datamodel.msms.IonMobilityMsMsInfo;
 import io.github.mzmine.datamodel.msms.MsMsInfo;
+import io.github.mzmine.parameters.parametertypes.combowithinput.MsLevelFilter;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
 import io.github.mzmine.util.MathUtils;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -73,6 +76,16 @@ public final class AcquisitionModeClassifier {
   private static final double MAX_SLIDING_MEDIAN_GAP = 0.5;
   private static final double MAX_SLIDING_STEP = 15;
   private static final double MIN_SLIDING_R2 = 0.9;
+  /**
+   * DIA files with only repeating windows narrower than this are PRM, in 1/100 m/z = 5 Da.
+   */
+  private static final long MAX_PRM_WIDTH = 500;
+  /**
+   * Files with only isolation windows at least this wide are DIA even if the windows do not repeat,
+   * in 1/100 m/z. Agilent All Ions files converted by msconvert report the observed m/z range of
+   * each scan as isolation window. assumption: no DDA or PRM isolates 100 Da.
+   */
+  private static final long MIN_ALL_IONS_WIDTH = 10_000;
 
   private static final List<String> SCIEX_MODEL_KEYWORDS = List.of("sciex", "zenotof",
       "tripletof");
@@ -88,8 +101,10 @@ public final class AcquisitionModeClassifier {
    */
   public static @NotNull AcquisitionMode classify(@NotNull final RawDataFile file,
       @Nullable final ScanSelection ms2ScanSelection) {
-    final int numMs1 = file.getScanNumbers(1).size();
-    final Map<WindowKey, Integer> counts = countWindows(file, ms2ScanSelection);
+    final ScanSelection ms2Selection = Objects.requireNonNullElse(ms2ScanSelection,
+        new ScanSelection(2));
+    final int numMs1 = ms1CycleSelection(ms2Selection).getMatchingScanNumbers(file).length;
+    final Map<WindowKey, Integer> counts = countWindows(file, ms2Selection);
 
     final double minCount = Math.max(2, numMs1 * MIN_REPEATING_CYCLES);
     long acquisitions = 0;
@@ -100,21 +115,28 @@ public final class AcquisitionModeClassifier {
         repeatingAcquisitions += count;
       }
     }
-    // ion mobility windows share m/z windows, the sliding check only looks at m/z
-    final List<WindowKey> repeatingMz = counts.entrySet().stream()
-        .filter(e -> e.getValue() >= minCount && e.getKey().hasMzWindow())
+    // ion mobility windows share m/z windows, the sliding and PRM checks only look at m/z
+    final List<WindowKey> repeatingIsolations = counts.entrySet().stream()
+        .filter(e -> e.getValue() >= minCount && e.getKey() != WindowKey.NONE)
         .map(e -> e.getKey().withoutMobility()).distinct()
         .sorted(Comparator.comparingLong(WindowKey::lower).thenComparingLong(WindowKey::upper))
+        .toList();
+    final List<WindowKey> repeatingMz = repeatingIsolations.stream().filter(WindowKey::hasMzWindow)
         .toList();
 
     final long totalAcquisitions = acquisitions;
     final double repeatingShare =
         acquisitions == 0 ? 0 : repeatingAcquisitions / (double) acquisitions;
     final AcquisitionMode mode;
-    if (numMs1 == 0 || repeatingShare < MIN_DIA_SHARE) {
+    if (numMs1 == 0) {
       mode = AcquisitionMode.DDA_OR_MS1_ONLY;
+    } else if (repeatingShare < MIN_DIA_SHARE) {
+      mode = hasOnlyAllIonsWindows(counts.keySet()) ? AcquisitionMode.DIA
+          : AcquisitionMode.DDA_OR_MS1_ONLY;
     } else if (hasSlidingWindows(repeatingMz)) {
       mode = isSciex(file) ? AcquisitionMode.ZTSCAN : AcquisitionMode.NARROW_WINDOW_DIA;
+    } else if (isPrm(repeatingIsolations)) {
+      mode = AcquisitionMode.PRM;
     } else {
       mode = AcquisitionMode.DIA;
     }
@@ -151,14 +173,24 @@ public final class AcquisitionModeClassifier {
   }
 
   /**
+   * @param ms2Selection the MS2 scans
+   * @return MS1 scans in the same RT and scan number range and polarity as the MS2 selection, so
+   * the cycle count matches the selected MS2 scans
+   */
+  static @NotNull ScanSelection ms1CycleSelection(@NotNull final ScanSelection ms2Selection) {
+    // decision: no scan definition, spectrum type and every n-th scan filter, they describe MS2
+    // scans and may exclude all MS1 scans
+    return new ScanSelection(ms2Selection.getScanNumberRange(), null, ms2Selection.getScanRTRange(),
+        null, ms2Selection.getPolarity(), MassSpectrumType.ANY, MsLevelFilter.of(1), null);
+  }
+
+  /**
    * @return number of acquisitions per isolation window, frames count once per window
    */
   private static @NotNull Map<WindowKey, Integer> countWindows(@NotNull final RawDataFile file,
-      @Nullable final ScanSelection ms2ScanSelection) {
+      @NotNull final ScanSelection ms2Selection) {
     final Map<WindowKey, Integer> counts = new HashMap<>();
-    final ScanSelection selection = Objects.requireNonNullElse(ms2ScanSelection,
-        new ScanSelection(2));
-    for (final Scan scan : selection.getMatchingScans(file)) {
+    for (final Scan scan : ms2Selection.getMatchingScans(file)) {
       if (scan instanceof Frame frame) {
         for (final IonMobilityMsMsInfo info : frame.getImsMsMsInfos()) {
           counts.merge(WindowKey.of(info), 1, Integer::sum);
@@ -168,6 +200,28 @@ public final class AcquisitionModeClassifier {
       }
     }
     return counts;
+  }
+
+  /**
+   * @param windows all isolation windows of the MS2 scans
+   * @return true if every MS2 scan has an isolation window of at least 100 Da, e.g., all ion
+   * fragmentation with the observed m/z range as window
+   */
+  private static boolean hasOnlyAllIonsWindows(@NotNull final Collection<WindowKey> windows) {
+    return !windows.isEmpty() && windows.stream()
+        .allMatch(window -> window.upper() - window.lower() >= MIN_ALL_IONS_WIDTH);
+  }
+
+  /**
+   * Checked after the sliding window check, many contiguous narrow windows are sliding DIA.
+   *
+   * @param repeatingIsolations distinct repeating m/z isolations, without all ion fragmentation
+   * @return true if all repeating isolations are narrower than 5 Da, e.g., targeted precursors.
+   * Isolations without a window count as narrow.
+   */
+  private static boolean isPrm(@NotNull final List<WindowKey> repeatingIsolations) {
+    return !repeatingIsolations.isEmpty() && repeatingIsolations.stream()
+        .allMatch(window -> window.upper() - window.lower() < MAX_PRM_WIDTH);
   }
 
   /**

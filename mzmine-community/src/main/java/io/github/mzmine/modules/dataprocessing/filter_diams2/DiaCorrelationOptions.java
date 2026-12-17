@@ -30,7 +30,7 @@ import io.github.mzmine.main.MZmineCore;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.auto.DiaAutoModule;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.no_corr.DiaMs2NoCorrModule;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrModule;
-import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.DiaSlidingMzModule;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.ZtScanDiaModule;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.submodules.ModuleOptionsEnum;
 import io.github.mzmine.taskcontrol.operations.TaskSubProcessor;
@@ -51,7 +51,7 @@ public enum DiaCorrelationOptions implements ModuleOptionsEnum<DiaCorrelationMod
     return switch (this) {
       case NO_CORRELATION -> DiaMs2NoCorrModule.class;
       case RT_CORRELATION -> DiaMs2RtCorrModule.class;
-      case SLIDING_MZ -> DiaSlidingMzModule.class;
+      case SLIDING_MZ -> ZtScanDiaModule.class;
       case AUTO -> DiaAutoModule.class;
     };
   }

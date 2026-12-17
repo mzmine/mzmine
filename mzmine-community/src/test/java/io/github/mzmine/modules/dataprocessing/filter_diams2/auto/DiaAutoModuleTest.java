@@ -30,8 +30,8 @@ import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaCorrelationOptio
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaMs2CorrParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrAdvancedParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrParameters;
-import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.DiaSlidingMzParameters;
-import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.SlidingRtPregroupingParameters;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.ZtScanDiaParameters;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.ZtScanDiaRtPregroupingParameters;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.ParameterUtils;
 import io.github.mzmine.parameters.parametertypes.combowithinput.DefaultOffCustomOption;
@@ -158,10 +158,11 @@ class DiaAutoModuleTest {
     // expected built without the factories
     final DiaMs2CorrParameters expected = createBuilder(DiaCorrelationOptions.SLIDING_MZ);
     final ParameterSet expectedPregrouping = expected.getParameter(DiaMs2CorrParameters.algorithm)
-        .getEmbeddedParameters().getParameter(DiaSlidingMzParameters.pregrouping)
+        .getEmbeddedParameters().getParameter(ZtScanDiaParameters.pregrouping)
         .setOptionGetParameters(DiaCorrelationOptions.RT_CORRELATION);
     expectedPregrouping.setParameter(DiaMs2RtCorrParameters.minMs1Intensity, MIN_MS1);
-    expectedPregrouping.setParameter(DiaMs2RtCorrParameters.minMs2Intensity, MIN_MS2);
+    expected.getParameter(DiaMs2CorrParameters.algorithm).getEmbeddedParameters()
+        .setParameter(ZtScanDiaParameters.minFragmentIntensity, MIN_MS2);
     expectedPregrouping.setParameter(DiaMs2RtCorrParameters.ms2ScanToScanAccuracy, MZ_TOLERANCE);
     // decision: the agreed fixed values as literals, rescue is meant to change with the constant
     expectedPregrouping.setParameter(DiaMs2RtCorrParameters.numCorrPoints, 3);
@@ -173,7 +174,7 @@ class DiaAutoModuleTest {
         0.0001);
     expectedAdvanced.setParameter(DiaMs2RtCorrAdvancedParameters.pointsPerEdge,
         new DefaultOffCustomValue<>(DefaultOffCustomOption.CUSTOM, 1));
-    expectedPregrouping.setParameter(SlidingRtPregroupingParameters.fragmentRescue,
+    expectedPregrouping.setParameter(ZtScanDiaRtPregroupingParameters.fragmentRescue,
         DiaAutoModule.SLIDING_FRAGMENT_RESCUE);
 
     Assertions.assertTrue(ParameterUtils.equalValues(expected, resolved, false, false));
@@ -181,9 +182,9 @@ class DiaAutoModuleTest {
     final var algorithm = resolved.getParameter(DiaMs2CorrParameters.algorithm);
     Assertions.assertEquals(DiaCorrelationOptions.SLIDING_MZ, algorithm.getValue());
     final var pregroupingParam = algorithm.getEmbeddedParameters()
-        .getParameter(DiaSlidingMzParameters.pregrouping);
+        .getParameter(ZtScanDiaParameters.pregrouping);
     Assertions.assertEquals(DiaCorrelationOptions.RT_CORRELATION, pregroupingParam.getValue());
-    Assertions.assertInstanceOf(SlidingRtPregroupingParameters.class,
+    Assertions.assertInstanceOf(ZtScanDiaRtPregroupingParameters.class,
         pregroupingParam.getEmbeddedParameters());
     Assertions.assertEquals(createFlists(), resolved.getValue(DiaMs2CorrParameters.flists));
   }
