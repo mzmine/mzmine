@@ -55,14 +55,13 @@ public class MzatlasDatabaseSelectionParameter extends
 
   public MzatlasDatabaseSelectionParameter() {
     super("mzatlas databases", """
-        The mzatlas databases to search: ALL installed databases (default), group names such as \
-        ALL_MS2 or open, or single databases. Each query only uses the selected databases that \
-        are unlocked and hold its spectrum type and polarity. Include low resolution MS2 (on by \
-        default) also searches their ion trap and triple quadrupole MS2 libraries at integer m/z; \
-        hits of a compound found in an accurate-mass library keep that spectrum. Include NC also \
-        returns open-library spectra whose license forbids commercial use (CC BY-NC); each hit \
-        names its license and contributor. Install databases under Tools > Libraries > mzatlas \
-        databases. Off searches the imported spectral libraries only.""",
+            The mzatlas databases to search:
+            ALL installed databases (default), group names such as ALL_MS2, or single databases.
+            Each query only uses the selected databases that are unlocked and hold its spectrum type and polarity.
+            Include low resolution MS2 (on by default) searches at integer m/z resolution.
+            Include NC also returns open-library spectra whose license forbids commercial use (e.g., CC BY-NC).
+            Install databases under Tools > Libraries > mzatlas databases.
+            Off searches the imported spectral libraries only.""",
         MzatlasSelection.of(List.of(ALL)));
   }
 
