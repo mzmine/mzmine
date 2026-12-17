@@ -133,12 +133,28 @@ public class SpectralLibraryEntryFactory {
   }
 
   /**
-   * General spectral library creation independent of this factories internal state
+   * @param storage storage for memory-mapped data points, if used
+   * @param fields  spectrum metadata, if provided
+   * @param dps     spectrum data points
+   * @return the entry
    */
-  public static SpectralLibraryEntry create(@Nullable MemoryMapStorage storage,
-      Map<DBEntryField, Object> fields, DataPoint[] dps) {
-    double[][] data = DataPointUtils.getDataPointsAsDoubleArray(dps);
-    return new SpectralDBEntry(storage, data[0], data[1], fields);
+  public static @NotNull SpectralLibraryEntry create(@Nullable final MemoryMapStorage storage,
+      @Nullable final Map<DBEntryField, Object> fields, @NotNull final DataPoint[] dps) {
+    return create(storage, fields, dps, null);
+  }
+
+  /**
+   * @param storage storage for memory-mapped data points, if used
+   * @param fields  spectrum metadata, if provided
+   * @param dps     spectrum data points
+   * @param library the source library, if known
+   * @return the entry
+   */
+  public static @NotNull SpectralLibraryEntry create(@Nullable final MemoryMapStorage storage,
+      @Nullable final Map<DBEntryField, Object> fields, @NotNull final DataPoint[] dps,
+      @Nullable final SpectralLibrary library) {
+    final double[][] data = DataPointUtils.getDataPointsAsDoubleArray(dps);
+    return new SpectralDBEntry(storage, data[0], data[1], fields, library);
   }
 
   /**

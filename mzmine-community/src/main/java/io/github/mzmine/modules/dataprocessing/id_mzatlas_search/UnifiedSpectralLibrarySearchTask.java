@@ -50,11 +50,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The spectral library search: searches the selected imported spectral libraries
- * ({@link LegacyLibrarySearch}), then the mzatlas databases ({@link MzatlasDatabasesHooks}), and
- * finally orders each row's spectral library matches by annotation quality (AQS), as the feature
- * list's annotation sorting ranks them. Either source is skipped when it has nothing to search;
- * with neither the task fails.
+ * Searches the selected imported spectral libraries ({@link LegacyLibrarySearch}) and then the
+ * mzatlas databases ({@link MzatlasDatabasesHooks}). Then sorts the matches of each row by
+ * annotation quality. Fails if there is neither a library nor a database to search.
  */
 public class UnifiedSpectralLibrarySearchTask extends AbstractFeatureListTask {
 
@@ -115,8 +113,10 @@ public class UnifiedSpectralLibrarySearchTask extends AbstractFeatureListTask {
   }
 
   /**
-   * The selected imported libraries; empty if none are selected or imported. Asks to import
-   * selected library files that are missing.
+   * Returns the selected imported libraries. Asks to import missing library files in the GUI and
+   * sets an error if they are not imported.
+   *
+   * @return the libraries, empty if none are selected or imported
    */
   private @NotNull List<SpectralLibrary> selectedLibraries() {
     try {
@@ -129,11 +129,11 @@ public class UnifiedSpectralLibrarySearchTask extends AbstractFeatureListTask {
   }
 
   /**
-   * The search of the mzatlas databases from the registered {@link MzatlasDatabasesHooks}.
+   * Creates the search of the mzatlas databases with the registered {@link MzatlasDatabasesHooks}.
    *
    * @param librariesSearched whether imported libraries are searched too
-   * @return the task, or {@code null} if the databases are not selected or none can be searched,
-   * which is always the case without mzmine pro
+   * @return the task, or {@code null} if no database is selected or can be searched, e.g., in
+   * mzmine community
    */
   private @Nullable Task createMzatlasSearch(final boolean librariesSearched) {
     if (!parameters.getValue(UnifiedSpectralLibrarySearchParameters.databases)) {
@@ -146,10 +146,10 @@ public class UnifiedSpectralLibrarySearchTask extends AbstractFeatureListTask {
   }
 
   /**
-   * Runs one step on this thread.
+   * Runs one step on this thread. A failed step fails this task.
    *
-   * @return whether to go on: false if the step failed, which fails this task, or either was
-   * canceled
+   * @param task the step
+   * @return false if the step failed or this task or the step was canceled
    */
   private boolean runStep(@NotNull final Task task) {
     step = task;
@@ -168,8 +168,10 @@ public class UnifiedSpectralLibrarySearchTask extends AbstractFeatureListTask {
   }
 
   /**
-   * Orders a row's spectral library matches best first by annotation quality (AQS), with the
-   * feature list's annotation sort order. Equally ranked matches keep their order.
+   * Sorts the spectral library matches of a row by annotation quality, best first, with the sort
+   * order of the feature list. Equal matches keep their order.
+   *
+   * @param row the row
    */
   static void sortByAnnotationQuality(@NotNull final FeatureListRow row) {
     final List<SpectralDBAnnotation> matches = row.getSpectralLibraryMatches();

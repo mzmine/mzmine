@@ -35,67 +35,53 @@ import io.github.mzmine.parameters.parametertypes.submodules.ParameterSetParamet
 import io.github.mzmine.parameters.parametertypes.tolerances.MZToleranceParameter;
 
 /**
- * MS2 cosine identity, and the parameters every algorithm shares: the minimum matched signals and
- * similarity, one pair for both data kinds, and the m/z tolerance.
+ * Parameters of MS2 cosine identity. Also defines the minimum matched signals, minimum similarity
+ * and m/z tolerance that all algorithms share.
  */
 public class MzatlasCosineParameters extends SimpleParameterSet {
 
   /**
-   * The MS2 default of the query signal filters: removes the residual precursor ±10, as in spectral
-   * networking. Auto identity uses it for its MS2 queries.
+   * Default MS2 signal filter, as in spectral networking. Removes the residual precursor. Also used
+   * by Auto identity.
    */
   static final SpectralSignalFilter MS2_SIGNAL_FILTER = SpectralSignalFilter.DEFAULT;
 
-  /**
-   * Cleans the MS2 query spectra (residual precursor, intensity crop), as in spectral networking.
-   */
+  /** Signal filters of the MS2 query spectra, as in spectral networking. */
   public static final ParameterSetParameter<SignalFiltersParameters> signalFilters = new ParameterSetParameter<>(
       SignalFiltersParameters.NAME, SignalFiltersParameters.DESCRIPTION,
       ((SignalFiltersParameters) new SignalFiltersParameters().cloneParameterSet()).setValue(
           MS2_SIGNAL_FILTER));
 
-  /**
-   * Default of the minimum matched signals, 3, for both data kinds: against NIST26, MS/MS identity
-   * at a 0.7 cosine found 5.4 points more correct top hits with 3 matched signals than with 4, at
-   * 1.6 points less precision (mzatlas doc 10 step 10b.5); on NIST26 EI 3 to 8 made no difference
-   * (mzatlas doc 10 §4).
-   */
+  /** Default minimum matched signals for GC-EI and MS2, chosen in a benchmark on NIST libraries. */
   static final int MIN_MATCHED_SIGNALS = 3;
 
-  /**
-   * Shared by all algorithms and both data kinds; mzatlas applies it in the engine.
-   */
+  /** Minimum matched signals, shared by all algorithms and both data kinds. */
   public static final IntegerParameter minMatchedSignals = new IntegerParameter(
       "Minimum matched signals",
       "Minimum number of matched signals between the query and a library spectrum for a reported match.",
       MIN_MATCHED_SIGNALS, 1, null);
 
   /**
-   * The similarity presets, the usual MS2 cosine thresholds; the default 0.7 is measured (mzatlas
-   * doc 10 §4). GC-EI applies them to the match factor on the same 0-1 scale: on held-out NIST26
-   * mainlib spectra (mzatlas doc 10 step 10d) precision was 0.70 at a match factor of 0.65 and 0.75
-   * at 0.75, at recall@1 0.82 and 0.81.
+   * Presets of the minimum similarity, the usual MS2 cosine thresholds. GC-EI uses them for the
+   * match factor, which has the same 0-1 scale.
    */
   static final double SIMILARITY_STRICT = 0.8, SIMILARITY_DEFAULT = 0.7, SIMILARITY_OPEN = 0.6;
 
   /**
-   * Shared by all algorithms and both data kinds: what a match must reach, the cosine for MS2 and
-   * the identity match factor for GC-EI, before the retention index ranking penalty (mzatlas doc 03
-   * §3). mzatlas applies it in the engine.
+   * Minimum similarity, shared by all algorithms: the cosine for MS2 and the match factor for
+   * GC-EI. Applied before the retention index penalty.
    */
   public static final MzatlasThresholdParameter minSimilarity = MzatlasThresholdParameter.similarity(
       "Minimum similarity", """
           Minimum similarity (0-1) of a reported match: a preset or a manual value. MS2 matches \
           are scored by the cosine, GC-EI matches by the identity match factor (at nominal mass \
           the composite of the cosine and the agreement of neighboring signal ratios). With "Rank by \
-          RI", a GC-EI match is compared before the RI penalty, which lowers only its rank and \
-          the similarity shown.""",
+          RI", the RI penalty lowers only the rank of a GC-EI match, not its similarity.""",
       SIMILARITY_STRICT, SIMILARITY_DEFAULT, SIMILARITY_OPEN);
 
   /**
-   * Shared by all algorithms, for the precursor m/z of MS2 queries and the fragment signals. Auto
-   * resolves to {@code null}, the tolerances of the data, which depend on the data kind, the
-   * resolution and each mzatlas database.
+   * m/z tolerance of the MS2 precursor and the fragment signals, shared by all algorithms. Auto
+   * uses default tolerances that depend on the data kind, the resolution and the library.
    */
   public static final MZToleranceOrAutoParameter mzTolerance = new MZToleranceOrAutoParameter(
       new MZToleranceParameter("m/z tolerance", """

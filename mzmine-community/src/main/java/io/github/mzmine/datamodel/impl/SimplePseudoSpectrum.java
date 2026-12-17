@@ -33,6 +33,7 @@ import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.impl.masslist.ScanPointerMassList;
 import io.github.mzmine.datamodel.msms.MsMsInfo;
+import io.github.mzmine.datamodel.utils.UniqueIdSupplier;
 import io.github.mzmine.modules.io.projectload.version_3_0.CONST;
 import io.github.mzmine.util.ParsingUtils;
 import java.util.List;
@@ -70,8 +71,9 @@ public class SimplePseudoSpectrum extends SimpleScan implements PseudoSpectrum {
 
     final int mslevel = Integer.parseInt(reader.getAttributeValue(null, CONST.XML_MSLEVEL_ATTR));
     final float rt = Float.parseFloat(reader.getAttributeValue(null, CONST.XML_RT_ATTR));
-    final PseudoSpectrumType type = PseudoSpectrumType.valueOf(
-        reader.getAttributeValue(null, XML_PSEUDO_SPECTRUM_TYPE_ATTR));
+    final PseudoSpectrumType type = UniqueIdSupplier.parseOrElse(
+        reader.getAttributeValue(null, XML_PSEUDO_SPECTRUM_TYPE_ATTR), PseudoSpectrumType.values(),
+        PseudoSpectrumType.LC_DIA);
     final PolarityType polarity = PolarityType.valueOf(
         reader.getAttributeValue(null, CONST.XML_POLARITY_ATTR));
     final String scanDef = ParsingUtils.readNullableString(
@@ -112,7 +114,7 @@ public class SimplePseudoSpectrum extends SimpleScan implements PseudoSpectrum {
     writer.writeAttribute(CONST.XML_RT_ATTR, String.valueOf(getRetentionTime()));
     writer.writeAttribute(CONST.XML_RAW_FILE_ELEMENT, getDataFile().getName());
     writer.writeAttribute(CONST.XML_POLARITY_ATTR, getPolarity().name());
-    writer.writeAttribute(XML_PSEUDO_SPECTRUM_TYPE_ATTR, pseudoSpectrumType.name());
+    writer.writeAttribute(XML_PSEUDO_SPECTRUM_TYPE_ATTR, pseudoSpectrumType.getUniqueID());
     writer.writeAttribute(CONST.XML_SCAN_DEF_ATTR,
         ParsingUtils.parseNullableString(getScanDefinition()));
     if (getMsMsInfo() != null) {

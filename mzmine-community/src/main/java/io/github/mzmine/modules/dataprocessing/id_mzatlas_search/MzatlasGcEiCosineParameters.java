@@ -32,13 +32,9 @@ import io.github.mzmine.parameters.parametertypes.submodules.ParameterSetParamet
 import io.github.mzmine.util.scans.similarity.impl.mzatlas.GcEiMassResolution;
 
 /**
- * GC-EI cosine identity: the resolution of the data, signal filters without a precursor removal,
- * and the shared parameters of {@link MzatlasCosineParameters}: the minimum matched signals, the
- * minimum similarity, which GC-EI applies to the identity match factor (NIST's MF on the cosine's
- * 0-1 scale, which separates right from wrong GC-EI top hits better than the cosine, mzatlas doc
- * 10 §4), and the m/z tolerance, here for the fragments only. Queries have no precursor m/z.
- * Imported libraries are matched with the same match factor (mzmine's mzatlas GC-EI identity
- * function).
+ * Parameters of GC-EI cosine identity. Adds the GC-EI resolution and signal filters without
+ * precursor removal to the shared parameters of {@link MzatlasCosineParameters}. The minimum
+ * similarity applies to the match factor (0-1 scale) and the m/z tolerance to the fragments only.
  */
 public class MzatlasGcEiCosineParameters extends SimpleParameterSet {
 
@@ -46,12 +42,10 @@ public class MzatlasGcEiCosineParameters extends SimpleParameterSet {
       "GC-EI resolution", """
       Resolution of the GC-EI data. High-resolution data is matched at high resolution against \
       high-resolution libraries; nominal-mass libraries such as NIST EI are always matched at \
-      nominal mass. Detect looks at the m/z precision of the GC-EI spectra.""",
-      GcEiMassResolution.values(), GcEiMassResolution.DETECT);
+      nominal mass. Auto looks at the m/z precision of the GC-EI spectra.""",
+      GcEiMassResolution.values(), GcEiMassResolution.AUTO);
 
-  /**
-   * Cleans the GC-EI query spectra (intensity crop); named as the MS2 signal filters.
-   */
+  /** Signal filters of the GC-EI query spectra, with the same name as the MS2 signal filters. */
   public static final ParameterSetParameter<GcEiSignalFiltersParameters> signalFilters = new ParameterSetParameter<>(
       SignalFiltersParameters.NAME, SignalFiltersParameters.DESCRIPTION,
       GcEiSignalFiltersParameters.createDefault());

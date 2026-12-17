@@ -5,25 +5,23 @@ import java.util.function.IntPredicate;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Candidate generation of the mzatlas engine for nominal-mass GC-EI identity search (mzatlas doc
- * 03 §2c, nominal index format v6), built in memory from library spectra.
+ * In-memory index of library spectra that quickly selects candidates for the nominal-mass GC-EI
+ * identity search. Only the candidates are then scored exactly with {@link GcEiScorer}.
  * <p>
- * Each library spectrum is summed to integer m/z and stored, per integer mass, as one byte: its
- * {@code I^0.5} relative to the spectrum's largest, quantized to 1-255. A query adds, per mass,
- * the bytes of every spectrum times an integer coefficient (its {@code m^1 × I^0.5} weight times
- * the mass, scaled so a sum fits 32 bits) and counts the masses each spectrum shares. A spectrum's
- * approximate score is the cosine of the stored bytes; the spectra sharing at least
- * {@code minShared} masses are ranked by it (then by position) and the best {@code cap} are the
- * candidates of the exact rescore. The caller's filter is tested only for a spectrum that would
- * enter the candidates, so filtered spectra never take a place under the cap.
+ * Each library spectrum is summed to integer m/z. For each mass, the index stores {@code I^0.5}
+ * relative to the largest peak as one byte (1-255). The approximate score of a library spectrum is
+ * the cosine of the {@code m^1 × I^0.5} weights, with the library intensities taken from the
+ * stored bytes. Spectra that share at least {@code minShared} masses with the query are ranked by
+ * this score, and the best {@code cap} spectra are the candidates.
  * <p>
- * Integer arithmetic makes the candidates independent of the block size and the thread, as in
- * the engine. Common masses are dense byte columns, the rest sorted lists of row and byte.
+ * The sums use integer arithmetic, so the candidates do not depend on block size or threads.
+ * Masses found in many spectra are stored as dense byte columns, the others as sorted lists of
+ * rows and bytes.
  */
 final class NominalGcEiIndex {
 
   /**
-   * Rows accumulated together; their sums stay in the cache.
+   * Number of rows (library spectra) summed together, so their sums stay in the CPU cache.
    */
   static final int BLOCK_ROWS = 16_384;
   /**
@@ -31,22 +29,21 @@ final class NominalGcEiIndex {
    */
   private static final int DENSE_DIVISOR = 8;
   /**
-   * Largest integer mass indexed; higher masses only count in the exact rescore.
+   * Largest indexed integer mass. Higher masses only count in the exact score.
    */
   static final int MAX_MASS = 65_535;
   /**
-   * Largest sum of a query's coefficients, so a row's sum stays at or below 2^32 - 1.
+   * Largest sum of the query coefficients, so the sum of a row fits into an unsigned 32-bit int.
    */
   private static final long COEFFICIENT_BUDGET = 0xFFFF_FFFFL / 255;
   /**
-   * The engine's GC-EI index build tolerance; the window is the looser of it and the search
-   * tolerance.
+   * Minimum m/z tolerance in Da to match query masses to indexed masses.
    */
   static final double BUILD_TOLERANCE_DA = 0.01;
 
   private final int rows;
   /**
-   * Inverse norm of each row for the {@code m^1} weighting.
+   * 1 / norm of the {@code m^1 × byte} weights of each row.
    */
   private final float[] inverseNorms;
   /**
@@ -54,7 +51,7 @@ final class NominalGcEiIndex {
    */
   private final int[] denseIndex;
   /**
-   * Per mass: start of its sparse postings ({@code mass + 1} is the end).
+   * Per mass: start of its sparse entries. The value at {@code mass + 1} is the end.
    */
   private final int[] sparseOffsets;
   private final byte[] dense;
@@ -80,7 +77,7 @@ final class NominalGcEiIndex {
   }
 
   /**
-   * Memory held by the index.
+   * @return the memory used by the index in bytes
    */
   long bytes() {
     return 4L * inverseNorms.length + 4L * denseIndex.length + 4L * sparseOffsets.length
@@ -88,14 +85,18 @@ final class NominalGcEiIndex {
   }
 
   /**
-   * The source of the library spectra: row {@code row}'s raw peaks.
+   * Source of the library spectra, one per row.
    */
   interface Spectra {
 
     int size();
 
     /**
-     * @return the number of peaks written into {@code buffers}, which grow as needed
+     * Reads the peaks of one library spectrum.
+     *
+     * @param row     the row
+     * @param buffers receives the peaks, grows as needed
+     * @return the number of peaks
      */
     int peaks(int row, @NotNull PeakBuffers buffers);
   }
@@ -117,14 +118,17 @@ final class NominalGcEiIndex {
   }
 
   /**
-   * Build the index of all library spectra.
+   * Builds the index of all library spectra.
+   *
+   * @param spectra the library spectra
+   * @return the index
    */
   @NotNull
   static NominalGcEiIndex build(@NotNull final Spectra spectra) {
     final int rows = spectra.size();
     final GcEiScorer sums = new GcEiScorer(true);
     final PeakBuffers buffers = new PeakBuffers();
-    // first pass: each row's masses and bytes, flat
+    // first pass: masses and bytes of all rows in flat arrays
     final int[] rowStart = new int[rows + 1];
     char[] flatMass = new char[Math.max(16, rows * 64)];
     byte[] flatByte = new byte[flatMass.length];
@@ -226,19 +230,19 @@ final class NominalGcEiIndex {
   }
 
   /**
-   * Per-thread scratch of candidate selection.
+   * Reusable buffers of one thread for the candidate selection.
    */
   static final class Scratch {
 
     final int[] sums = new int[BLOCK_ROWS];
     final int[] shared = new int[BLOCK_ROWS];
     final byte[] hit = new byte[BLOCK_ROWS];
-    // query plan
+    // one term per indexed mass that the query reaches
     int[] termMass = new int[64];
     int[] termCoefficient = new int[64];
     boolean[] termCounts = new boolean[64];
     int[] termCursor = new int[64];
-    // windows that count their shared rows in a presence pass: columns per window, flat
+    // query peaks that count shared masses in a separate pass: their indexed masses, flat
     int[] presenceStart = new int[64];
     int[] presenceMass = new int[64];
     int[] presenceCursor = new int[64];
@@ -295,22 +299,22 @@ final class NominalGcEiIndex {
   }
 
   /**
-   * The candidates of a query.
+   * Selects the candidates for a query.
    *
-   * @param query     the query's integer masses ascending (after its lower m/z bound) and their
-   *                  intensities
+   * @param query     the integer masses of the prepared query, ascending
+   * @param intensity the intensities of the query masses
    * @param n         number of query masses
-   * @param tolerance search tolerance
-   * @param minShared shared masses a candidate needs
-   * @param cap       most candidates, 0 for all
-   * @param admitted  the caller's filter, tested before a row enters the candidates
-   * @param scratch   per-thread scratch
-   * @return candidate rows, best approximate score first (then ascending row)
+   * @param tolerance m/z tolerance of the search
+   * @param minShared minimum number of masses shared with the query
+   * @param cap       maximum number of candidates, 0 for no limit
+   * @param admitted  filter of the caller, only tested for rows that would become candidates
+   * @param scratch   buffers of the calling thread
+   * @return the candidate rows, best approximate score first, then by row
    */
   int[] candidates(final double[] query, final float[] intensity, final int n,
       @NotNull final GcEiScorer.Tolerance tolerance, final int minShared, final int cap,
       @NotNull final IntPredicate admitted, @NotNull final Scratch scratch) {
-    // the query's m^1 × I^0.5 weights and norm
+    // query weights m^1 × I^0.5 and their norm
     double sumSquares = 0;
     scratch.ensureWindows(n);
     final double[] weight = new double[n];
@@ -323,7 +327,8 @@ final class NominalGcEiIndex {
     if (!(Double.isFinite(norm) && norm > 0)) {
       return new int[0];
     }
-    // (column mass, window, value) for every column a window reaches
+    // one entry (indexed mass, window, value) for each indexed mass within the tolerance window of
+    // a query peak. The window is the index of the query peak.
     int entries = 0;
     boolean ordered = true;
     long previous = Long.MIN_VALUE;
@@ -358,7 +363,7 @@ final class NominalGcEiIndex {
     if (!ordered) {
       sortEntries(scratch, entries);
     }
-    // merge entries per column: value, windows, first window
+    // merge the entries of each indexed mass into one term
     int terms = 0;
     scratch.ensureTerms(entries);
     final double[] termValue = new double[entries];
@@ -395,7 +400,7 @@ final class NominalGcEiIndex {
       scratch.termCounts[t] = counts;
       scratch.termCoefficient[t] = (int) Math.max(1L, (long) Math.floor(termValue[t] * lambda));
     }
-    // every other window counts its shared rows in a presence pass
+    // the other windows count shared rows in a separate pass, so each counts once per row
     int presence = 0;
     int presenceWindows = 0;
     for (int window = 0; window < n; window++) {
@@ -491,7 +496,8 @@ final class NominalGcEiIndex {
           shared[r] += hit[r];
         }
       }
-      // selection: (score desc, row asc), the caller's filter only for rows entering
+      // select by score descending, then row ascending. The caller's filter is only tested for
+      // rows that would enter.
       for (int r = 0; r < len; r++) {
         final int sum = sums[r];
         if (sum == 0 || shared[r] < threshold) {
@@ -548,14 +554,21 @@ final class NominalGcEiIndex {
   }
 
   /**
-   * Whether (score, row) ranks before (otherScore, otherRow): larger score, then smaller row.
+   * Checks if (score, row) ranks before (otherScore, otherRow): larger score first, then smaller
+   * row.
+   *
+   * @param score      score of the first candidate
+   * @param row        row of the first candidate
+   * @param otherScore score of the second candidate
+   * @param otherRow   row of the second candidate
+   * @return true if the first candidate ranks before the second
    */
   private static boolean better(final float score, final int row, final float otherScore,
       final int otherRow) {
     return score > otherScore || (score == otherScore && row < otherRow);
   }
 
-  // max-heap of the worst candidate at the top
+  // heap of the candidates with the worst one at the top
 
   private static void heapPush(final Scratch s, final int size, final int row, final float score) {
     int i = size;

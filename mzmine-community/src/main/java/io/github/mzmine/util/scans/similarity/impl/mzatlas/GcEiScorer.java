@@ -4,26 +4,26 @@ import java.util.Arrays;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * The exact GC-EI identity score of the mzatlas engine (profiles {@code gc-ei-lowres-v2} and
- * {@code gc-ei-highres-v2}, mzatlas doc 03 §3): greedy one-to-one alignment, best pair first, of
- * {@code m^1 × I^0.5} weighted peaks, the cosine, and for nominal mass the Stein & Scott composite
- * in NIST's form. Both sides are prepared alike: summed to integer m/z for nominal mass, then the
- * peaks below the lower m/z bound (the query's scan start) are left out of the match and the norms.
+ * Computes the GC-EI identity score of mzatlas. Peaks are weighted by {@code m^1 × I^0.5} and
+ * paired one to one within the m/z tolerance, starting with the pair of the largest weight
+ * product. The score is the cosine of the weights. At nominal mass, the Stein & Scott composite
+ * score is also computed, as in NIST MS Search.
  * <p>
- * Intensities are read as {@code float}, as the engine stores them, so scores agree with the
- * engine to floating-point summation order.
+ * Query and library spectra are prepared the same way. At nominal mass, peaks are summed to integer
+ * m/z. Peaks below the scan start of the query are left out. Intensities are read as {@code float}
+ * so that the scores match the mzatlas engine.
  * <p>
- * One scorer holds the buffers of one thread; prepare the query once, then score each library
+ * Not thread safe, use one scorer per thread. Prepare the query once, then score each library
  * spectrum against it.
  */
 final class GcEiScorer {
 
   /**
-   * The m/z power of the identity weighting {@code m^a × I^b} (since 20 November 2026).
+   * The m/z exponent a of the peak weight {@code m^a × I^b}.
    */
   static final double MZ_POWER = 1d;
   /**
-   * The intensity power of the identity weighting.
+   * The intensity exponent b of the peak weight {@code m^a × I^b}.
    */
   static final double INTENSITY_POWER = 0.5d;
 
@@ -31,14 +31,13 @@ final class GcEiScorer {
   private final double mzPower;
   private final double intensityPower;
 
-  // integer sums scratch
+  // buffers of the integer m/z sums
   private long[] sortKeys = new long[0];
   private double[] sumMz = new double[0];
   private float[] sumIntensity = new float[0];
 
-  // library side
   private final Side library = new Side();
-  // pair search scratch
+  // buffers of the pair search
   private double[] pairContribution = new double[0];
   private int[] pairQuery = new int[0];
   private int[] pairLibrary = new int[0];
@@ -46,17 +45,26 @@ final class GcEiScorer {
   private int[] pairOrderScratch = new int[0];
   private boolean[] usedQuery = new boolean[0];
   private boolean[] usedLibrary = new boolean[0];
-  // matched pairs (library m/z order for the ratio term)
+  // matched pairs, sorted by library m/z for the ratio term
   private int[] matchedQuery = new int[0];
   private int[] matchedLibrary = new int[0];
 
   /**
-   * @param nominal sum both sides to integer m/z and compute the composite
+   * Creates a scorer with the default peak weights.
+   *
+   * @param nominal true to sum peaks to integer m/z and compute the composite score
    */
   GcEiScorer(final boolean nominal) {
     this(nominal, MZ_POWER, INTENSITY_POWER);
   }
 
+  /**
+   * Creates a scorer with custom peak weights {@code m^a × I^b}.
+   *
+   * @param nominal        true to sum peaks to integer m/z and compute the composite score
+   * @param mzPower        the m/z exponent a
+   * @param intensityPower the intensity exponent b
+   */
   GcEiScorer(final boolean nominal, final double mzPower, final double intensityPower) {
     this.nominal = nominal;
     this.mzPower = mzPower;
@@ -68,8 +76,8 @@ final class GcEiScorer {
   }
 
   /**
-   * One side of the score: its peaks in ascending m/z as the score sees them, their raw
-   * intensities and weights, the norm and the sum of the weights.
+   * A prepared spectrum (query or library): the peaks in ascending m/z with their intensities and
+   * weights, the norm and the sum of the weights.
    */
   static final class Side {
 
@@ -103,27 +111,27 @@ final class GcEiScorer {
   }
 
   /**
-   * The prepared query: its side and the tolerance window at each peak.
+   * A prepared query spectrum with the m/z tolerance window at each peak.
    */
   static final class PreparedQuery {
 
     final Side side = new Side();
     double[] window = new double[0];
     /**
-     * Whether every window is narrower than 1 Da and both sides are integer m/z: then only equal
-     * masses pair and the alignment is a merge.
+     * True if both spectra have integer m/z and all windows are below 1 Da. Then only equal masses
+     * pair, and a simple merge finds all pairs.
      */
     boolean integerMerge;
   }
 
   /**
-   * Prepare a query spectrum.
+   * Prepares a query spectrum.
    *
    * @param mz        m/z values, any order
    * @param intensity intensities
    * @param n         number of peaks to read
    * @param minMz     lower m/z bound (scan start), 0 for none
-   * @param tolerance window at each m/z
+   * @param tolerance m/z tolerance
    * @param query     receives the prepared query
    */
   void prepareQuery(final double[] mz, final double[] intensity, final int n, final double minMz,
@@ -145,9 +153,15 @@ final class GcEiScorer {
   }
 
   /**
-   * Prepare one side: integer-m/z sums for nominal mass, then without the peaks below
-   * {@code minMz}, weighted. Peaks without a positive intensity (and, under integer sums, without
-   * a positive integer m/z) do not count.
+   * Prepares a spectrum. At nominal mass, sums the peaks to integer m/z. Then removes peaks below
+   * {@code minMz} and computes the weights. Peaks without a positive intensity get weight 0, or are
+   * dropped at nominal mass.
+   *
+   * @param mz        m/z values, any order
+   * @param intensity intensities
+   * @param n         number of peaks to read
+   * @param minMz     lower m/z bound (scan start), 0 for none
+   * @param side      receives the prepared spectrum
    */
   void prepare(final double[] mz, final double[] intensity, final int n, final double minMz,
       @NotNull final Side side) {
@@ -156,13 +170,13 @@ final class GcEiScorer {
     if (nominal) {
       count = nominalSums(mz, intensity, n);
       for (int i = 0; i < count; i++) {
-        // reuse the sum buffers as input
+        // continue with the integer sums
         side.mz[i] = sumMz[i];
         side.intensity[i] = sumIntensity[i];
       }
     } else {
-      // accurate mass: ascending m/z, as the engine's pair search requires no order but the
-      // ratio term and matched signals read the library in m/z order
+      // high resolution: sort by m/z, since the ratio term and the matched signals read the
+      // library in m/z order
       final boolean ascending = isAscending(mz, n);
       if (ascending) {
         for (int i = 0; i < n; i++) {
@@ -192,7 +206,7 @@ final class GcEiScorer {
       if (bounded && !(peakMz >= minMz)) {
         continue;
       }
-      // accurate mass keeps a peak without positive intensity, weighted zero, as the engine does
+      // high resolution keeps peaks without positive intensity, with weight 0
       final double w = weight(peakMz, side.intensity[i]);
       side.mz[kept] = peakMz;
       side.intensity[kept] = side.intensity[i];
@@ -233,11 +247,15 @@ final class GcEiScorer {
   }
 
   /**
-   * Integer-m/z sums (mzatlas doc 03 §3): each m/z rounded to the nearest integer, peaks without a
-   * positive integer m/z or a positive intensity dropped, and the intensities of one integer summed
-   * in input order. Writes ascending integers into {@link #sumMz}, {@link #sumIntensity}.
+   * Sums peaks to integer m/z. Each m/z is rounded to the nearest integer, and the intensities at
+   * the same integer are summed in input order. Peaks without a positive integer m/z or a positive
+   * intensity are dropped. Writes the sums in ascending m/z to {@link #sumMz} and
+   * {@link #sumIntensity}.
    *
-   * @return the number of integers
+   * @param mz        m/z values, any order
+   * @param intensity intensities
+   * @param n         number of peaks to read
+   * @return the number of integer m/z values
    */
   int nominalSums(final double[] mz, final double[] intensity, final int n) {
     ensureSortKeys(n);
@@ -295,21 +313,22 @@ final class GcEiScorer {
   }
 
   /**
-   * The library side of the last {@link #score} call.
+   * @return the prepared library spectrum of the last {@link #score} call
    */
   Side library() {
     return library;
   }
 
   /**
-   * Score one library spectrum against the prepared query.
+   * Scores one library spectrum against the prepared query.
    *
    * @param query     prepared by {@link #prepareQuery}
    * @param mz        library m/z values
    * @param intensity library intensities
    * @param n         number of library peaks
-   * @param minMz     the query's lower m/z bound
+   * @param minMz     lower m/z bound of the query
    * @param pairs     whether to keep the matched pairs for {@link #matchedPairs()}
+   * @return the score
    */
   @NotNull
   GcEiScore score(@NotNull final PreparedQuery query, final double[] mz, final double[] intensity,
@@ -321,8 +340,9 @@ final class GcEiScorer {
   private int nMatched;
 
   /**
-   * @return [0] query, [1] library positions in the prepared sides of the last score, ascending by
-   * library m/z
+   * Returns the matched peaks of the last score.
+   *
+   * @return [0] query and [1] library peak indices in the prepared spectra, sorted by library m/z
    */
   int[][] matchedPairs() {
     return new int[][]{Arrays.copyOf(matchedQuery, nMatched),
@@ -341,8 +361,8 @@ final class GcEiScorer {
     double dot = 0, matchedQ = 0, matchedL = 0, matchedQSq = 0;
     int n = 0;
     if (prepared.integerMerge) {
-      // integer m/z on both sides and windows below 1 Da: only equal masses pair, each peak at
-      // most once, so the greedy alignment takes every pair; a merge finds them in m/z order
+      // integer m/z and windows below 1 Da: only equal masses pair, so the greedy alignment takes
+      // every pair. A merge finds them in m/z order.
       int j = 0;
       for (int i = 0; i < query.n && j < lib.n; i++) {
         final double a = query.mz[i];
@@ -416,9 +436,14 @@ final class GcEiScorer {
   }
 
   /**
-   * Stein & Scott composite ratio term: the mean, over consecutive matched peaks in library m/z
-   * order, of how well the adjacent-peak weight ratios of query and library agree, each folded
-   * into (0, 1]; 1 when no usable pair exists.
+   * Computes the ratio term of the Stein & Scott composite score. For each two neighboring matched
+   * peaks (in library m/z order), r is the weight ratio in the library divided by the weight ratio
+   * in the query. The term is the mean of min(r, 1/r).
+   *
+   * @param query the prepared query
+   * @param lib   the prepared library spectrum
+   * @param n     number of matched pairs
+   * @return the ratio term in (0, 1], or 1 if no neighboring peaks have positive weights
    */
   private double compositeRatio(final Side query, final Side lib, final int n) {
     double sum = 0;
@@ -439,8 +464,11 @@ final class GcEiScorer {
   }
 
   /**
-   * Every pair within the query peak's window, in the engine's generation order: query peaks
-   * ascending, then library peaks ascending.
+   * Collects all peak pairs within the tolerance window of the query peak. Pairs are ordered by
+   * query peak, then by library peak, both in ascending m/z.
+   *
+   * @param prepared the prepared query
+   * @return the number of pairs
    */
   private int collectPairs(final PreparedQuery prepared) {
     final Side query = prepared.side;
@@ -454,8 +482,8 @@ final class GcEiScorer {
       if (Double.isNaN(a) || Double.isNaN(t) || t < 0) {
         continue;
       }
-      // the bounds only select which library peaks the predicate tests, with a margin far wider
-      // than rounding; library ascending: resume the lower bound unless it went down
+      // the bounds, with a margin for rounding, only limit which library peaks are tested. The
+      // library is sorted, so the search resumes at the last start unless the bound decreased.
       final double margin = 1e-9 * (Math.abs(a) + t);
       final double low = a - t - margin;
       if (low < previousLow) {
@@ -483,7 +511,10 @@ final class GcEiScorer {
   }
 
   /**
-   * Stable order of the pairs by contribution descending; NaN last.
+   * Sorts the pairs by contribution (weight product), largest first and NaN last. The sort is
+   * stable.
+   *
+   * @param count number of pairs
    */
   private void sortPairs(final int count) {
     if (pairOrder.length < count) {
@@ -532,7 +563,11 @@ final class GcEiScorer {
   }
 
   /**
-   * Whether pair x sorts strictly before pair y: larger contribution first, NaN last.
+   * Checks if pair x sorts strictly before pair y: larger contribution first, NaN last.
+   *
+   * @param x index of the first pair
+   * @param y index of the second pair
+   * @return true if x sorts before y
    */
   private boolean before(final int x, final int y) {
     final double cx = pairContribution[x];
@@ -592,7 +627,7 @@ final class GcEiScorer {
   }
 
   /**
-   * A fragment tolerance: the window at an m/z.
+   * An m/z tolerance that returns the window half-width at an m/z.
    */
   @FunctionalInterface
   interface Tolerance {

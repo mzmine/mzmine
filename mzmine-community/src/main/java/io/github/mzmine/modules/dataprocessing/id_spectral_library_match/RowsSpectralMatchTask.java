@@ -112,7 +112,7 @@ public class RowsSpectralMatchTask extends AbstractTask {
   private final FragmentScanSelection fragmentScanSelection;
   // only used for single spectrum searches
   private final Double singleScanPrecursorMZ;
-  // optional filter of the query signals before matching, null to match the whole mass list
+  /** Filters the query signals before matching. Null to match the whole mass list. */
   private final @Nullable SpectralSignalFilter querySignalFilter;
   protected String librariesJoined = "";
   protected RTTolerance rtTolerance;
@@ -129,10 +129,12 @@ public class RowsSpectralMatchTask extends AbstractTask {
   // 13C, H, 2H or Cl
   private boolean needsIsotopePattern;
   private int minMatchedIsoSignals;
-  // a search prepared once for all queries, e.g., with a library index; null when the similarity
-  // function scores pairs only or an option changes spectra per pair
+  /**
+   * Library search prepared once for all queries, e.g., with an index. Null to compare each pair of
+   * spectra.
+   */
   private @Nullable LibrarySpectralSearch librarySearch;
-  // the m/z each raw data file's MS1 scans start at, for prepared searches
+  /** Lowest MS1 scan start m/z of each raw data file, used by the prepared library search. */
   private final Map<RawDataFile, Optional<Double>> scanStarts = new ConcurrentHashMap<>();
 
   /**
@@ -204,11 +206,15 @@ public class RowsSpectralMatchTask extends AbstractTask {
   }
 
   /**
+   * @param parameters        the {@link SpectralLibrarySearchParameters}
+   * @param rows              the rows to match
+   * @param moduleCallDate    the module call date
    * @param querySignalFilter filters the query signals before matching, e.g., to the most intense
-   *                          ones; null to match the whole mass list
+   *                          ones. Null to match the whole mass list
    */
-  public RowsSpectralMatchTask(ParameterSet parameters, @NotNull List<FeatureListRow> rows,
-      @NotNull Instant moduleCallDate, @Nullable SpectralSignalFilter querySignalFilter) {
+  public RowsSpectralMatchTask(@NotNull ParameterSet parameters,
+      @NotNull List<FeatureListRow> rows, @NotNull Instant moduleCallDate,
+      @Nullable SpectralSignalFilter querySignalFilter) {
     super(null, moduleCallDate); // no new data stored -> null
     this.parameters = parameters;
     this.rows = rows;
@@ -407,11 +413,13 @@ public class RowsSpectralMatchTask extends AbstractTask {
   }
 
   /**
-   * A search the similarity function prepares once for all queries, for example by indexing the
-   * library. Options that change the spectra of each pair (deisotoping, cropping to the overlap,
-   * removing the library precursor) keep the pairwise path.
+   * Prepares a library search once for all queries, e.g., with an index of the library. Not used
+   * with options that change the spectra of each pair: deisotoping, cropping to the overlap and
+   * removing the library precursor.
    *
-   * @return null to match pairwise with {@link SpectralSimilarityFunction#getSimilarity}
+   * @param entries the library entries
+   * @return the search, or null to compare each pair with
+   * {@link SpectralSimilarityFunction#getSimilarity}
    */
   private @Nullable LibrarySpectralSearch prepareLibrarySearch(
       @NotNull final List<SpectralLibraryEntry> entries) {
@@ -469,8 +477,13 @@ public class RowsSpectralMatchTask extends AbstractTask {
   }
 
   /**
-   * {@link #matchScan} through the prepared search: the prefilters admit entries, the search
-   * scores them.
+   * {@link #matchScan} with the prepared search. A single scan has no RI, like in the pairwise
+   * {@link #matchScan}.
+   *
+   * @param search                the prepared search
+   * @param entries               the library entries
+   * @param scan                  the query scan
+   * @param singleScanPrecursorMZ the precursor m/z of the scan, or null
    */
   private void matchScanPrepared(@NotNull final LibrarySpectralSearch search,
       @NotNull final List<SpectralLibraryEntry> entries, @NotNull final Scan scan,
@@ -500,7 +513,8 @@ public class RowsSpectralMatchTask extends AbstractTask {
   }
 
   /**
-   * The m/z the MS1 scans of the scan's raw data file start at, or null if unknown.
+   * @param scan a scan
+   * @return the lowest MS1 scan start m/z of the scan's raw data file, or null if unknown
    */
   private @Nullable Double scanStart(@NotNull final Scan scan) {
     final RawDataFile file = scan.getDataFile();
@@ -638,8 +652,13 @@ public class RowsSpectralMatchTask extends AbstractTask {
   }
 
   /**
-   * {@link #matchRowToLibraries} through the prepared search: the prefilters and the polarity
-   * check admit entries, the search scores them, and each entry keeps its best-scoring scan.
+   * {@link #matchRowToLibraries} with the prepared search. Each library entry keeps the match of
+   * its best scan.
+   *
+   * @param search  the prepared search
+   * @param entries the library entries
+   * @param row     the row to match
+   * @return the number of matches
    */
   private int matchRowPrepared(@NotNull final LibrarySpectralSearch search,
       @NotNull final List<SpectralLibraryEntry> entries, @NotNull final FeatureListRow row) {
@@ -773,8 +792,15 @@ public class RowsSpectralMatchTask extends AbstractTask {
   }
 
   /**
-   * The prefilters before spectra are scored: retention time, retention index, precursor m/z (not
-   * for MS1), and CCS.
+   * Checks the filters before spectra are scored: retention time, retention index, precursor m/z
+   * (not for MS1) and CCS.
+   *
+   * @param rowRT  the retention time of the query, or null
+   * @param rowRI  the retention index of the query, or null
+   * @param rowMZ  the precursor m/z of the query, or null
+   * @param rowCCS the CCS of the query, or null
+   * @param ident  the library entry
+   * @return true if the entry passes all filters
    */
   private boolean passesPrefilters(@Nullable Float rowRT, @Nullable Float rowRI,
       @Nullable Double rowMZ, @Nullable Float rowCCS, @NotNull SpectralLibraryEntry ident) {

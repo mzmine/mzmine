@@ -32,8 +32,8 @@ import io.github.mzmine.parameters.parametertypes.tolerances.RTTolerance;
 import io.github.mzmine.parameters.parametertypes.tolerances.RTToleranceParameter;
 
 /**
- * Retention time check of the spectral library search. Imported libraries compare their spectrum
- * RT; mzatlas databases are not checked yet.
+ * Retention time (RT) check of the spectral library search. Only applied to imported libraries,
+ * not yet to mzatlas databases.
  */
 public class RetentionTimeCheckParameters extends SimpleParameterSet {
 

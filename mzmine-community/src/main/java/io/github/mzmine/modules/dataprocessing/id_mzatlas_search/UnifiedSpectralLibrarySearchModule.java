@@ -37,9 +37,8 @@ import java.util.Collection;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Spectral library search of feature list rows against the spectral libraries imported into mzmine
- * and the mzatlas databases, in one task ({@link UnifiedSpectralLibrarySearchTask}). Matches are
- * stored as spectral library matches.
+ * Searches feature list rows against imported spectral libraries and mzatlas databases, see
+ * {@link UnifiedSpectralLibrarySearchTask}. Matches are added as spectral library matches.
  */
 public class UnifiedSpectralLibrarySearchModule extends AbstractProcessingModule {
 
@@ -61,8 +60,7 @@ public class UnifiedSpectralLibrarySearchModule extends AbstractProcessingModule
     if (featureLists.length == 0) {
       return ExitCode.OK;
     }
-    // One task owns all feature lists: library matching and the engine parallelise internally, so
-    // per-list tasks would only oversubscribe.
+    // decision: one task for all feature lists. The searches run in parallel internally.
     tasks.add(new UnifiedSpectralLibrarySearchTask(parameters, featureLists, moduleCallDate));
     return ExitCode.OK;
   }

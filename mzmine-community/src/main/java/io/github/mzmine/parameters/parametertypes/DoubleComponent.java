@@ -52,7 +52,7 @@ public class DoubleComponent extends FlowPane implements ValuePropertyComponent<
     this.maximum = maximum;
 
     textField = new TextField();
-    textFormatter = new TextFormatter<>(new FormatDoubleStringConverter(format));
+    textFormatter = new TextFormatter<>(FormatDoubleStringConverter.forEditing(format));
     FxTextFields.attachDelayedTextFormatter(textField, textFormatter);
 
     textField.setPrefWidth(inputsize);
@@ -68,6 +68,20 @@ public class DoubleComponent extends FlowPane implements ValuePropertyComponent<
 
   public void setText(String text) {
     textField.setText(text);
+  }
+
+  /**
+   * @return the current field value, including any edit awaiting the delayed formatter commit
+   */
+  public @Nullable Double getValue() {
+    return textFormatter.getValueConverter().fromString(getText());
+  }
+
+  /**
+   * @param value value to display in the editor, or null to clear it
+   */
+  public void setValue(final @Nullable Double value) {
+    setText(textFormatter.getValueConverter().toString(value));
   }
 
   public void setToolTipText(String toolTip) {

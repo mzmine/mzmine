@@ -33,8 +33,8 @@ class GcEiMassResolutionTest {
   void onlyDetectReadsTheSpectra() {
     final List<DataPoint[]> unit = List.<DataPoint[]>of(peaks(39.0, 51.0, 65.0));
     final List<DataPoint[]> exact = List.<DataPoint[]>of(peaks(39.0229, 51.0229, 65.0386));
-    Assertions.assertTrue(GcEiMassResolution.DETECT.isHighResolution(exact));
-    Assertions.assertFalse(GcEiMassResolution.DETECT.isHighResolution(unit));
+    Assertions.assertTrue(GcEiMassResolution.AUTO.isHighResolution(exact));
+    Assertions.assertFalse(GcEiMassResolution.AUTO.isHighResolution(unit));
     Assertions.assertFalse(GcEiMassResolution.NOMINAL.isHighResolution(exact));
     Assertions.assertTrue(GcEiMassResolution.HIGH_RESOLUTION.isHighResolution(unit));
   }

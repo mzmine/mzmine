@@ -31,12 +31,9 @@ import org.jetbrains.annotations.NotNull;
 import org.w3c.dom.Element;
 
 /**
- * m/z tolerance that is either estimated from the data ({@link AutoOrCustomOption#AUTO}) or defined
- * by the user ({@link AutoOrCustomOption#CUSTOM}). The module that uses this parameter performs the
- * estimation, see {@link MZToleranceOrAuto#tolerance()} for the stored value.
- * <p>
- * Replaces a plain {@link MZToleranceParameter}, whose saved values are still loaded as custom
- * tolerance, see {@link #loadValueFromXML(Element)}.
+ * m/z tolerance that is chosen by the module ({@link AutoOrCustomOption#AUTO}) or set by the user
+ * ({@link AutoOrCustomOption#CUSTOM}). Can replace a plain {@link MZToleranceParameter}: its saved
+ * values are loaded as custom tolerance.
  */
 public class MZToleranceOrAutoParameter extends
     ComboWithInputParameter<AutoOrCustomOption, MZToleranceOrAuto, MZToleranceParameter> {
@@ -70,8 +67,8 @@ public class MZToleranceOrAutoParameter extends
   }
 
   /**
-   * A plain {@link MZToleranceParameter} saved the tolerance without the selected attribute, e.g.,
-   * the ADAP chromatogram builder. Such values are loaded as custom tolerance.
+   * Also loads values saved by a plain {@link MZToleranceParameter}, which have no selected
+   * attribute, as custom tolerance.
    */
   @Override
   public void loadValueFromXML(final Element xmlElement) {

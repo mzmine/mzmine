@@ -18,11 +18,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Reads mzatlas database files. A {@code .mzatlas} file holds one database release, a folder named
- * after the database with its {@code manifest.json} and the files it lists (or the release at the
- * file's root), and is installed as it is. A {@code .mzatlas.zip} file is the compressed download
- * of one {@code .mzatlas} file; installing unpacks it. Only the manifest is read here; installing
- * checks every file ({@link MzatlasArchiveInstaller}).
+ * Reads mzatlas database files. A {@code .mzatlas} file holds one database with its
+ * {@code manifest.json}. A {@code .mzatlas.zip} file is a compressed {@code .mzatlas} file. Only the
+ * manifest is read here, {@link MzatlasArchiveInstaller} checks all files on install.
  */
 public final class MzatlasArchive {
 
@@ -42,7 +40,7 @@ public final class MzatlasArchive {
    * @param file a file
    * @return true if the file is an mzatlas database file, compressed or not
    */
-  public static boolean isArchive(@NotNull File file) {
+  public static boolean isMzatlasFile(@NotNull File file) {
     final String name = file.getName().toLowerCase(Locale.ROOT);
     return name.endsWith("." + EXTENSION) || name.endsWith(COMPRESSED_SUFFIX);
   }
@@ -56,19 +54,30 @@ public final class MzatlasArchive {
   }
 
   /**
-   * Read the release of an mzatlas database file.
+   * Reads the manifest of an mzatlas database file. Databases in a format that the bundled engine
+   * cannot read are marked as not installable.
    *
    * @param file a {@code .mzatlas} or {@code .mzatlas.zip} file
-   * @return its release; {@link MzatlasArchiveRelease#problem()} says why it cannot be installed
+   * @return the database; {@link MzatlasArchiveRelease#problem()} says why it cannot be installed
    * @throws IOException if the file is not readable or holds no valid manifest
    */
   public static @NotNull MzatlasArchiveRelease read(@NotNull File file) throws IOException {
-    return isCompressed(file) ? readCompressed(file) : readArchive(file);
+    final MzatlasArchiveRelease release =
+        isCompressed(file) ? readCompressed(file) : readArchive(file);
+    final MzatlasReleaseFormats formats = MzatlasDatabasesHooks.HOOKS.get()
+        .supportedReleaseFormats();
+    final String incompatible =
+        formats == null ? null : formats.compatibilityOf(release.manifest()).problem();
+    return incompatible == null ? release : release.withProblem(incompatible);
   }
 
   /**
-   * Read a {@code .mzatlas} file: exactly one release, every listed file present and not
-   * compressed, nothing else.
+   * Reads a {@code .mzatlas} file. It must hold exactly one database with all files of the
+   * manifest, not compressed, and no other files.
+   *
+   * @param archive the {@code .mzatlas} file
+   * @return the database
+   * @throws IOException if the file is not readable or holds no valid manifest
    */
   static @NotNull MzatlasArchiveRelease readArchive(@NotNull File archive) throws IOException {
     try (ZipFile zip = new ZipFile(archive)) {
@@ -127,8 +136,12 @@ public final class MzatlasArchive {
   }
 
   /**
-   * Read a {@code .mzatlas.zip} file: one {@code .mzatlas} file, of which only the start is
-   * unpacked here, since its manifest comes first.
+   * Reads a {@code .mzatlas.zip} file that holds one {@code .mzatlas} file. Only the start is
+   * unpacked, as the manifest comes first.
+   *
+   * @param file the {@code .mzatlas.zip} file
+   * @return the database
+   * @throws IOException if the file is not readable or holds no valid manifest
    */
   static @NotNull MzatlasArchiveRelease readCompressed(@NotNull File file) throws IOException {
     try (ZipFile zip = new ZipFile(file)) {
@@ -196,8 +209,9 @@ public final class MzatlasArchive {
   }
 
   /**
-   * @return the release folder prefix ("" or "folder/") if {@code name} is a release manifest at
-   * the root or one folder below it, otherwise {@code null}
+   * @param name a zip entry name
+   * @return the folder prefix ("" or "folder/") if the entry is a manifest at the root or one
+   * folder below, otherwise {@code null}
    */
   private static @Nullable String releasePrefix(@NotNull String name) {
     if (name.equals(MzatlasReleaseManifest.FILE_NAME)) {
@@ -212,8 +226,8 @@ public final class MzatlasArchive {
   }
 
   /**
-   * @return true for entries that zip tools add on their own: macOS resource forks in
-   * {@code __MACOSX/} and files or folders whose name starts with a dot
+   * @param name a zip entry name
+   * @return true for entries that zip tools add, like {@code __MACOSX/} and dot files
    */
   private static boolean isHidden(@NotNull String name) {
     for (final String segment : name.split("/")) {
@@ -225,7 +239,7 @@ public final class MzatlasArchive {
   }
 
   /**
-   * Read a small entry, failing if it is larger than {@code maxBytes}.
+   * Reads a small entry.
    *
    * @param zip      the zip file
    * @param entry    the entry

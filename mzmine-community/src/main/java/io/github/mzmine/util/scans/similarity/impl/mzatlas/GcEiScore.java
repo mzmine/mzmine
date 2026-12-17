@@ -1,31 +1,30 @@
 package io.github.mzmine.util.scans.similarity.impl.mzatlas;
 
 /**
- * The exact score of one library spectrum as the mzatlas engine reports it for GC-EI identity
- * search, in the engine's {@code float} precision.
+ * Score of one library spectrum in GC-EI identity search, in float precision like mzatlas. Signals
+ * are weighted by {@code m/z * sqrt(intensity)}.
  *
- * @param cosine           the weighted cosine ({@code Match.score})
- * @param matched          matched peaks
- * @param explainedQuery   matched share of the query's weights
- * @param explainedLibrary matched share of the library spectrum's weights
- * @param reverse          the reverse cosine: query peaks without a match left out
- * @param composite        the Stein & Scott composite in NIST's form (nominal mass), else the
+ * @param cosine           the weighted cosine
+ * @param matched          number of matched signals
+ * @param explainedQuery   matched share of the summed query weights, not of the raw intensity
+ * @param explainedLibrary matched share of the summed library weights, not of the raw intensity
+ * @param reverse          the reverse cosine: unmatched query signals are left out
+ * @param composite        the NIST composite score at nominal mass, else the cosine
+ * @param reverseComposite the composite of the reverse match at nominal mass, else the reverse
  *                         cosine
- * @param reverseComposite the composite of the reverse match (nominal mass), else the reverse
- *                         cosine
- * @param libraryPeaks     library peaks in the score
- * @param nominal          scored at nominal mass (composite)
+ * @param libraryPeaks     number of library signals in the score
+ * @param nominal          true if scored at nominal mass
  */
 public record GcEiScore(float cosine, int matched, float explainedQuery, float explainedLibrary,
                         float reverse, float composite, float reverseComposite, int libraryPeaks,
                         boolean nominal) {
 
   /**
-   * Weight of the composite in the engine's ranking {@code gc-ei-linear-v6}.
+   * Weight of the composite in the rank score.
    */
   static final float RANK_COMPOSITE_WEIGHT = 0.925f;
   /**
-   * Weight of the explained library intensity in {@code gc-ei-linear-v6}.
+   * Weight of the explained library weights in the rank score.
    */
   static final float RANK_EXPLAINED_LIBRARY_WEIGHT = 0.075f;
 
@@ -34,23 +33,22 @@ public record GcEiScore(float cosine, int matched, float explainedQuery, float e
   }
 
   /**
-   * NIST's identity match factor on the cosine's 0-1 scale (NIST MS Search shows it times 999):
-   * the composite at nominal mass, else the squared cosine ({@code Match.match_factor}).
+   * @return the match factor (0-1, NIST MS Search shows it times 999): the composite at nominal
+   * mass, else the squared cosine
    */
   public float matchFactor() {
     return Math.min(1f, nominal ? composite : cosine * cosine);
   }
 
   /**
-   * The reverse match factor (0-1) ({@code Match.reverse_match_factor}).
+   * @return the reverse match factor (0-1)
    */
   public float reverseMatchFactor() {
     return Math.min(1f, nominal ? reverseComposite : reverse * reverse);
   }
 
   /**
-   * The engine's rank score of GC-EI identity search ({@code gc-ei-linear-v6}): 0.925 composite and
-   * 0.075 explained library intensity, floored at 0.
+   * @return the rank score: 0.925 * composite + 0.075 * explained library weights, at least 0
    */
   public float rankScore() {
     return Math.max(0f,

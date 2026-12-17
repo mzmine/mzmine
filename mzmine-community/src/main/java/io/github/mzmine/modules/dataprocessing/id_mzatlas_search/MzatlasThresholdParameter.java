@@ -35,16 +35,13 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A match threshold picked from presets, each shown with its value ("Strict (0.80)"), or entered
- * by hand: only {@link Level#MANUAL} shows the number field. A saved preset stores its level, not
- * its value, so it follows later changes of the preset values.
+ * Match threshold that is a preset, shown with its value, e.g. "Strict (0.80)", or a manual value.
+ * Presets are saved by level, not by value, so they follow later changes of the preset values.
  */
 public class MzatlasThresholdParameter extends
     ComboWithInputParameter<MzatlasThresholdParameter.Option, MzatlasThresholdParameter.Value, DoubleParameter> {
 
-  /**
-   * The threshold levels. The unique ids are saved in batch files and must not change.
-   */
+  /** Threshold levels. The unique ids are saved in batch files and must not change. */
   public enum Level implements UniqueIdSupplier {
     STRICT("Strict"), DEFAULT("Default"), OPEN("Open"), MANUAL("Manual");
 
@@ -66,8 +63,11 @@ public class MzatlasThresholdParameter extends
   }
 
   /**
-   * One combo entry: its level, the preset value ({@code null} for {@link Level#MANUAL}), and the
-   * label with that value.
+   * Combo box entry.
+   *
+   * @param level  the threshold level
+   * @param preset the preset value, {@code null} for {@link Level#MANUAL}
+   * @param label  the label with the preset value
    */
   public record Option(@NotNull Level level, @Nullable Double preset,
                        @NotNull String label) implements UniqueIdSupplier {
@@ -84,13 +84,16 @@ public class MzatlasThresholdParameter extends
   }
 
   /**
-   * The selected option and the manual value, which is kept while a preset is selected.
+   * Value of the parameter.
+   *
+   * @param option the selected option
+   * @param manual the manual value, kept while a preset is selected
    */
   public record Value(@NotNull Option option, double manual) implements
       ComboWithInputValue<Option, Double> {
 
     /**
-     * The threshold in effect: the preset's value, or the manual one.
+     * @return the preset value, or the manual value for {@link Level#MANUAL}
      */
     public double threshold() {
       return option.preset() != null ? option.preset() : manual;
@@ -113,7 +116,14 @@ public class MzatlasThresholdParameter extends
   }
 
   /**
-   * A similarity threshold (0–1) with the strict, default, and open presets.
+   * Creates a similarity threshold (0-1) with the strict, default and open presets.
+   *
+   * @param name         the parameter name
+   * @param description  the parameter description
+   * @param strict       the strict preset
+   * @param defaultValue the default preset, also the default manual value
+   * @param open         the open preset
+   * @return the parameter, set to the default preset
    */
   static @NotNull MzatlasThresholdParameter similarity(@NotNull String name,
       @NotNull String description, double strict, double defaultValue, double open) {
@@ -133,21 +143,28 @@ public class MzatlasThresholdParameter extends
   }
 
   /**
-   * The option of {@code level}.
+   * @param level the threshold level
+   * @return the option of the level
    */
   public @NotNull Option option(@NotNull Level level) {
     return choices.stream().filter(option -> option.level() == level).findFirst().orElseThrow();
   }
 
   /**
-   * The value selecting the preset of {@code level}; the manual value stays the current one.
+   * Creates a value that selects a preset and keeps the current manual value.
+   *
+   * @param level the preset level
+   * @return the new value
    */
   public @NotNull Value preset(@NotNull Level level) {
     return new Value(option(level), value.manual());
   }
 
   /**
-   * The value selecting manual entry of {@code threshold}.
+   * Creates a value that selects a manual threshold.
+   *
+   * @param threshold the manual threshold
+   * @return the new value
    */
   public @NotNull Value manual(double threshold) {
     return new Value(option(Level.MANUAL), threshold);

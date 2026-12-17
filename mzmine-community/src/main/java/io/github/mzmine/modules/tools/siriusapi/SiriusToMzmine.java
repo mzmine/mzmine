@@ -101,8 +101,6 @@ public class SiriusToMzmine {
     annotation.put(CommentType.class,
         "Imported from Sirius. CSI score: %s".formatted(formats.score(structure.getCsiScore())));
     annotation.putIfNotNull(SiriusCsiScoreType.class, structure.getCsiScore().floatValue());
-//    annotation.putIfNotNull(DatabaseNameType.class,
-//        structure.getDbLinks().isEmpty() ? null : structure.getDbLinks().getFirst().getName());
     annotation.putIfNotNull(ALogPType.class, structure.getXlogP().floatValue());
 
     transferClassyfireAnnotations(structure, sirius, projectInfo, id, annotation);

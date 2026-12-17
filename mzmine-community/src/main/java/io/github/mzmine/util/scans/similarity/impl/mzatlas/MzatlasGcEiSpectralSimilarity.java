@@ -17,43 +17,37 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * GC-EI identity matching as the mzatlas engine searches its GC-EI databases (mzatlas doc 03,
- * profiles {@code gc-ei-lowres-v2} / {@code gc-ei-highres-v2}), so that imported spectral libraries
- * and mzatlas databases give the same scores for the same spectra:
+ * GC-EI identity matching with the same scores as the mzatlas GC-EI search, so imported libraries
+ * and mzatlas databases give the same score for the same spectra.
  * <ul>
- *   <li>at nominal mass both spectra are summed to integer m/z; signals below the query file's
- *   scan start are left out of both spectra and their norms, when the caller knows it;</li>
- *   <li>signals are weighted {@code m/z × √intensity} and aligned one to one, best pair first;</li>
- *   <li>a match needs the minimum matched signals and the match factor on the cosine's 0-1
- *   scale: at nominal mass NIST's composite, at high resolution the squared cosine;</li>
- *   <li>the score is the match factor, as mzatlas scores GC-EI matches.</li>
+ *   <li>At nominal mass, both spectra are summed to integer m/z.</li>
+ *   <li>Signals are weighted by {@code m/z * sqrt(intensity)} and matched one to one.</li>
+ *   <li>The score is the match factor (0-1): the NIST composite at nominal mass, the squared
+ *   cosine at high resolution.</li>
  * </ul>
- * The query is scored as given: the caller filters its signals as it filters queries sent to
- * mzatlas (the query signal filter of {@code RowsSpectralMatchTask}).
- * <p>
- * A library search ({@link #prepareLibrarySearch}) first builds the engine's candidate index at
- * nominal mass and rescores only the best {@value #CANDIDATE_CAP} spectra sharing at least
- * {@value #CANDIDATE_MIN_SHARED} masses with the query, as the engine does. At high resolution
- * every library spectrum is scored.
+ * A library search ({@link #prepareLibrarySearch}) at nominal mass uses an index to find the best
+ * {@value #CANDIDATE_CAP} candidates with at least {@value #CANDIDATE_MIN_SHARED} shared masses
+ * and only scores those. At high resolution, every library spectrum is scored.
  */
 public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
 
   public static final String NAME = "mzatlas GC-EI identity";
   /**
-   * The engine's candidate cap of GC-EI identity search.
+   * Maximum number of candidates scored per query.
    */
   static final int CANDIDATE_CAP = 500;
   /**
-   * Shared masses a candidate needs (the engine's candidate floor; at most the minimum matched
-   * signals).
+   * Minimum shared masses of a candidate, at most the minimum matched signals.
    */
   static final int CANDIDATE_MIN_SHARED = 3;
 
   private final GcEiMassResolution resolution;
   private final double minSimilarity;
   private final boolean useIndex;
-  // decision: scratch of pairwise matching is pooled on this function instead of in a ThreadLocal,
-  // so it is released with the function instead of staying in the long-lived worker threads
+  /**
+   * Reusable buffers for pairwise matching. decision: pooled here instead of in a ThreadLocal, so
+   * they are released with this function and not kept by the worker threads.
+   */
   private final ConcurrentLinkedQueue<Pairwise> pairwise = new ConcurrentLinkedQueue<>();
 
   /**
@@ -70,12 +64,12 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
   }
 
   /**
-   * @param resolution     {@link GcEiMassResolution#NOMINAL} or
-   *                       {@link GcEiMassResolution#HIGH_RESOLUTION}; callers resolve
-   *                       {@link GcEiMassResolution#DETECT} first
-   * @param minSimilarity  the minimum similarity (0-1) that the score, the match factor, must reach
-   * @param useIndex       whether a library search at nominal mass generates candidates with the
-   *                       index; otherwise it scores every library spectrum
+   * @param resolution    {@link GcEiMassResolution#NOMINAL} or
+   *                      {@link GcEiMassResolution#HIGH_RESOLUTION}. Callers resolve
+   *                      {@link GcEiMassResolution#AUTO} first
+   * @param minSimilarity the minimum match factor (0-1)
+   * @param useIndex      true to use the candidate index at nominal mass, false to score every
+   *                      library spectrum
    */
   MzatlasGcEiSpectralSimilarity(@NotNull final GcEiMassResolution resolution,
       final double minSimilarity, final boolean useIndex) {
@@ -88,11 +82,15 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
    * @return false only for {@link GcEiMassResolution#HIGH_RESOLUTION}
    */
   boolean isNominal() {
-    // assumption: an unresolved DETECT (only from a hand-edited batch) matches at nominal mass,
-    // as every GC-EI library mzatlas ships is nominal
+    // assumption: an unresolved AUTO (only from a hand-edited batch) matches at nominal mass
     return resolution != GcEiMassResolution.HIGH_RESOLUTION;
   }
 
+  /**
+   * Scores one pair of spectra. Unlike {@link #prepareLibrarySearch}, this has no scan start of the
+   * query file, so library signals below the scan start are not removed and the same pair may
+   * score lower.
+   */
   @Override
   public @Nullable SpectralSimilarity getSimilarity(final MZTolerance mzTol, final int minMatch,
       final DataPoint[] library, final DataPoint[] query) {
@@ -105,8 +103,8 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
       final double[][] lib = arrays(library);
       return match(state.scorer, state.query, lib[0], lib[1], library.length, 0d, minMatch);
     } finally {
-      // assumption: every pair prepares the scratch it reads, so a state left by a failed pair can
-      // be reused
+      // assumption: each pair overwrites the buffers it reads, so buffers of a failed pair can be
+      // reused
       pairwise.offer(state);
     }
   }
@@ -123,7 +121,7 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
    * @param dps a spectrum
    * @return [0] m/z, [1] intensities
    */
-  static double[][] arrays(@NotNull final DataPoint[] dps) {
+  static double @NotNull [][] arrays(@NotNull final DataPoint[] dps) {
     final double[][] arrays = new double[2][dps.length];
     for (int i = 0; i < dps.length; i++) {
       arrays[0][i] = dps[i].getMZ();
@@ -133,7 +131,8 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
   }
 
   /**
-   * The lower m/z bound of a query from its scan start: rounded at nominal mass, none when unknown.
+   * @param scanStartMz the lowest scanned m/z of the query file, or {@code null}
+   * @return the lowest m/z used for matching, rounded at nominal mass. 0 if unknown
    */
   double minMz(@Nullable final Double scanStartMz) {
     if (scanStartMz == null || !Double.isFinite(scanStartMz) || scanStartMz <= 0) {
@@ -142,19 +141,30 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
     return isNominal() ? Math.round(scanStartMz) : scanStartMz;
   }
 
-  static GcEiScorer.Tolerance tolerance(@NotNull final MZTolerance mzTol) {
+  /**
+   * @param mzTol the m/z tolerance
+   * @return the tolerance for the scorer
+   */
+  static @NotNull GcEiScorer.Tolerance tolerance(@NotNull final MZTolerance mzTol) {
     return mzTol::getMzToleranceForMass;
   }
 
   /**
-   * Score the library spectrum against the prepared query.
+   * Scores a library spectrum against the prepared query.
    *
+   * @param scorer    the scorer
+   * @param query     the prepared query
+   * @param mz        the library m/z values
+   * @param intensity the library intensities
+   * @param n         the number of library signals
+   * @param minMz     the lowest m/z used for matching
+   * @param minMatch  the minimum matched signals
    * @return the similarity if the match passes the thresholds, else null
    */
   @Nullable
   SpectralSimilarity match(@NotNull final GcEiScorer scorer, @NotNull final PreparedQuery query,
-      final double[] mz, final double[] intensity, final int n, final double minMz,
-      final int minMatch) {
+      final double @NotNull [] mz, final double @NotNull [] intensity, final int n,
+      final double minMz, final int minMatch) {
     final GcEiScore score = scorer.score(query, mz, intensity, n, minMz, true);
     if (!accepted(score, minMatch)) {
       return null;
@@ -162,18 +172,29 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
     return similarity(score, query.side, scorer.library(), scorer.matchedPairs());
   }
 
+  /**
+   * @param score    the score of a library spectrum
+   * @param minMatch the minimum matched signals
+   * @return true if the score passes the minimum matched signals and the minimum similarity
+   */
   boolean accepted(@NotNull final GcEiScore score, final int minMatch) {
     return score.matched() >= minMatch && score.cosine() > 0f && !Float.isNaN(score.cosine())
-        // in float, as the engine compares its f32 match score with the f32 threshold mzmine sends
+        // compared in float precision like mzatlas
         && score.matchFactor() >= (float) minSimilarity;
   }
 
   /**
-   * The similarity with the scored signals of both spectra and their pairs.
+   * Creates the similarity with the scored signals of both spectra and the matched pairs.
+   *
+   * @param score   the score
+   * @param query   the scored query signals
+   * @param library the scored library signals
+   * @param pairs   [0] query indices, [1] library indices of the matched pairs
+   * @return the similarity
    */
   @NotNull
   static SpectralSimilarity similarity(@NotNull final GcEiScore score, @NotNull final Side query,
-      @NotNull final Side library, final int[][] pairs) {
+      @NotNull final Side library, final int @NotNull [] @NotNull [] pairs) {
     final DataPoint[] queryPeaks = dataPoints(query);
     final DataPoint[] libraryPeaks = dataPoints(library);
     final List<DataPoint[]> aligned = new ArrayList<>(pairs[0].length);
@@ -208,7 +229,7 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
   }
 
   /**
-   * Scratch of pairwise matching for one pair at a time, pooled in {@link #pairwise}.
+   * Buffers to match one pair at a time, pooled in {@link #pairwise}.
    */
   private record Pairwise(GcEiScorer scorer, PreparedQuery query) {
 

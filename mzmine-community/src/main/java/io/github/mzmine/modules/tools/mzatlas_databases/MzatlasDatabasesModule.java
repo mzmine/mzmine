@@ -37,11 +37,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The mzatlas database manager. Its parameters, the database folders and engine settings
- * ({@link MzatlasDatabasesParameters}), are kept with mzmine's configuration, so mzmine community
- * reads and extends them, for example when a dropped mzatlas database file is installed
- * ({@link MzatlasArchiveInstallDialog}). The manager itself, a tab of mzmine pro, and the engine
- * actions are supplied by {@link MzatlasDatabasesHooks}.
+ * Opens the mzatlas database manager, which {@link MzatlasDatabasesHooks} supplies. The parameters
+ * ({@link MzatlasDatabasesParameters}) hold the database folders and search settings and are saved
+ * in the mzmine configuration.
  */
 public class MzatlasDatabasesModule implements MZmineRunnableModule {
 

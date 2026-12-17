@@ -146,7 +146,7 @@ public class GnpsMgfParser extends SpectralDBTextParser {
                   SpectralLibraryEntry entry = SpectralLibraryEntryFactory.create(
                       library.getStorage(), fields, dps.toArray(new DataPoint[dps.size()]));
                   // add and push
-                  addLibraryEntry(library.getStorage(), errors, entry);
+                  addLibraryEntry(library, errors, entry);
                   correct++;
                 } else if (skipEntryError) {
                   errors.addUnknownException("Skipped entry");

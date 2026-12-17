@@ -29,22 +29,22 @@ import io.github.mzmine.datamodel.utils.UniqueIdSupplier;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * How long the mzatlas engine keeps its databases loaded after the last search or lookup. Once it
- * closed, the next search starts it again and takes a few seconds longer. The engine reads this
- * setting when it starts.
+ * How long the mzatlas databases stay loaded after the last search. After that, the next search
+ * takes a few seconds longer to load them again.
  */
 public enum MzatlasEngineKeepLoaded implements UniqueIdSupplier {
   ONE_MINUTE, TEN_MINUTES, ONE_HOUR,
-  /** mzmine keeps the engine alive with a heartbeat until it closes. */
+  /** Keeps the databases loaded until mzmine closes. */
   WHILE_MZMINE_OPEN;
 
-  /** The setting of a new configuration. */
+  /** The default setting. */
   public static final MzatlasEngineKeepLoaded DEFAULT = TEN_MINUTES;
 
   /**
-   * The engine's idle timeout: seconds without requests after which it closes. With
-   * {@link #WHILE_MZMINE_OPEN} the heartbeat keeps it running; this is how long it stays after
-   * mzmine closed.
+   * Returns the idle time after which the databases are unloaded. For {@link #WHILE_MZMINE_OPEN},
+   * this is the time after mzmine closed.
+   *
+   * @return the idle timeout in seconds
    */
   public long idleTimeoutSeconds() {
     return switch (this) {
@@ -54,7 +54,11 @@ public enum MzatlasEngineKeepLoaded implements UniqueIdSupplier {
     };
   }
 
-  /** Whether mzmine sends the engine a heartbeat for as long as it runs. */
+  /**
+   * Checks if mzmine sends a regular signal (heartbeat) to keep the databases loaded while it runs.
+   *
+   * @return true for {@link #WHILE_MZMINE_OPEN}
+   */
   public boolean heartbeat() {
     return this == WHILE_MZMINE_OPEN;
   }
