@@ -140,6 +140,42 @@ public class SpectralSimilarity {
   }
 
   /**
+   * A similarity whose explained library intensity is computed by the scorer. Unlike
+   * {@link #SpectralSimilarity(String, double, int, DataPoint[], DataPoint[], List)}, it is not
+   * derived from the aligned data points. So a signal may appear in several pairs, e.g., when
+   * several query signals are summed to one integer m/z and each is paired with the same library
+   * signal.
+   *
+   * @param funcitonName              Similarity function name
+   * @param score                     similarity score
+   * @param overlap                   number of matched signals from the scorer
+   * @param explainedLibraryIntensity ratio of explained library intensity from the scorer
+   * @param librarySpec               library spectrum which was matched to querySpec (may be
+   *                                  filtered)
+   * @param querySpec                 query spectrum which was matched to librarySpec (may be
+   *                                  filtered)
+   * @param alignedDP                 aligned data points (alignedDP.get(pair index)[library/query
+   *                                  spectrum])
+   */
+  public SpectralSimilarity(String funcitonName, double score, int overlap,
+      double explainedLibraryIntensity, @Nullable DataPoint[] librarySpec,
+      @Nullable DataPoint[] querySpec, @Nullable List<DataPoint[]> alignedDP) {
+    this(funcitonName, score, overlap, explainedLibraryIntensity);
+    this.library = librarySpec;
+    this.query = querySpec;
+    if (library != null) {
+      Arrays.sort(library, DataPointSorter.DEFAULT_MZ_ASCENDING);
+    }
+    if (query != null) {
+      Arrays.sort(query, DataPointSorter.DEFAULT_MZ_ASCENDING);
+    }
+    if (alignedDP != null) {
+      // keeps the pair order: aligned[0][i] is paired with aligned[1][i]
+      aligned = ScanAlignment.convertBackToMassLists(ScanAlignment.removeUnaligned(alignedDP));
+    }
+  }
+
+  /**
    * For now a workaround to show spectral library entries as matches against itself.
    */
   public static SpectralSimilarity ofMatchIdentity(final @NotNull SpectralLibraryEntry entry) {

@@ -121,6 +121,7 @@ import io.github.mzmine.modules.dataprocessing.id_isotopepeakscanner.IsotopePeak
 import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationModule;
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.LocalCSVDatabaseSearchModule;
 import io.github.mzmine.modules.dataprocessing.id_ms2search.Ms2SearchModule;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchModule;
 import io.github.mzmine.modules.dataprocessing.id_nist.NistMsSearchModule;
 import io.github.mzmine.modules.dataprocessing.id_online_reactivity.OnlineLcReactivityModule;
 import io.github.mzmine.modules.dataprocessing.id_precursordbsearch.PrecursorDBSearchModule;
@@ -410,6 +411,7 @@ public class BatchModeModulesList {
           Ms2SearchModule.class, //
           NistMsSearchModule.class, //
           PrecursorDBSearchModule.class, //
+          UnifiedSpectralLibrarySearchModule.class, //
           SpectralLibrarySearchModule.class, //
           AnalogSpectralLibrarySearchModule.class, //
           BioTransformerModule.class, //
