@@ -31,18 +31,17 @@ import java.text.DecimalFormat;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * The engine's resident search memory ({@link MzatlasSearchMemory}): a mode, and a size in GiB
- * that is edited only for {@link Mode#CUSTOM}.
+ * Parameter for the {@link MzatlasSearchMemory}: a mode and a size in GiB for {@link Mode#CUSTOM}.
  */
 public class MzatlasSearchMemoryParameter extends
     ComboWithInputParameter<Mode, MzatlasSearchMemory, DoubleParameter> {
 
   private static final double MIN_GIBIBYTES = 0.5;
-  private static final double MAX_GIBIBYTES = 4096;
 
   public MzatlasSearchMemoryParameter(@NotNull String name, @NotNull String description) {
     this(new DoubleParameter(name, description, new DecimalFormat("0.#"),
-        MzatlasSearchMemory.DEFAULT_CUSTOM_GIBIBYTES, MIN_GIBIBYTES, MAX_GIBIBYTES),
+        MzatlasSearchMemory.DEFAULT_CUSTOM_GIBIBYTES, MIN_GIBIBYTES,
+        MzatlasSearchMemory.MAX_CUSTOM_GIBIBYTES),
         MzatlasSearchMemory.AUTO);
   }
 

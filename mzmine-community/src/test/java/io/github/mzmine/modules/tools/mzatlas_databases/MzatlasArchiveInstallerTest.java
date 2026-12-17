@@ -22,6 +22,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.stream.Stream;
 import java.util.zip.CRC32;
@@ -42,18 +43,22 @@ class MzatlasArchiveInstallerTest {
    * update time unless {@code statesDate} is false, as in older releases.
    */
   private record Release(String id, String version, Map<String, byte[]> files, Instant date,
-                         boolean statesDate) {
+                         boolean statesDate, int schema) {
 
     static Release of(String id, String version, Instant date, String content) {
       final Map<String, byte[]> files = new LinkedHashMap<>();
       files.put("catalog.mzcat", ("catalog " + content).getBytes(StandardCharsets.UTF_8));
       files.put("spectra/a.mzspec", ("spectra " + content).getBytes(StandardCharsets.UTF_8));
       files.put("indexes/a.mzidx", ("index " + content).getBytes(StandardCharsets.UTF_8));
-      return new Release(id, version, files, date, true);
+      return new Release(id, version, files, date, true, 2);
     }
 
     Release withoutStatedDate() {
-      return new Release(id, version, files, date, false);
+      return new Release(id, version, files, date, false, schema);
+    }
+
+    Release withSchema(int schema) {
+      return new Release(id, version, files, date, statesDate, schema);
     }
 
     byte[] manifest() {
@@ -65,11 +70,12 @@ class MzatlasArchiveInstallerTest {
      */
     byte[] manifest(String updatedAt) {
       return """
-          {"schema": 2, "database_id": "%s", "database_version": "%s",%s
+          {"schema": %d, "database_id": "%s", "database_version": "%s",%s
            "catalog": {"file": "catalog.mzcat", "sha256": "%s", "n_compounds": 2},
-           "shards": [{"asset_file": "spectra/a.mzspec", "asset_sha256": "%s",
+           "shards": [{"asset_file": "spectra/a.mzspec", "asset_sha256": "%s", "format_version": 2,
              "indexes": [{"file": "indexes/a.mzidx", "sha256": "%s"}]}]}
-          """.formatted(id, version, updatedAt == null ? "" : " \"updated_at\": " + updatedAt + ",",
+          """.formatted(schema, id, version,
+          updatedAt == null ? "" : " \"updated_at\": " + updatedAt + ",",
           sha(files.get("catalog.mzcat")), sha(files.get("spectra/a.mzspec")),
           sha(files.get("indexes/a.mzidx"))).getBytes(StandardCharsets.UTF_8);
     }
@@ -98,10 +104,10 @@ class MzatlasArchiveInstallerTest {
     assertNull(read.problem());
     assertFalse(read.isCompressed());
     assertEquals(archive.length(), read.sizeBytes());
-    assertTrue(MzatlasArchive.isArchive(archive));
-    assertTrue(MzatlasArchive.isArchive(root.resolve("testdb.MZATLAS.zip").toFile()));
+    assertTrue(MzatlasArchive.isMzatlasFile(archive));
+    assertTrue(MzatlasArchive.isMzatlasFile(root.resolve("testdb.MZATLAS.zip").toFile()));
     assertTrue(MzatlasArchive.isCompressed(root.resolve("testdb.mzatlas.zip").toFile()));
-    assertFalse(MzatlasArchive.isArchive(root.resolve("testdb.zip").toFile()));
+    assertFalse(MzatlasArchive.isMzatlasFile(root.resolve("testdb.zip").toFile()));
     assertFalse(MzatlasArchive.isCompressed(archive));
   }
 
@@ -117,7 +123,7 @@ class MzatlasArchiveInstallerTest {
     assertEquals(BUILT, read.date());
     final Path folder = Files.createDirectories(root.resolve("library"));
     install(archive, folder);
-    final MzatlasInstalledRelease installed = MzatlasInstalledRelease.scan(
+    final MzatlasInstalledDatabase installed = MzatlasInstalledDatabase.scan(
         List.of(folder.toFile())).getFirst();
     assertEquals(BUILT, installed.date());
   }
@@ -131,7 +137,7 @@ class MzatlasArchiveInstallerTest {
     final Path folder = Files.createDirectories(root.resolve("library"));
     MzatlasArchiveInstaller.install(read, folder, (_, _) -> {
     }, () -> false);
-    assertEquals(BUILT, MzatlasInstalledRelease.scan(List.of(folder.toFile())).getFirst().date());
+    assertEquals(BUILT, MzatlasInstalledDatabase.scan(List.of(folder.toFile())).getFirst().date());
   }
 
   @Test
@@ -152,11 +158,11 @@ class MzatlasArchiveInstallerTest {
 
     install(archive, folder);
 
-    final Path installedFile = folder.resolve("testdb.mzatlas");
+    final Path installedFile = folder.resolve("testdb.f2.mzatlas");
     assertArrayEquals(Files.readAllBytes(archive.toPath()), Files.readAllBytes(installedFile));
     assertFolderHolds(folder, installedFile);
 
-    final List<MzatlasInstalledRelease> installed = MzatlasInstalledRelease.scan(
+    final List<MzatlasInstalledDatabase> installed = MzatlasInstalledDatabase.scan(
         List.of(folder.toFile(), root.resolve("unplugged").toFile()));
     assertEquals(1, installed.size());
     assertEquals(installedFile, installed.getFirst().path());
@@ -181,7 +187,7 @@ class MzatlasArchiveInstallerTest {
 
     final Path folder = Files.createDirectories(root.resolve("library"));
     install(download, folder);
-    final Path installedFile = folder.resolve("testdb.mzatlas");
+    final Path installedFile = folder.resolve("testdb.f2.mzatlas");
     assertArrayEquals(archive, Files.readAllBytes(installedFile));
     assertFolderHolds(folder, installedFile);
   }
@@ -200,11 +206,11 @@ class MzatlasArchiveInstallerTest {
     stored(folder.resolve("testdb-copy.mzatlas").toFile(), old.entries(), BUILT);
     final Release other = Release.of("otherdb", "1", BUILT, "other");
     stored(folder.resolve("otherdb.mzatlas").toFile(), other.entries(), BUILT);
-    assertEquals(3, MzatlasInstalledRelease.scan(List.of(folder.toFile())).size());
+    assertEquals(3, MzatlasInstalledDatabase.scan(List.of(folder.toFile())).size());
 
     final Release update = Release.of("testdb", "20261210", BUILT.plusSeconds(86_400), "v2");
     final MzatlasArchiveRelease newer = MzatlasArchive.read(archive("new.mzatlas", update));
-    final MzatlasInstalledRelease present = MzatlasInstalledRelease.scan(
+    final MzatlasInstalledDatabase present = MzatlasInstalledDatabase.scan(
         List.of(folder.toFile())).stream().filter(r -> r.databaseId().equals("testdb"))
         .findFirst().orElseThrow();
     assertEquals(oldFolder, present.path(), "the folder comes first");
@@ -212,15 +218,46 @@ class MzatlasArchiveInstallerTest {
 
     MzatlasArchiveInstaller.install(newer, folder, (_, _) -> {
     }, () -> false);
-    assertFolderHolds(folder, folder.resolve("otherdb.mzatlas"), folder.resolve("testdb.mzatlas"));
-    final List<MzatlasInstalledRelease> installed = MzatlasInstalledRelease.scan(
+    assertFolderHolds(folder, folder.resolve("otherdb.mzatlas"),
+        folder.resolve("testdb.f2.mzatlas"));
+    final List<MzatlasInstalledDatabase> installed = MzatlasInstalledDatabase.scan(
         List.of(folder.toFile()));
     assertEquals(List.of("otherdb", "testdb"),
-        installed.stream().map(MzatlasInstalledRelease::databaseId).toList());
+        installed.stream().map(MzatlasInstalledDatabase::databaseId).toList());
     assertEquals("20261210", installed.getLast().databaseVersion());
 
     final MzatlasArchiveRelease older = MzatlasArchive.read(archive("old.mzatlas", old));
     assertEquals(MzatlasInstallStatus.OLDER, MzatlasInstallStatus.of(older, installed.getLast()));
+  }
+
+  @Test
+  void releasesOfOtherSchemaMajorsStaySideBySide() throws IOException {
+    final Path folder = Files.createDirectories(root.resolve("library"));
+    // installed before the file name carried the major
+    final Release legacy = Release.of("testdb", "20261120", BUILT, "v1");
+    final Path legacyFile = stored(folder.resolve("testdb.mzatlas").toFile(), legacy.entries(),
+        BUILT).toPath();
+
+    final Release nextFormat = Release.of("testdb", "20270101", BUILT.plusSeconds(86_400), "v3")
+        .withSchema(3);
+    install(archive("next.mzatlas", nextFormat), folder);
+    // the schema 2 release stays for mzmine versions that read only schema 2
+    assertFolderHolds(folder, folder.resolve("testdb.f3.mzatlas"), legacyFile);
+    final MzatlasArchiveRelease update = MzatlasArchive.read(
+        archive("update.mzatlas", Release.of("testdb", "20261210", BUILT.plusSeconds(60), "v2")));
+    final List<MzatlasArchiveInstallRow> rows = MzatlasArchiveInstallRow.of(List.of(update),
+        MzatlasInstalledDatabase.scan(List.of(folder.toFile())));
+    assertEquals(legacyFile, rows.getFirst().installed().path(), "compared with schema 2 only");
+    assertEquals(MzatlasInstallStatus.NEWER, rows.getFirst().status());
+
+    // a schema 2 update replaces the schema 2 release, also under its old name, and nothing else
+    MzatlasArchiveInstaller.install(update, folder, (_, _) -> {
+    }, () -> false);
+    assertFolderHolds(folder, folder.resolve("testdb.f2.mzatlas"),
+        folder.resolve("testdb.f3.mzatlas"));
+    assertEquals(List.of("20261210", "20270101"),
+        MzatlasInstalledDatabase.scan(List.of(folder.toFile())).stream()
+            .map(MzatlasInstalledDatabase::databaseVersion).toList());
   }
 
   @Test
@@ -243,8 +280,8 @@ class MzatlasArchiveInstallerTest {
         }, () -> false));
     assertTrue(failure.getMessage().contains("spectra/a.mzspec"), failure.getMessage());
     assertArrayEquals(Files.readAllBytes(goodFile.toPath()),
-        Files.readAllBytes(folder.resolve("testdb.mzatlas")));
-    assertFolderHolds(folder, folder.resolve("testdb.mzatlas"));
+        Files.readAllBytes(folder.resolve("testdb.f2.mzatlas")));
+    assertFolderHolds(folder, folder.resolve("testdb.f2.mzatlas"));
   }
 
   @Test
@@ -290,6 +327,36 @@ class MzatlasArchiveInstallerTest {
   }
 
   @Test
+  void releasesTheEngineCannotReadCannotBeInstalled() throws IOException {
+    final File archive = archive("testdb.mzatlas", Release.of("testdb", "1", BUILT, "v1"));
+    final Path folder = Files.createDirectories(root.resolve("library"));
+    final MzatlasDatabasesHooks previous = MzatlasDatabasesHooks.HOOKS.get();
+    try {
+      // the release has schema 2 and shard format 2
+      useFormats(Set.of(2), Set.of(2));
+      assertNull(MzatlasArchive.read(archive).problem());
+      useFormats(Set.of(3), Set.of(2));
+      assertProblem(archive, "install a newer release", folder);
+      useFormats(Set.of(2), Set.of(1));
+      assertProblem(archive, "needs a newer mzmine", folder);
+    } finally {
+      MzatlasDatabasesHooks.HOOKS.set(previous);
+    }
+    // unknown formats flag nothing
+    assertNull(MzatlasArchive.read(archive).problem());
+  }
+
+  private static void useFormats(Set<Integer> schemas, Set<Integer> shardFormats) {
+    final MzatlasReleaseFormats formats = new MzatlasReleaseFormats(schemas, shardFormats);
+    MzatlasDatabasesHooks.HOOKS.set(new MzatlasDatabasesHooks() {
+      @Override
+      public MzatlasReleaseFormats supportedReleaseFormats() {
+        return formats;
+      }
+    });
+  }
+
+  @Test
   void filesWithoutOneSafeReleaseAreRejected() throws IOException {
     final File empty = stored(root.resolve("empty.mzatlas").toFile(),
         Map.of("readme.txt", new byte[]{1}), BUILT);
@@ -328,17 +395,16 @@ class MzatlasArchiveInstallerTest {
         archive("a.mzatlas", Release.of("testdb", "2", BUILT, "v2")));
     final MzatlasReleaseManifest otherManifest = MzatlasReleaseManifest.parse(
         Release.of("testdb", "1", BUILT, "v1").manifest());
-    final File folder = root.toFile();
     final Path path = root.resolve("testdb.mzatlas");
     assertEquals(MzatlasInstallStatus.NEW, MzatlasInstallStatus.of(release, null));
     assertEquals(MzatlasInstallStatus.NEWER, MzatlasInstallStatus.of(release,
-        new MzatlasInstalledRelease(folder, path, otherManifest, BUILT.minusSeconds(60))));
+        new MzatlasInstalledDatabase(path, otherManifest, BUILT.minusSeconds(60))));
     assertEquals(MzatlasInstallStatus.OLDER, MzatlasInstallStatus.of(release,
-        new MzatlasInstalledRelease(folder, path, otherManifest, BUILT.plusSeconds(60))));
+        new MzatlasInstalledDatabase(path, otherManifest, BUILT.plusSeconds(60))));
     assertEquals(MzatlasInstallStatus.DIFFERENT, MzatlasInstallStatus.of(release,
-        new MzatlasInstalledRelease(folder, path, otherManifest, BUILT.plusSeconds(1))));
+        new MzatlasInstalledDatabase(path, otherManifest, BUILT.plusSeconds(1))));
     assertEquals(MzatlasInstallStatus.SAME, MzatlasInstallStatus.of(release,
-        new MzatlasInstalledRelease(folder, path, release.manifest(), BUILT.plusSeconds(600))));
+        new MzatlasInstalledDatabase(path, release.manifest(), BUILT.plusSeconds(600))));
   }
 
   private static void assertProblem(File file, String problem, Path folder) throws IOException {

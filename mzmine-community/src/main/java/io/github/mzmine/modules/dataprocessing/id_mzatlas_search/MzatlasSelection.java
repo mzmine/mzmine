@@ -5,18 +5,15 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The mzatlas databases selected in {@link MzatlasDatabaseSelectionParameter} and the filters of
- * their shards.
+ * Value of {@link MzatlasDatabaseSelectionParameter}: the selected mzatlas databases and two
+ * filters. The selection is a list of entries, each a database id, a group name (e.g.
+ * {@code ALL_MS2}, {@code ALL_GC_EI}) or {@code ALL}.
  *
- * @param tokens                  {@code ALL}, group tags, or database ids
- * @param includeLowResolutionMs2 also search the low-resolution MS2 shards of the selected
- *                                databases; on by default, since many compounds have only such
- *                                spectra (on the NIST MS/MS gate a third of the held-out
- *                                positive-mode compounds, mzatlas doc 10 §4)
- * @param includeNonCommercial    also return library spectra whose license forbids commercial use
- *                                (CC BY-NC families of open databases); off by default. Licensed
- *                                databases such as NIST gate their content with their key and have
- *                                no such spectra.
+ * @param tokens                  the selected entries; {@code ALL} if empty
+ * @param includeLowResolutionMs2 also search the low-resolution MS2 spectra (ion trap, triple
+ *                                quadrupole) of the selected databases; on by default
+ * @param includeNonCommercial    also return library spectra with a non-commercial license, such
+ *                                as CC BY-NC; off by default
  */
 public record MzatlasSelection(@NotNull List<String> tokens, boolean includeLowResolutionMs2,
                                boolean includeNonCommercial) {
@@ -27,11 +24,11 @@ public record MzatlasSelection(@NotNull List<String> tokens, boolean includeLowR
   }
 
   /**
-   * The given tokens with the default filters: low resolution MS2 included, non-commercial left
-   * out.
+   * Creates a selection with the default filters: low-resolution MS2 included, non-commercial
+   * excluded.
    *
-   * @param tokens the selected tokens; {@code null} or empty selects all databases
-   * @return the selection with the default filters
+   * @param tokens the selected entries; {@code null} or empty selects all databases
+   * @return the selection
    */
   public static @NotNull MzatlasSelection of(@Nullable List<String> tokens) {
     return new MzatlasSelection(tokens == null ? List.of() : tokens,

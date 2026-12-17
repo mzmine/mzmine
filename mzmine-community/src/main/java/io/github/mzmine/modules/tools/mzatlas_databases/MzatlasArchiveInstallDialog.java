@@ -1,6 +1,7 @@
 package io.github.mzmine.modules.tools.mzatlas_databases;
 
 import io.github.mzmine.javafx.components.factories.FxButtons;
+import io.github.mzmine.javafx.components.factories.FxComboBox;
 import io.github.mzmine.javafx.components.factories.FxLabels;
 import io.github.mzmine.javafx.components.factories.TableColumns;
 import io.github.mzmine.javafx.components.util.FxLayout;
@@ -27,8 +28,10 @@ import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -37,15 +40,14 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -58,12 +60,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The dialog that opens when mzatlas database files ({@code .mzatlas}, or the compressed
- * {@code .mzatlas.zip} download) are dropped on mzmine: it lists the database release of each
- * file with its date, installed size, and how it relates to the release installed in the configured
- * database folders ({@link MzatlasDatabasesParameters}), all selected
- * at first. The selected releases are installed into one of the configured folders, or into a new
- * folder that is added to them, by a {@link MzatlasArchiveInstallTask}.
+ * Dialog that opens when mzatlas database files ({@code .mzatlas} or {@code .mzatlas.zip}) are
+ * dropped on mzmine. Lists the database of each file with date, size and status compared to the
+ * installed version. The selected databases are installed into one of the database folders
+ * ({@link MzatlasDatabasesParameters}) or into a new folder by a {@link MzatlasArchiveInstallTask}.
  */
 public final class MzatlasArchiveInstallDialog {
 
@@ -73,16 +73,23 @@ public final class MzatlasArchiveInstallDialog {
 
   private final Stage stage = new Stage();
   private final ObservableList<MzatlasArchiveInstallRow> rows = FXCollections.observableArrayList();
-  private final List<File> folders;
+  /** Folders to install into: the existing database folders and a chosen new folder. */
+  private final ObservableList<File> targetFolders = FXCollections.observableArrayList();
+  private final ObjectProperty<File> targetFolder = new SimpleObjectProperty<>();
 
   private MzatlasArchiveInstallDialog(@NotNull List<MzatlasArchiveRelease> releases,
       @NotNull List<String> archiveErrors) {
-    folders = MzatlasDatabasesParameters.configuredDirectories();
-    rows.setAll(MzatlasArchiveInstallRow.of(releases, MzatlasInstalledRelease.scan(folders)));
+    final List<File> folders = MzatlasDatabasesParameters.configuredDirectories();
+    rows.setAll(MzatlasArchiveInstallRow.of(releases, MzatlasInstalledDatabase.scan(folders)));
+    // folders that do not exist, e.g., on an unplugged drive, cannot be selected
+    targetFolders.setAll(folders.stream().filter(File::isDirectory).toList());
+    targetFolder.set(targetFolders.isEmpty() ? null : targetFolders.getFirst());
 
     final BorderPane root = FxLayout.newBorderPane(FxLayout.DEFAULT_PADDING_INSETS,
         createTable());
-    root.setTop(createHeader(archiveErrors));
+    if (!archiveErrors.isEmpty()) {
+      root.setTop(createErrors(archiveErrors));
+    }
     root.setBottom(createFooter());
     root.setPrefSize(1250, 420);
 
@@ -99,8 +106,8 @@ public final class MzatlasArchiveInstallDialog {
   }
 
   /**
-   * Read the dropped files and show the dialog, or an error if none holds a database. Call on the
-   * JavaFX thread.
+   * Reads the dropped files and shows the dialog, or an error if no file holds a database. Call on
+   * the JavaFX thread.
    *
    * @param archives the {@code .mzatlas} and {@code .mzatlas.zip} files
    */
@@ -123,49 +130,16 @@ public final class MzatlasArchiveInstallDialog {
   }
 
   /**
-   * The install buttons above the table: "Install the selected databases into" a new folder or one
-   * of the configured database folders, in one flow that wraps.
+   * @param archiveErrors the files that could not be read, with the reason
+   * @return the error label above the table
    */
-  private @NotNull VBox createHeader(@NotNull List<String> archiveErrors) {
-    final BooleanBinding noneSelected = Bindings.createBooleanBinding(
-        () -> rows.stream().noneMatch(row -> row.selectedProperty().get()),
-        rows.stream().map(MzatlasArchiveInstallRow::selectedProperty)
-            .toArray(Observable[]::new));
-
-    final Button newFolder = FxButtons.createButton("New folder...",
-        "Choose a folder, add it to the mzatlas database folders, and install the selected"
-            + " databases into it", this::installIntoNewFolder);
-    newFolder.disableProperty().bind(noneSelected);
-    final FlowPane install = FxLayout.newFlowPane(Pos.CENTER_LEFT,
-        FxLabels.newBoldLabel("Install the selected databases into:"), newFolder);
-    // a long path must not hold the dialog wide: its button shortens to the header's width
-    install.setMinWidth(0);
-    for (final File folder : folders) {
-      final String path = folder.getAbsolutePath();
-      final Button button = FxButtons.createButton(path,
-          "Install the selected databases into " + path, () -> install(folder));
-      button.setTextOverrun(OverrunStyle.CENTER_ELLIPSIS);
-      button.maxWidthProperty().bind(install.widthProperty());
-      if (folder.isDirectory()) {
-        button.disableProperty().bind(noneSelected);
-      } else {
-        button.setDisable(true);
-        button.setTooltip(new Tooltip(path + " does not exist (an unplugged drive?)"));
-      }
-      install.getChildren().add(button);
-    }
-
-    final VBox header = FxLayout.newVBox(Pos.CENTER_LEFT,
-        new Insets(0, 0, FxLayout.DEFAULT_SPACE, 0), true, install);
-    if (!archiveErrors.isEmpty()) {
-      final Label errors = FxLabels.newLabel(
-          "Not readable: " + String.join("; ", archiveErrors));
-      errors.setWrapText(true);
-      errors.setStyle("-fx-text-fill: " + FxColorUtil.colorToHex(
-          ConfigService.getDefaultColorPalette().getNegativeColor()) + ";");
-      header.getChildren().add(errors);
-    }
-    return header;
+  private @NotNull Label createErrors(@NotNull List<String> archiveErrors) {
+    final Label errors = FxLabels.newLabel("Not readable: " + String.join("; ", archiveErrors));
+    errors.setWrapText(true);
+    errors.setPadding(new Insets(0, 0, FxLayout.DEFAULT_SPACE, 0));
+    errors.setStyle("-fx-text-fill: " + FxColorUtil.colorToHex(
+        ConfigService.getDefaultColorPalette().getNegativeColor()) + ";");
+    return errors;
   }
 
   private @NotNull TableView<MzatlasArchiveInstallRow> createTable() {
@@ -228,7 +202,13 @@ public final class MzatlasArchiveInstallDialog {
   }
 
   /**
-   * A text column whose cells show their full text as a tooltip, for text cut off by the width.
+   * Creates a text column that shows the full text as tooltip.
+   *
+   * @param name      the column name
+   * @param minWidth  the minimum width
+   * @param prefWidth the preferred width
+   * @param text      the text of a row
+   * @return the column
    */
   private static @NotNull TableColumn<MzatlasArchiveInstallRow, String> textColumn(
       @NotNull String name, double minWidth, double prefWidth,
@@ -249,9 +229,9 @@ public final class MzatlasArchiveInstallDialog {
   }
 
   /**
-   * The status of a release, colored by what installing it does: positive for a new or newer
-   * release, neutral for the same release, negative for an older or different release or one that
-   * cannot be installed. A selected row keeps the theme's text color for contrast.
+   * Status cell colored by the effect of the installation: positive for new or newer databases,
+   * neutral for the same version, negative for older, different or not installable ones. Selected
+   * rows keep the default text color.
    */
   private static final class StatusCell extends
       TableCell<MzatlasArchiveInstallRow, MzatlasArchiveInstallRow> {
@@ -297,16 +277,41 @@ public final class MzatlasArchiveInstallDialog {
   }
 
   /**
-   * Select all and select none below the table, cancel on the right.
+   * Creates the footer: the target folder in a combo box and a new folder button, below that
+   * select all and select none on the left, install and cancel on the right.
+   *
+   * @return the footer
    */
-  private @NotNull HBox createFooter() {
+  private @NotNull VBox createFooter() {
+    final ComboBox<File> folderCombo = FxComboBox.createComboBox(
+        "Database folder to install the selected databases into", targetFolders, targetFolder);
+    folderCombo.setMaxWidth(Double.MAX_VALUE);
+    HBox.setHgrow(folderCombo, Priority.ALWAYS);
+    final Button newFolder = FxButtons.createButton("New folder...",
+        "Choose a new folder. It is added to the mzatlas database folders on install",
+        this::chooseNewFolder);
+    final HBox folderRow = FxLayout.newHBox(Pos.CENTER_LEFT, Insets.EMPTY,
+        FxLabels.newBoldLabel("Install into:"), folderCombo, newFolder);
+
+    final BooleanBinding noneSelected = Bindings.createBooleanBinding(
+        () -> rows.stream().noneMatch(row -> row.selectedProperty().get()),
+        rows.stream().map(MzatlasArchiveInstallRow::selectedProperty)
+            .toArray(Observable[]::new));
+    final Button install = FxButtons.createButton("Install",
+        "Install the selected databases into the selected folder",
+        () -> install(targetFolder.get()));
+    install.disableProperty().bind(noneSelected.or(targetFolder.isNull()));
+    install.setDefaultButton(true);
+
     final Region spacer = new Region();
     HBox.setHgrow(spacer, Priority.ALWAYS);
-    return FxLayout.newHBox(Pos.CENTER_LEFT, FxLayout.DEFAULT_PADDING_INSETS,
+    final HBox buttonRow = FxLayout.newHBox(Pos.CENTER_LEFT, Insets.EMPTY,
         FxButtons.createButton("Select all", "Select every database that can be installed",
             () -> setAllSelected(true)),
         FxButtons.createButton("Select none", "Clear the selection", () -> setAllSelected(false)),
-        spacer, FxButtons.createCancelButton(stage::close));
+        spacer, install, FxButtons.createCancelButton(stage::close));
+    return FxLayout.newVBox(Pos.CENTER_LEFT, FxLayout.DEFAULT_PADDING_INSETS, true, folderRow,
+        buttonRow);
   }
 
   private void setAllSelected(boolean selected) {
@@ -315,19 +320,27 @@ public final class MzatlasArchiveInstallDialog {
     }
   }
 
-  private void installIntoNewFolder() {
+  /**
+   * Lets the user choose a new folder and selects it as target folder.
+   */
+  private void chooseNewFolder() {
     final DirectoryChooser chooser = new DirectoryChooser();
     chooser.setTitle("Choose a folder for mzatlas databases");
     final File folder = chooser.showDialog(stage);
     if (folder == null) {
       return;
     }
-    install(folder);
+    if (!targetFolders.contains(folder)) {
+      targetFolders.add(folder);
+    }
+    targetFolder.set(folder);
   }
 
   /**
-   * Install the selected releases into {@code folder}, adding it to the configured folders if it
-   * is new.
+   * Installs the selected databases into a folder and adds the folder to the database folders if
+   * it is new.
+   *
+   * @param folder the target folder
    */
   private void install(@NotNull File folder) {
     final List<MzatlasArchiveInstallRow> selected = rows.stream()
@@ -355,17 +368,19 @@ public final class MzatlasArchiveInstallDialog {
   }
 
   /**
-   * Ask before a release replaces a newer release of the same database in {@code folder}.
+   * Asks before an older version replaces a newer version of the same database in the folder.
    *
-   * @return true to go on
+   * @param folder   the target folder
+   * @param selected the selected rows
+   * @return true to continue
    */
   private boolean confirmOlderReleases(@NotNull File folder,
       @NotNull List<MzatlasArchiveInstallRow> selected) {
-    final List<MzatlasInstalledRelease> present = MzatlasInstalledRelease.scan(List.of(folder));
+    final List<MzatlasInstalledDatabase> present = MzatlasInstalledDatabase.scan(List.of(folder));
     final List<String> downgrades = new ArrayList<>();
     for (final MzatlasArchiveInstallRow row : selected) {
       final MzatlasArchiveRelease release = row.release();
-      present.stream().filter(other -> other.databaseId().equals(release.databaseId()))
+      present.stream().filter(other -> other.isSameDatabaseFormat(release.manifest()))
           .filter(other -> MzatlasInstallStatus.of(release, other) == MzatlasInstallStatus.OLDER)
           .findFirst().ifPresent(other -> downgrades.add(
               "%s %s (%s) replaces the newer %s (%s)".formatted(release.databaseId(),

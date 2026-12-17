@@ -32,10 +32,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The additional folders the mzatlas engine scans for databases. Unlike a plain
- * {@link DirectoryListParameter} the list may be empty (the default: only the per-user and
- * machine-wide databases). A folder that does not exist (an unplugged drive) is kept and skipped
- * when the engine starts; a file in place of a folder is an error.
+ * Additional folders with mzatlas databases. Unlike {@link DirectoryListParameter}, the list may be
+ * empty. Folders that do not exist, e.g., on an unplugged drive, are valid. A file instead of a
+ * folder is an error.
  */
 public class MzatlasDatabaseDirectoriesParameter extends DirectoryListParameter {
 

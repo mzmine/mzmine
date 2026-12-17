@@ -33,12 +33,15 @@ import io.github.mzmine.datamodel.features.FeatureList;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.datamodel.features.ModularFeatureListRow;
 import io.github.mzmine.datamodel.features.compoundannotations.CompoundDBAnnotation;
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
 import io.github.mzmine.datamodel.features.compoundannotations.SimpleCompoundDBAnnotation;
+import io.github.mzmine.datamodel.features.types.DataTypes;
 import io.github.mzmine.datamodel.features.types.ListWithSubsType;
 import io.github.mzmine.datamodel.features.types.abstr.UrlShortName;
 import io.github.mzmine.datamodel.features.types.annotations.CommentType;
 import io.github.mzmine.datamodel.features.types.annotations.CompoundDatabaseMatchesType;
 import io.github.mzmine.datamodel.features.types.annotations.CompoundNameType;
+import io.github.mzmine.datamodel.features.types.annotations.DatabaseReferenceType;
 import io.github.mzmine.datamodel.features.types.annotations.GNPSClusterUrlType;
 import io.github.mzmine.datamodel.features.types.annotations.GNPSLibraryUrlType;
 import io.github.mzmine.datamodel.features.types.annotations.GNPSNetworkUrlType;
@@ -50,7 +53,6 @@ import io.github.mzmine.datamodel.features.types.annotations.PossibleIsomerType;
 import io.github.mzmine.datamodel.features.types.annotations.RdbeType;
 import io.github.mzmine.datamodel.features.types.annotations.SmilesStructureType;
 import io.github.mzmine.datamodel.features.types.annotations.SpectralLibraryMatchesType;
-import io.github.mzmine.datamodel.features.types.annotations.compounddb.DatabaseNameType;
 import io.github.mzmine.datamodel.features.types.annotations.formula.FormulaListType;
 import io.github.mzmine.datamodel.features.types.annotations.formula.FormulaType;
 import io.github.mzmine.datamodel.features.types.annotations.iin.IonAdductType;
@@ -76,6 +78,8 @@ import io.github.mzmine.util.FormulaUtils;
 import io.github.mzmine.util.spectraldb.entry.SpectralDBAnnotation;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -83,6 +87,8 @@ import java.util.Map.Entry;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.paint.Color;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -291,6 +297,19 @@ public class AnnotationTypeTests {
   }
 
   @Test
+  void loadsLegacyDatabaseName() throws XMLStreamException {
+    final var type = Assertions.assertInstanceOf(DatabaseReferenceType.class,
+        DataTypes.getTypeForId("database_name"));
+    final var reader = XMLInputFactory.newFactory().createXMLStreamReader(
+        new StringReader("<datatype type=\"database_name\">legacy.csv</datatype>"));
+    reader.nextTag();
+    final DatabaseReference legacy = type.loadFromXML(reader);
+    Assertions.assertSame(DatabaseReference.of("legacy.csv", null, null), legacy);
+    Assertions.assertEquals("legacy.csv", type.getFormattedExportString(legacy));
+    reader.close();
+  }
+
+  @Test
   void CompoundDatabaseMatchesTypeTest() {
 
     var type = new CompoundDatabaseMatchesType();
@@ -300,7 +319,9 @@ public class AnnotationTypeTests {
     newIdentity.put(new CompoundNameType(), "glucose");
     newIdentity.put(new FormulaType(), "C6H6O6");
     newIdentity.put(new SmilesStructureType(), "C(C1C(C(C(C(O1)O)O)O)O)O");
-    newIdentity.put(new DatabaseNameType(), LocalCSVDatabaseSearchModule.MODULE_NAME);
+    final DatabaseReference reference = DatabaseReference.of(
+        LocalCSVDatabaseSearchModule.MODULE_NAME, new File("compounds.csv"), "2026-01-02");
+    newIdentity.put(DatabaseReferenceType.class, reference);
     newIdentity.put(new IonAdductType(), "[M+H]+");
     newIdentity.put(new CCSType(), null);
     newIdentity.put(new MobilityType(), 0.56f);
@@ -312,7 +333,7 @@ public class AnnotationTypeTests {
     newIdentity2.put(new CompoundNameType(), "mannose");
     newIdentity2.put(new FormulaType(), "C6H6O6");
     newIdentity2.put(new SmilesStructureType(), "C(C1C(C(C(C(O1)O)O)O)O)O");
-    newIdentity2.put(new DatabaseNameType(), LocalCSVDatabaseSearchModule.MODULE_NAME);
+    newIdentity2.put(DatabaseReferenceType.class, reference);
     newIdentity2.put(new IonAdductType(), "[M+H]+");
     newIdentity2.put(new CCSType(), null);
     newIdentity2.put(new MobilityType(), 0.56f);

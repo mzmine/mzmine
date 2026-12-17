@@ -51,14 +51,14 @@ public abstract class SpectralSimilarityFunction implements MZmineModule {
       DataPoint[] library, DataPoint[] query);
 
   /**
-   * A search of many query spectra against the same library entries, prepared once, for a
-   * function that matches a library faster or differently than pair by pair (for example with an
-   * index). The library entries are used as they are, without per-pair preprocessing.
+   * Prepares a search of many query spectra against the same library entries, e.g., with an
+   * index. Override if the function can search a library faster than pair by pair. The library
+   * entries are used as they are, without per-pair preprocessing.
    *
-   * @param entries  the library entries; the search refers to them by their index
+   * @param entries  the library entries, referred to by their index in the search
    * @param mzTol    fragment m/z tolerance
    * @param minMatch minimum overlap in signals
-   * @return the prepared search, or null to match pair by pair with {@link #getSimilarity}
+   * @return the prepared search, or null to compare each pair with {@link #getSimilarity}
    */
   @Nullable
   public LibrarySpectralSearch prepareLibrarySearch(

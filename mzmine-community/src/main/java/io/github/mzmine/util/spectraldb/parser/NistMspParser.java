@@ -182,7 +182,7 @@ public class NistMspParser extends SpectralDBTextParser {
     if (!fatalEntryError && !dps.isEmpty() && !fields.isEmpty()) {
       SpectralLibraryEntry entry = SpectralLibraryEntryFactory.create(library.getStorage(), fields,
           dps.toArray(new DataPoint[0]));
-      addLibraryEntry(library.getStorage(), errors, entry);
+      addLibraryEntry(library, errors, entry);
     }
 
     if (fatalEntryError) {

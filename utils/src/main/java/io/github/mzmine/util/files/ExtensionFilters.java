@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2025 The mzmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -46,6 +46,9 @@ public class ExtensionFilters {
   public static final ExtensionFilter MZ_PROJECT = new ExtensionFilter("mzmine project file",
       "*.mzmine");
   public static final ExtensionFilter MZ_LOG = new ExtensionFilter("mzmine log file", "*.log");
+
+  public static final ExtensionFilter MZ_ATLAS = new ExtensionFilter("mzatlas database",
+      "*.mzatlas");
 
   /**
    * PyTorch DJL specific

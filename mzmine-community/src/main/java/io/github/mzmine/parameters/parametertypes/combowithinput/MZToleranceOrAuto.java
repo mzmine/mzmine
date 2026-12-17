@@ -32,10 +32,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Value of {@link MZToleranceOrAutoParameter}.
  *
- * @param option    {@link AutoOrCustomOption#AUTO} estimates the tolerance from the data
- * @param tolerance the custom tolerance. A module that estimates the tolerance stores its estimate
- *                  here in the parameters of the applied method, so for processed data this is the
- *                  tolerance that was used, for both options.
+ * @param option    {@link AutoOrCustomOption#AUTO} lets the module choose the tolerance
+ * @param tolerance the custom tolerance, kept while Auto is selected. A module that estimates the
+ *                  tolerance may store its estimate here.
  */
 public record MZToleranceOrAuto(@NotNull AutoOrCustomOption option,
                                 @Nullable MZTolerance tolerance) implements
@@ -47,8 +46,10 @@ public record MZToleranceOrAuto(@NotNull AutoOrCustomOption option,
   }
 
   /**
-   * @param tolerance the custom tolerance that is kept for a later switch to
-   *                  {@link AutoOrCustomOption#CUSTOM}, or the estimated tolerance
+   * Creates an Auto value.
+   *
+   * @param tolerance the custom tolerance to keep for a later switch to Custom, or an estimate
+   * @return the value
    */
   @NotNull
   public static MZToleranceOrAuto auto(@Nullable MZTolerance tolerance) {

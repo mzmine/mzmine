@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2022 The MZmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -23,23 +23,43 @@
  * OTHER DEALINGS IN THE SOFTWARE.
  */
 
-package io.github.mzmine.datamodel.features.types.annotations.compounddb;
+package io.github.mzmine.datamodel.features.rawfiletypes;
 
-import io.github.mzmine.datamodel.features.types.abstr.StringType;
+import io.github.mzmine.datamodel.AcquisitionMode;
+import io.github.mzmine.datamodel.features.types.abstr.EnumDataType;
+import io.github.mzmine.datamodel.utils.UniqueIdSupplier;
+import java.util.Arrays;
+import java.util.function.Function;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Supplies a name of a database as a string. Can be a string, an url or a file name.
+ * MS2 acquisition mode of a raw data file, classified on import from all MS2 scans.
  */
-public class DatabaseNameType extends StringType {
+public class AcquisitionModeType extends EnumDataType<AcquisitionMode> {
 
   @Override
   public @NotNull String getUniqueID() {
-    return "database_name";
+    return "rawfile_acquisition_mode";
   }
 
   @Override
   public @NotNull String getHeaderString() {
-    return "Database";
+    return "Acquisition mode";
+  }
+
+  @Override
+  public Class<AcquisitionMode> getValueClass() {
+    return AcquisitionMode.class;
+  }
+
+  /**
+   * @return parses the formatted display text, the enum name or the unique ID
+   */
+  @Override
+  public @NotNull Function<@Nullable String, @Nullable AcquisitionMode> getMapper() {
+    // display text differs from name and unique ID, formatted strings must map back
+    return s -> Arrays.stream(enumValues()).filter(mode -> mode.toString().equalsIgnoreCase(s))
+        .findFirst().orElseGet(() -> UniqueIdSupplier.parseOrElse(s, enumValues(), null));
   }
 }

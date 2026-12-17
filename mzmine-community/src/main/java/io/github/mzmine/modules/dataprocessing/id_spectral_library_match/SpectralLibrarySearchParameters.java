@@ -25,10 +25,6 @@
 
 package io.github.mzmine.modules.dataprocessing.id_spectral_library_match;
 
-import static io.github.mzmine.javafx.components.factories.FxTexts.boldText;
-import static io.github.mzmine.javafx.components.factories.FxTexts.hyperlinkText;
-import static io.github.mzmine.javafx.components.factories.FxTexts.text;
-
 import io.github.mzmine.javafx.components.factories.FxLabels;
 import io.github.mzmine.javafx.components.factories.FxTextFlows;
 import io.github.mzmine.javafx.components.factories.FxTexts;
@@ -110,7 +106,7 @@ public class SpectralLibrarySearchParameters extends SimpleParameterSet {
       MS2: limits the final list to MS2 scans
       MS2 (merged): and a scan were all MSn scans are merged into one 'pseudo' MS2 scan
       MSn: defines all fragment scans of MS level 2 and higher
-      """, LegacyScanMatchingSelection.values(), LegacyScanMatchingSelection.MERGED_MSN);
+          """, LegacyScanMatchingSelection.values(), LegacyScanMatchingSelection.MERGED_MSN);
 
   public SpectralLibrarySearchParameters() {
     super(new Parameter[]{libraries, peakLists, spectraMergeSelect, msLevelFilter,
@@ -132,7 +128,7 @@ public class SpectralLibrarySearchParameters extends SimpleParameterSet {
     }
 
     final Region message = FxTextFlows.newTextFlowInAccordion("Spectral libraries", true,
-        text("You can find compatible and freely available spectral libraries "),
+        FxTexts.text("You can find compatible and freely available spectral libraries "),
         FxTexts.hyperlinkText("here.",
             "https://mzmine.github.io/mzmine_documentation/module_docs/id_spectral_library_search/spectral_library_search.html#downloads-for-open-spectral-libraries"));
 
@@ -141,10 +137,10 @@ public class SpectralLibrarySearchParameters extends SimpleParameterSet {
     final BorderPane topMessage = new BorderPane(message);
     topMessage.setTop(FxLayout.newBorderPane(FxTextFlows.newTextFlow(
         FxLabels.colored(FxLabels.newBoldLabel("Prefer using the new mzatlas search module: "),
-            color), text("""
+            color), FxTexts.text("""
             It provides advanced matching algorithms for imported spectral libraries and for mzatlas databases including the latest"""),
-        boldText(" NIST libraries "), text("obtained through mzio ("),
-        hyperlinkText("mzio.io/nist", "https://mzio.io/nist/"), text(")."))));
+        FxTexts.boldText(" NIST libraries "), FxTexts.text("obtained through mzio ("),
+        FxTexts.hyperlinkText("mzio.io/nist", "https://mzio.io/nist/"), FxTexts.text(")."))));
 
     ParameterSetupDialog dialog = new ParameterSetupDialog(valueCheckRequired, this, topMessage);
 

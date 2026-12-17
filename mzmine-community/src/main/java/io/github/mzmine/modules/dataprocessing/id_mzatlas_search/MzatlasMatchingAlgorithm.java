@@ -36,9 +36,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The identity search algorithms of the spectral library search. Each names the data kind of the
- * queries, GC-EI or MS2, or detects it per query scan (Auto). Analog and similarity searches belong
- * to the analog search module.
+ * Identity search algorithms of the spectral library search. Each searches GC-EI or MS2 queries, or
+ * decides per query scan (Auto). Analog searches are done in the analog search module.
  */
 public enum MzatlasMatchingAlgorithm implements ModuleOptionsEnum<MZmineModule> {
 
@@ -52,7 +51,11 @@ public enum MzatlasMatchingAlgorithm implements ModuleOptionsEnum<MZmineModule> 
     MS2
   }
 
-  /** The data kind this algorithm searches, or {@code null} to decide per query scan. */
+  /**
+   * Returns the data kind this algorithm searches.
+   *
+   * @return the data kind, or {@code null} to decide per query scan
+   */
   public @Nullable DataKind dataKind() {
     return switch (this) {
       case AUTO_IDENTITY -> null;
@@ -62,8 +65,12 @@ public enum MzatlasMatchingAlgorithm implements ModuleOptionsEnum<MZmineModule> 
   }
 
   /**
-   * The data kind of one query scan: the algorithm's, or for {@link #AUTO_IDENTITY} GC-EI for EI
-   * pseudo-spectra and MS1 scans and MS2 for fragment scans.
+   * Returns the data kind of a query scan. {@link #AUTO_IDENTITY} uses GC-EI for EI pseudo-spectra
+   * and MS1 scans, and MS2 for fragment scans.
+   *
+   * @param gcEiPseudoSpectrum whether the scan is a GC-EI pseudo-spectrum
+   * @param msLevel            the MS level of the scan
+   * @return the data kind
    */
   public @NotNull DataKind dataKindOf(boolean gcEiPseudoSpectrum, int msLevel) {
     final DataKind fixed = dataKind();
@@ -74,17 +81,17 @@ public enum MzatlasMatchingAlgorithm implements ModuleOptionsEnum<MZmineModule> 
   }
 
   /**
-   * True when the algorithm can search GC-EI queries, the only ones that use retention index
-   * evidence.
+   * Checks if this algorithm can search GC-EI queries. Only GC-EI queries use the retention index.
+   *
+   * @return true if the retention index can be used
    */
   public boolean supportsRiFilter() {
     return dataKind() != DataKind.MS2;
   }
 
   /**
-   * The signal filter of {@code kind} queries. Auto identity uses the default of each data kind:
-   * GC-EI without, MS2 with the residual precursor removal. The other algorithms search one kind
-   * and return theirs for either.
+   * Returns the signal filter of the query spectra. Auto identity uses the default filter of each
+   * data kind. The other algorithms return their own filter for both kinds.
    *
    * @param kind       the data kind of the queries
    * @param parameters the parameters of this algorithm
@@ -105,11 +112,10 @@ public enum MzatlasMatchingAlgorithm implements ModuleOptionsEnum<MZmineModule> 
   }
 
   /**
-   * The custom m/z tolerance of the precursor and the fragment signals, the same for every
-   * algorithm.
+   * Returns the custom m/z tolerance of the precursor and the fragment signals.
    *
    * @param parameters the parameters of this algorithm
-   * @return the custom tolerance, or {@code null} for Auto: the tolerances of the data
+   * @return the custom tolerance, or {@code null} for Auto to use the default tolerances
    */
   public @Nullable MZTolerance mzTolerance(@NotNull ParameterSet parameters) {
     final MZToleranceOrAuto value = parameters.getValue(MzatlasCosineParameters.mzTolerance);
@@ -117,12 +123,9 @@ public enum MzatlasMatchingAlgorithm implements ModuleOptionsEnum<MZmineModule> 
   }
 
   /**
-   * The thresholds every hit must pass, one pair in every algorithm and for both data kinds: the
-   * minimum matched signals and similarity, the cosine for MS2 and the match factor for GC-EI.
+   * Returns the minimum matched signals and minimum similarity that every match must reach.
    *
-   * @param parameters the parameters of any algorithm; all share
-   *                   {@link MzatlasCosineParameters#minMatchedSignals} and
-   *                   {@link MzatlasCosineParameters#minSimilarity}
+   * @param parameters the parameters of any algorithm
    * @return the thresholds
    */
   public static @NotNull MzatlasMatchThreshold matchThreshold(@NotNull ParameterSet parameters) {
@@ -130,10 +133,16 @@ public enum MzatlasMatchingAlgorithm implements ModuleOptionsEnum<MZmineModule> 
         parameters.getValue(MzatlasCosineParameters.minSimilarity).threshold());
   }
 
-  /** The GC-EI resolution setting; Auto detects it from the data. */
+  /**
+   * Returns the GC-EI resolution. Only GC-EI cosine identity has this parameter, the other
+   * algorithms use {@link GcEiMassResolution#AUTO}.
+   *
+   * @param parameters the parameters of this algorithm
+   * @return the GC-EI resolution
+   */
   public @NotNull GcEiMassResolution gcEiResolution(@NotNull ParameterSet parameters) {
     return this == GC_EI_COSINE_IDENTITY ? parameters.getValue(
-        MzatlasGcEiCosineParameters.resolution) : GcEiMassResolution.DETECT;
+        MzatlasGcEiCosineParameters.resolution) : GcEiMassResolution.AUTO;
   }
 
   @Override
@@ -152,15 +161,13 @@ public enum MzatlasMatchingAlgorithm implements ModuleOptionsEnum<MZmineModule> 
 
   @Override
   public Class<? extends MZmineModule> getModuleClass() {
-    // The options are not standalone modules; the parameters come from getModuleParameters() below.
-    // The enclosing module class is returned only to satisfy the interface contract.
+    // the options are not modules; return the search module to satisfy the interface
     return UnifiedSpectralLibrarySearchModule.class;
   }
 
   @Override
   public ParameterSet getModuleParameters() {
-    // A fresh clone per option keeps their values independent of each other and of the shared
-    // static parameters.
+    // clone, so the options do not share values with each other or the static parameters
     return switch (this) {
       case AUTO_IDENTITY -> new MzatlasAutoIdentityParameters().cloneParameterSet();
       case GC_EI_COSINE_IDENTITY -> new MzatlasGcEiCosineParameters().cloneParameterSet();

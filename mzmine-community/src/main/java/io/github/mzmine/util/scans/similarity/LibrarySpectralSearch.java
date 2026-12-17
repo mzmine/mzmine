@@ -7,31 +7,31 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A search of query spectra against one list of library entries, prepared once by
- * {@link SpectralSimilarityFunction#prepareLibrarySearch} so that it can, for example, build an
- * index of the library before the first query. Thread safe: queries may run in parallel.
+ * Searches query spectra against a list of library entries. Created once by
+ * {@link SpectralSimilarityFunction#prepareLibrarySearch}, e.g., to build an index of the library.
+ * Thread safe, so queries may run in parallel.
  */
 public interface LibrarySpectralSearch {
 
   /**
-   * The matches of one query spectrum.
+   * Searches one query spectrum in the library.
    *
-   * @param query       the query's data points; not modified
-   * @param scanStartMz the lowest m/z the query's instrument scanned, or null if unknown
-   * @param admitted    whether the caller's other filters (retention time, polarity, ...) admit
-   *                    the entry at this index of the prepared list; a search with a candidate
-   *                    limit tests it before an entry takes a place among the candidates
-   * @return the matches that meet the similarity function's thresholds
+   * @param query       the data points of the query, not modified
+   * @param scanStartMz the lowest scanned m/z of the query, or null if unknown
+   * @param admitted    tests if the caller accepts the entry at an index, e.g., by retention time
+   *                    or polarity. Applied before candidates are selected, so rejected entries do
+   *                    not count against a candidate limit.
+   * @return the matches that pass the thresholds of the similarity function
    */
   @NotNull
   List<LibraryMatch> search(@NotNull DataPoint[] query, @Nullable Double scanStartMz,
       @NotNull IntPredicate admitted);
 
   /**
-   * One match.
+   * A match of one library entry.
    *
-   * @param entryIndex index of the library entry in the prepared list
-   * @param similarity its similarity to the query
+   * @param entryIndex index of the library entry in the list
+   * @param similarity the similarity to the query
    */
   record LibraryMatch(int entryIndex, @NotNull SpectralSimilarity similarity) {
 

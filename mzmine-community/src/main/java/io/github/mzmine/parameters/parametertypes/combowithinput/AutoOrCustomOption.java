@@ -29,7 +29,7 @@ import io.github.mzmine.datamodel.utils.UniqueIdSupplier;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * A value that is either estimated from the data or defined by the user, see
+ * Option to let the module choose a value (Auto) or to use a value set by the user (Custom), see
  * {@link MZToleranceOrAutoParameter}.
  */
 public enum AutoOrCustomOption implements UniqueIdSupplier {

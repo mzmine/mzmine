@@ -28,13 +28,10 @@ package io.github.mzmine.modules.dataprocessing.id_mzatlas_search;
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
 
 /**
- * Auto identity: the shared parameters of {@link MzatlasCosineParameters}, one pair of thresholds
- * for both data kinds and the m/z tolerance. GC-EI pseudo-spectra are searched as GC-EI and
- * fragment scans as MS2, each with the default signal filters of its data kind
- * ({@link GcEiSignalFiltersParameters#GC_EI_SIGNAL_FILTER},
- * {@link MzatlasCosineParameters#MS2_SIGNAL_FILTER}) and GC-EI at the detected resolution. The
- * minimum similarity applies to the cosine of MS2 hits and to the match factor of GC-EI hits, both
- * on the same 0-1 scale.
+ * Parameters of Auto identity, which searches GC-EI pseudo-spectra and MS1 scans as GC-EI and
+ * fragment scans as MS2. Uses the default signal filter of each data kind and the Auto GC-EI
+ * resolution. The minimum similarity applies to the cosine for MS2 and to the match factor for
+ * GC-EI.
  */
 public class MzatlasAutoIdentityParameters extends SimpleParameterSet {
 

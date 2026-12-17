@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2024 The MZmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -36,6 +36,8 @@ import io.github.mzmine.taskcontrol.TaskStatus;
 import io.github.mzmine.util.MemoryMapStorage;
 import java.time.Instant;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -44,6 +46,9 @@ import org.jetbrains.annotations.NotNull;
  */
 public class MsDataImportAndMassDetectWrapperTask extends AbstractTask implements
     RawDataImportTask {
+
+  private static final Logger logger = Logger.getLogger(
+      MsDataImportAndMassDetectWrapperTask.class.getName());
 
   private final RawDataImportTask importTask;
   private final ScanImportProcessorConfig scanProcessorConfig;
@@ -95,6 +100,11 @@ public class MsDataImportAndMassDetectWrapperTask extends AbstractTask implement
       // import data
       importTask.run();
 
+      if (importTask.getStatus() == TaskStatus.ERROR) {
+        error(importTask.getErrorMessage());
+        return;
+      }
+
       // should be in the new data file
       if (importTask.isFinished()) {
         List<RawDataFile> files = importTask.getImportedRawDataFiles();
@@ -111,7 +121,7 @@ public class MsDataImportAndMassDetectWrapperTask extends AbstractTask implement
     } catch (Exception e) {
       setErrorMessage(e.getMessage());
       setStatus(TaskStatus.ERROR);
-      e.printStackTrace();
+      logger.log(Level.SEVERE, "Error occurred during mass detection on import ", e);
       return;
     }
 

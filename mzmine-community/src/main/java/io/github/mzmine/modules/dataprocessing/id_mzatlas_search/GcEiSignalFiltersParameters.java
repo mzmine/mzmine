@@ -8,17 +8,12 @@ import io.github.mzmine.parameters.parametertypes.PercentParameter;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * The signal filters of GC-EI queries: {@link SignalFiltersParameters} without the residual
- * precursor removal, as GC-EI spectra have no precursor m/z. The parameters carry the names of
- * those in {@link SignalFiltersParameters}, and {@link #createFilter()} makes a
- * {@link SpectralSignalFilter} with the precursor removal off.
+ * Signal filters of GC-EI query spectra. Same as {@link SignalFiltersParameters} but without the
+ * precursor removal, because GC-EI spectra have no precursor m/z.
  */
 public class GcEiSignalFiltersParameters extends SimpleParameterSet {
 
-  /**
-   * The GC-EI default: the intensity filter and crop of {@link SignalFiltersParameters}, no
-   * precursor removal. Auto identity uses it for its GC-EI queries.
-   */
+  /** Default GC-EI signal filter without precursor removal. Also used by Auto identity. */
   public static final SpectralSignalFilter GC_EI_SIGNAL_FILTER = SpectralSignalFilter.DEFAULT_NO_PRECURSOR;
 
   public static final IntegerParameter cropToMaxSignals = new IntegerParameter(
@@ -41,7 +36,9 @@ public class GcEiSignalFiltersParameters extends SimpleParameterSet {
   }
 
   /**
-   * @return a copy of the parameters set to {@link #GC_EI_SIGNAL_FILTER}
+   * Creates parameters set to {@link #GC_EI_SIGNAL_FILTER}.
+   *
+   * @return the default parameters
    */
   public static @NotNull GcEiSignalFiltersParameters createDefault() {
     return ((GcEiSignalFiltersParameters) new GcEiSignalFiltersParameters().cloneParameterSet()).setValue(
@@ -49,7 +46,9 @@ public class GcEiSignalFiltersParameters extends SimpleParameterSet {
   }
 
   /**
-   * @return the signal filter of these values, with the precursor removal off
+   * Creates the signal filter of these parameters, without precursor removal.
+   *
+   * @return the signal filter
    */
   public @NotNull SpectralSignalFilter createFilter() {
     return new SpectralSignalFilter(getValue(cropToMaxSignals),
@@ -57,7 +56,7 @@ public class GcEiSignalFiltersParameters extends SimpleParameterSet {
   }
 
   /**
-   * Sets the values of a signal filter; its precursor removal is ignored.
+   * Sets the values of a signal filter. Its precursor removal is ignored.
    *
    * @param filter the signal filter
    * @return these parameters

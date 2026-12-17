@@ -70,12 +70,9 @@ public class TableColumns {
   }
 
   /**
-   * Let one column take the width the other columns leave, like {@link #autoFitLastColumn} does
-   * for the last column. The other columns keep their preferred width, which dragging their
-   * border changes, and shrink toward their minimum width only when the table is too narrow for
-   * all of them. Dragging the right border of the growing column moves width between it and the
-   * next column. Replaces the column resize policy and, like the other constrained policies, hides
-   * the horizontal scroll bar.
+   * Sets a resize policy that gives the remaining table width to one column, like
+   * {@link #autoFitLastColumn} does for the last column. The other columns keep their preferred
+   * width and only shrink if the table is too narrow. Hides the horizontal scroll bar.
    *
    * @param table      the table
    * @param growColumn a visible leaf column of the table that takes the remaining width
@@ -340,9 +337,8 @@ public class TableColumns {
   }
 
   /**
-   * The resize policy of {@link #setGrowColumn}. JavaFX calls it with no column when the width
-   * available to the columns changes (resize, vertical scroll bar shown or hidden, columns added
-   * or hidden) and with a column and a delta when a column border is dragged.
+   * Resize policy of {@link #setGrowColumn}. JavaFX calls it when the available width changes and
+   * when a column border is dragged.
    */
   private static final class GrowColumnResizePolicy extends ConstrainedColumnResizeBase implements
       Callback<TableView.ResizeFeatures, Boolean> {
@@ -367,7 +363,7 @@ public class TableColumns {
       final Double delta = features.getDelta();
       if (dragged != null && delta != null && delta != 0) {
         final int index = columns.indexOf(dragged);
-        // the growing column's own border moves width between it and its right neighbor
+        // dragging the grow column's border resizes its right neighbor instead
         final TableColumn<?, ?> target = dragged != growColumn ? dragged
             : index + 1 < columns.size() ? columns.get(index + 1) : null;
         final double targetDelta = dragged != growColumn ? delta : -delta;
@@ -378,7 +374,7 @@ public class TableColumns {
               othersWidth += desiredWidth(column);
             }
           }
-          // a column may only grow while the growing column keeps its minimum width
+          // only grow while the grow column keeps its minimum width
           final double room = contentWidth - othersWidth - growColumn.getMinWidth();
           final double before = target.getWidth();
           final double wanted = Math.min(before + targetDelta, Math.max(room, before));
@@ -402,7 +398,7 @@ public class TableColumns {
           shrinkable += column.isResizable() ? desiredWidth(column) - column.getMinWidth() : 0;
         }
       }
-      // when the table is too narrow, the other columns give up width toward their minimum
+      // if the table is too narrow, shrink the other columns toward their minimum width
       final double excess = desired + growColumn.getMinWidth() - contentWidth;
       final double shrink = excess <= 0 || shrinkable <= 0 ? 0 : Math.min(1, excess / shrinkable);
 

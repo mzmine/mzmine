@@ -25,12 +25,12 @@
 package io.github.mzmine.modules.dataprocessing.id_mzatlas_search;
 
 /**
- * What a hit must reach, the same for both query data kinds. mzatlas applies both thresholds in the
- * engine (mzatlas doc 03 §3); imported libraries pass them to their similarity function.
+ * Thresholds that a match must reach, the same for GC-EI and MS2 queries.
  *
- * @param minMatchedSignals also the fewest signals a query needs after the signal filter
- * @param minSimilarity     the minimum score (0-1): the cosine for MS2, the identity match factor for
- *                          GC-EI before the retention index ranking penalty
+ * @param minMatchedSignals minimum matched signals. Also the minimum signals of a query spectrum
+ *                          after the signal filter.
+ * @param minSimilarity     minimum score (0-1): the cosine for MS2 and the match factor for GC-EI,
+ *                          before the retention index penalty
  */
 public record MzatlasMatchThreshold(int minMatchedSignals, double minSimilarity) {
 

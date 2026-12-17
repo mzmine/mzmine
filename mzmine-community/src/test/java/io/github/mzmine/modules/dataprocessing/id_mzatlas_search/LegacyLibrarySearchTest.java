@@ -37,6 +37,7 @@ import io.github.mzmine.datamodel.MassSpectrumType;
 import io.github.mzmine.datamodel.PolarityType;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
+import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.datamodel.impl.SimpleScan;
 import io.github.mzmine.datamodel.impl.masslist.ScanPointerMassList;
 import io.github.mzmine.modules.dataprocessing.group_spectral_networking.SpectralSignalFilter;
@@ -57,6 +58,7 @@ import io.github.mzmine.util.scans.similarity.impl.cosine.WeightedCosineSpectral
 import io.github.mzmine.util.scans.similarity.impl.mzatlas.GcEiMassResolution;
 import io.github.mzmine.util.scans.similarity.impl.mzatlas.MzatlasGcEiSpectralSimilarityParameters;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.LegacyLibrarySearch.Group;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.LegacyLibrarySearch.Search;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasMatchingAlgorithm.DataKind;
 import java.time.Instant;
 import java.util.Arrays;
@@ -65,6 +67,7 @@ import javafx.scene.paint.Color;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 class LegacyLibrarySearchTest {
 
@@ -209,6 +212,33 @@ class LegacyLibrarySearchTest {
   }
 
   @Test
+  void rowsWithoutRiShareTheGcEiSearchUnlessALibraryRiIsRequired() {
+    final ParameterSet unified = searchParameters();
+    algorithm(unified, MzatlasMatchingAlgorithm.GC_EI_COSINE_IDENTITY);
+    unified.setParameter(UnifiedSpectralLibrarySearchParameters.advanced, true);
+    final ParameterSet advanced = unified.getEmbeddedParameterValue(
+        UnifiedSpectralLibrarySearchParameters.advanced);
+    advanced.setParameter(UnifiedSpectralLibrarySearchAdvancedParameters.retentionIndex, true);
+    final ParameterSet ri = advanced.getEmbeddedParameterValue(
+        UnifiedSpectralLibrarySearchAdvancedParameters.retentionIndex);
+    ri.setParameter(RetentionIndexCheckParameters.window, true, 50d);
+    ri.setParameter(RetentionIndexCheckParameters.requireLibraryRi, false);
+    final RawDataFile file = new RawDataFileImpl("legacy-ri", null, null, Color.BLACK);
+    final List<FeatureListRow> rows = List.of(row(scan(file, 1, 1), 1200f),
+        row(scan(file, 2, 1), null));
+
+    // rows without RI pass the RI window, so all rows share one search and one library index
+    assertEquals(List.of(new Group(DataKind.GC_EI, true, false)),
+        LegacyLibrarySearch.plan(unified, rows, List.of()).stream().map(Search::group).toList());
+
+    // a required library RI would remove all matches of rows without RI
+    ri.setParameter(RetentionIndexCheckParameters.requireLibraryRi, true);
+    assertEquals(List.of(new Group(DataKind.GC_EI, true, false),
+            new Group(DataKind.GC_EI, false, false)),
+        LegacyLibrarySearch.plan(unified, rows, List.of()).stream().map(Search::group).toList());
+  }
+
+  @Test
   void rowsAreGcEiIfAnyScanIsSearchedAsGcEi() {
     final RawDataFile file = new RawDataFileImpl("legacy-kind", null, null, Color.BLACK);
     final Scan ms1 = scan(file, 1, 1);
@@ -231,7 +261,7 @@ class LegacyLibrarySearchTest {
     assertEquals(GcEiMassResolution.NOMINAL,
         LegacyLibrarySearch.gcEiResolution(GcEiMassResolution.NOMINAL, List.of(), List.of()));
     assertEquals(GcEiMassResolution.NOMINAL,
-        LegacyLibrarySearch.gcEiResolution(GcEiMassResolution.DETECT, List.of(), List.of()),
+        LegacyLibrarySearch.gcEiResolution(GcEiMassResolution.AUTO, List.of(), List.of()),
         "no data reads as nominal");
 
     assertEquals(LegacyLibrarySearch.GC_EI_HIGH_RESOLUTION_TOLERANCE,
@@ -300,6 +330,13 @@ class LegacyLibrarySearchTest {
       @NotNull MzatlasMatchingAlgorithm algorithm) {
     return parameters.getParameter(UnifiedSpectralLibrarySearchParameters.algorithm)
         .setOptionGetParameters(algorithm);
+  }
+
+  private static @NotNull FeatureListRow row(@NotNull Scan scan, @Nullable Float ri) {
+    final FeatureListRow row = Mockito.mock(FeatureListRow.class);
+    Mockito.when(row.getAllFragmentScans()).thenReturn(List.of(scan));
+    Mockito.when(row.getAverageRI()).thenReturn(ri);
+    return row;
   }
 
   private static @NotNull Scan scan(@NotNull RawDataFile file, int number, int msLevel) {

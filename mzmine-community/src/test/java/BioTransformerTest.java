@@ -24,13 +24,14 @@
  */
 
 import io.github.mzmine.datamodel.features.compoundannotations.CompoundDBAnnotation;
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
 import io.github.mzmine.datamodel.features.compoundannotations.SimpleCompoundDBAnnotation;
 import io.github.mzmine.datamodel.features.types.annotations.CompoundNameType;
+import io.github.mzmine.datamodel.features.types.annotations.DatabaseReferenceType;
 import io.github.mzmine.datamodel.features.types.annotations.InChIKeyStructureType;
 import io.github.mzmine.datamodel.features.types.annotations.InChIStructureType;
 import io.github.mzmine.datamodel.features.types.annotations.SmilesStructureType;
 import io.github.mzmine.datamodel.features.types.annotations.compounddb.ALogPType;
-import io.github.mzmine.datamodel.features.types.annotations.compounddb.DatabaseNameType;
 import io.github.mzmine.datamodel.features.types.annotations.compounddb.EnzymeType;
 import io.github.mzmine.datamodel.features.types.annotations.compounddb.ReactionType;
 import io.github.mzmine.datamodel.features.types.annotations.formula.FormulaType;
@@ -47,12 +48,17 @@ import io.github.mzmine.parameters.ParameterSet;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class BioTransformerTest {
 
@@ -83,10 +89,15 @@ class BioTransformerTest {
   }
 
   @Test
-  void parseLibraryTest() throws IOException {
+  void parseLibraryTest(@TempDir final Path tempDir) throws IOException {
     final URL resource = BioTransformerTest.class.getClassLoader()
         .getResource("biotransformer/transformation.csv");
-    final File file = new File(resource.getFile());
+    final Path csv = tempDir.resolve("transformation.csv");
+    try (var input = resource.openStream()) {
+      Files.copy(input, csv);
+    }
+    Files.setLastModifiedTime(csv, FileTime.from(Instant.parse("2026-01-02T03:04:05Z")));
+    final File file = csv.toFile();
     final List<CompoundDBAnnotation> compoundDBAnnotations = BioTransformerUtil.parseLibrary(file,
         library);
 
@@ -103,11 +114,13 @@ class BioTransformerTest {
     expected.put(EnzymeType.class, "Unspecified environmental bacterial enzyme");
     expected.put(NeutralMassType.class, 391.23721054799995);
     expected.put(PrecursorMZType.class, 392.24448654799994);
-    expected.put(DatabaseNameType.class, "transformation.csv");
+    expected.put(DatabaseReferenceType.class,
+        DatabaseReference.of("transformation.csv", file, "2026-01-02T03:04:05Z"));
     expected.enrichMetadata();
 
     Assertions.assertEquals(9, compoundDBAnnotations.size());
     var actual = compoundDBAnnotations.get(0);
+    Assertions.assertSame(expected.getDatabaseReference(), actual.getDatabaseReference());
     Assertions.assertEquals(expected.toFullString(), actual.toFullString());
   }
 

@@ -30,16 +30,12 @@ import java.util.zip.ZipFile;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Installs the release of an mzatlas database file into a database folder as
- * {@code <folder>/<database_id>.mzatlas}. A {@code .mzatlas} file is copied and a
- * {@code .mzatlas.zip} file unpacked into {@code <folder>/.staging/}; the copy must hold the
- * release that was read from the dropped file, and every file in it must match the SHA-256 in the
- * manifest. Then every release of the same database in the folder (a {@code .mzatlas} file or a
- * release folder) is moved into {@code .backup/} and the copy is renamed into place; on failure the
- * previous releases are restored. {@code .staging/} and {@code .backup/} are folders without a
- * manifest, and a staged copy does not end in {@code .mzatlas}, so neither is listed as a release.
- * Whatever holds the files of a replaced release open must release them first
- * ({@link MzatlasDatabasesHooks#beforeInstall}).
+ * Installs an mzatlas database file into a database folder as
+ * {@code <folder>/<database_id>.f<schema>.mzatlas}. The file is copied or unpacked into
+ * {@code .staging/} and checked against the SHA-256 values of its manifest first. Then it replaces
+ * the installed versions of the same database and schema; other schema versions stay for other
+ * mzmine versions. On failure, the previous versions are restored. The engine must close replaced
+ * files first ({@link MzatlasDatabasesHooks#beforeInstall}).
  */
 public final class MzatlasArchiveInstaller {
 
@@ -62,8 +58,8 @@ public final class MzatlasArchiveInstaller {
   }
 
   /**
-   * Install one release into a database folder, replacing the releases of the same database
-   * there.
+   * Installs one database into a database folder and replaces the installed versions of the same
+   * database there.
    *
    * @param release  the release to install
    * @param folder   the database folder; it must exist
@@ -103,19 +99,24 @@ public final class MzatlasArchiveInstaller {
     }
 
     progress.accept("Activating " + id + " " + release.databaseVersion(), 1);
-    activate(folder, id, staging);
+    activate(folder, release.manifest(), staging);
     deleteIfEmpty(stagingRoot);
     logger.info(() -> "installed mzatlas database " + id + " " + release.databaseVersion()
         + " from " + release.archive() + " into " + folder);
   }
 
   /**
-   * @param folder a database folder
-   * @param id     a database id
-   * @return where a release of {@code id} is installed in {@code folder}
+   * The file name contains the schema version, so each mzmine version finds the version it can
+   * read.
+   *
+   * @param folder   a database folder
+   * @param manifest the manifest of a database
+   * @return the installed file: {@code <folder>/<database_id>.f<schema>.mzatlas}
    */
-  public static @NotNull Path installedPath(@NotNull Path folder, @NotNull String id) {
-    return folder.resolve(id + "." + MzatlasArchive.EXTENSION);
+  public static @NotNull Path installedPath(@NotNull Path folder,
+      @NotNull MzatlasReleaseManifest manifest) {
+    return folder.resolve(
+        manifest.databaseId() + ".f" + manifest.schema() + "." + MzatlasArchive.EXTENSION);
   }
 
   private static void checkFreeSpace(@NotNull Path folder, long sizeBytes) throws IOException {
@@ -129,20 +130,24 @@ public final class MzatlasArchiveInstaller {
   }
 
   /**
-   * Copy the {@code .mzatlas} file, or unpack it from its {@code .mzatlas.zip} file, to
-   * {@code target}.
+   * Copies the {@code .mzatlas} file or unpacks it from the {@code .mzatlas.zip} file.
+   *
+   * @param release the database to copy
+   * @param target  the new file
+   * @param steps   the progress and cancel check
+   * @throws IOException if copying fails or the file changed since it was read
    */
   private static void copy(@NotNull MzatlasArchiveRelease release, @NotNull Path target,
       @NotNull Steps steps) throws IOException {
     final String compressedEntry = release.compressedEntry();
     if (compressedEntry == null) {
       try (InputStream in = Files.newInputStream(release.archive().toPath())) {
-        transfer(in, target, "Copying", steps);
+        transfer(release, in, target, "Copying", steps);
       }
     } else {
       try (ZipFile zip = new ZipFile(release.archive()); InputStream in = zip.getInputStream(
           entry(zip, compressedEntry))) {
-        transfer(in, target, "Unpacking", steps);
+        transfer(release, in, target, "Unpacking", steps);
       }
     }
     if (Files.size(target) != release.sizeBytes()) {
@@ -150,14 +155,31 @@ public final class MzatlasArchiveInstaller {
     }
   }
 
-  private static void transfer(@NotNull InputStream in, @NotNull Path target,
-      @NotNull String step, @NotNull Steps steps) throws IOException {
+  /**
+   * Writes the data to a new file. Stops when the data gets larger than the expected size, so a
+   * damaged file cannot fill the disk.
+   *
+   * @param release the database with the expected size
+   * @param in      the data
+   * @param target  the new file
+   * @param step    the progress text
+   * @param steps   the progress and cancel check
+   * @throws IOException if writing fails or the data is larger than expected
+   */
+  private static void transfer(@NotNull MzatlasArchiveRelease release, @NotNull InputStream in,
+      @NotNull Path target, @NotNull String step, @NotNull Steps steps) throws IOException {
     try (OutputStream out = Files.newOutputStream(target, StandardOpenOption.CREATE_NEW,
         StandardOpenOption.WRITE)) {
       final byte[] buffer = new byte[BUFFER];
+      long written = 0;
       int read;
       while ((read = in.read(buffer)) >= 0) {
         steps.checkCanceled();
+        written += read;
+        if (written > release.sizeBytes()) {
+          throw new IOException(release.archive().getName() + " is larger than expected and may"
+              + " be damaged");
+        }
         out.write(buffer, 0, read);
         steps.advance(step, read);
       }
@@ -165,8 +187,13 @@ public final class MzatlasArchiveInstaller {
   }
 
   /**
-   * Check the copy: the release read from the dropped file, installable, and every file matching
-   * its SHA-256 in the manifest.
+   * Checks that the copy holds the database that was read before and that every file matches its
+   * SHA-256 in the manifest.
+   *
+   * @param release the database read from the dropped file
+   * @param copy    the copy
+   * @param steps   the progress and cancel check
+   * @throws IOException if the copy differs or is damaged
    */
   private static void check(@NotNull MzatlasArchiveRelease release, @NotNull Path copy,
       @NotNull Steps steps) throws IOException {
@@ -202,16 +229,23 @@ public final class MzatlasArchiveInstaller {
   }
 
   /**
-   * Swap the checked copy into place: move every release of the same database in the folder into
-   * a backup, rename the copy. Restores the previous releases on failure.
+   * Moves the installed versions of the same database and schema into a backup folder and renames
+   * the copy into place. Restores the previous versions on failure.
+   *
+   * @param folder   the database folder
+   * @param manifest the manifest of the new database
+   * @param staging  the checked copy
+   * @throws IOException if a file cannot be moved
    */
-  private static void activate(@NotNull Path folder, @NotNull String id, @NotNull Path staging)
-      throws IOException {
-    final Path target = installedPath(folder, id);
+  private static void activate(@NotNull Path folder, @NotNull MzatlasReleaseManifest manifest,
+      @NotNull Path staging) throws IOException {
+    final String id = manifest.databaseId();
+    final Path target = installedPath(folder, manifest);
     final List<Path> replaced = new ArrayList<>();
-    for (final MzatlasInstalledRelease present : MzatlasInstalledRelease.scan(
+    for (final MzatlasInstalledDatabase present : MzatlasInstalledDatabase.scan(
         List.of(folder.toFile()))) {
-      if (present.databaseId().equals(id)) {
+      // also finds older installs named <id>.mzatlas without the schema version
+      if (present.isSameDatabaseFormat(manifest)) {
         replaced.add(present.path());
       }
     }
@@ -258,8 +292,11 @@ public final class MzatlasArchiveInstaller {
   }
 
   /**
-   * Rename within the folder's file system, retrying while Windows still holds the files of a
-   * process that just released them.
+   * Renames a file. Retries while Windows still locks the file of a process that just closed it.
+   *
+   * @param from the file
+   * @param to   the new path
+   * @throws IOException if the file cannot be moved
    */
   private static void move(@NotNull Path from, @NotNull Path to) throws IOException {
     for (int attempt = 1; ; attempt++) {

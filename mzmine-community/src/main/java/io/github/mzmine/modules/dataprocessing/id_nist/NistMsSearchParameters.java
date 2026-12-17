@@ -26,15 +26,14 @@
 package io.github.mzmine.modules.dataprocessing.id_nist;
 
 import static io.github.mzmine.javafx.components.factories.FxTexts.boldText;
-import static io.github.mzmine.javafx.components.factories.FxTexts.colored;
 import static io.github.mzmine.javafx.components.factories.FxTexts.hyperlinkText;
+import static io.github.mzmine.javafx.components.factories.FxTexts.italicText;
 import static io.github.mzmine.javafx.components.factories.FxTexts.text;
 
 import io.github.mzmine.javafx.components.factories.FxTextFlows;
 import io.github.mzmine.javafx.dialogs.DialogLoggerUtil;
 import io.github.mzmine.javafx.util.FxIconUtil;
 import io.github.mzmine.javafx.util.FxIcons;
-import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.main.MZmineCore;
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.SpectraMergeSelectParameter;
 import io.github.mzmine.modules.dataprocessing.id_nist_mspepsearch.NistSearchConfig;
@@ -63,7 +62,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import javafx.scene.layout.Region;
-import javafx.scene.paint.Color;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -393,15 +391,11 @@ public class NistMsSearchParameters extends SimpleParameterSet {
 
   @Override
   public @Nullable Region getMessage() {
-    final Color color = ConfigService.getConfiguration().getDefaultColorPalette()
-        .getPositiveColor();
-    return FxTextFlows.newTextFlowInAccordion("Information - prefer mzatlas for NIST", true,
-        colored(boldText("Prefer using mzatlas for NIST support:"), color), text(
-            " The mzatlas modules provide advanced matching options against NIST libraries obtained through mzio ("),
-        hyperlinkText("mzio.io/nist", "https://mzio.io/nist/"), text("""
-            ) and shows structures and spectral mirror plots that are not available in this module.
-            This module relies on NIST's command line program MSPepSearch and requires a licensed \
-            NIST installation of NIST17 or newer.
-            Contact mzio to obtain the latest NIST library"""));
+    return FxTextFlows.newTextFlowInAccordion("Information", true,
+        text("Runs NIST's command line program "), italicText("MSPepSearch. "),
+        boldText("Requires a licensed NIST installation"), text(" of NIST 17 or newer."),
+        text("\nContact mzio to obtain the latest NIST library ("),
+        hyperlinkText("mzio.io/nist", "https://mzio.io/nist/"), text(")."), text(
+            "\nNIST returns no library spectra or structures, so the mirror plot only shows the input spectrum."));
   }
 }

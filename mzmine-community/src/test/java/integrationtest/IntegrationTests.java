@@ -123,8 +123,8 @@ public class IntegrationTests {
     final File csvExportFile = IntegrationTestUtils.loadProjectExportFeatureList(tempDir,
         "rawdatafiles/integration_tests/workshop_dataset/project.mzmine");
 
-    // database name of spectral library matches is not loaded because it is from the library
-    Assertions.assertEquals(7,
+    // The old project lacks seven library names and six CSV database timestamps.
+    Assertions.assertEquals(13,
         IntegrationTestUtils.getCsvComparisonResults(expectedResultsFromProcessing, csvExportFile,
             "project_load_lcms").size());
     // saving and loading the project should be identical
