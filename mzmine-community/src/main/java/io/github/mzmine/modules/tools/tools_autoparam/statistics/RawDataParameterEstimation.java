@@ -66,6 +66,10 @@ public final class RawDataParameterEstimation {
    * intensity, see {@link #estimateAbsoluteMs2NoiseLevel(double[], AcquisitionMode)}
    */
   private static final int NARROW_WINDOW_MS2_NOISE_MIN_UNIQUE_RANK = 3;
+  /**
+   * The MS2 noise level is the MS1 noise level divided by this, when it is not measured.
+   */
+  public static final double MS1_TO_MS2_NOISE_DIVISOR = 2.5;
 
   /**
    * Share of the median isotope trace width used as the minimum number of consecutive scans. A peak
@@ -150,6 +154,31 @@ public final class RawDataParameterEstimation {
   }
 
   /**
+   * The MS2 noise level for every mass detector type and acquisition mode. An absolute noise level
+   * is measured from the MS2 edges of narrow sliding windows, e.g., ZT Scan. All other cases derive
+   * it from MS1 by {@link #MS1_TO_MS2_NOISE_DIVISOR}.
+   *
+   * @param ms1NoiseLevel      the MS1 noise level, a factor for
+   *                           {@link MassDetectorWizardOptions#FACTOR_OF_LOWEST_SIGNAL}
+   * @param detectorType       the mass detector type of both MS levels
+   * @param ms2EdgeIntensities edge intensities of the isotope traces in the MS2 scans of the DIA
+   *                           isolation windows with the highest TIC per file, empty if not
+   *                           measured
+   * @param mode               the acquisition mode of the files
+   * @return the MS2 noise level in the unit of the detector type
+   */
+  public static double estimateMs2NoiseLevel(final double ms1NoiseLevel,
+      @NotNull final MassDetectorWizardOptions detectorType,
+      final double @NotNull [] ms2EdgeIntensities, @NotNull final AcquisitionMode mode) {
+    final Double measured = switch (detectorType) {
+      // the factor of the lowest signal is a fixed heuristic for both MS levels
+      case FACTOR_OF_LOWEST_SIGNAL -> null;
+      case ABSOLUTE_NOISE_LEVEL -> estimateAbsoluteMs2NoiseLevel(ms2EdgeIntensities, mode);
+    };
+    return measured != null ? measured : ms1NoiseLevel / MS1_TO_MS2_NOISE_DIVISOR;
+  }
+
+  /**
    * Narrow sliding windows, e.g., ZT Scan, have sparse spectra with few edges that often repeat the
    * same low values, so a quantile alone can land on a single outlier. Their noise level is the
    * higher of the {@link #NARROW_WINDOW_MS2_NOISE_QUANTILE} and the
@@ -161,7 +190,7 @@ public final class RawDataParameterEstimation {
    * @return the absolute MS2 noise level, null without edge intensities or for other modes than
    * narrow sliding windows
    */
-  public static @Nullable Double estimateAbsoluteMs2NoiseLevel(
+  private static @Nullable Double estimateAbsoluteMs2NoiseLevel(
       double @NotNull [] ms2EdgeIntensities, @NotNull AcquisitionMode mode) {
     return switch (mode) {
       // decision: wide windows, e.g., SWATH or MSe, have crowded spectra, no quantile of their

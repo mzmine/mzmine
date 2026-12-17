@@ -26,10 +26,16 @@
 package io.github.mzmine.modules.tools.tools_autoparam.statistics;
 
 import io.github.mzmine.datamodel.AcquisitionMode;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.MassDetectorWizardOptions;
+import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class Ms2NoiseLevelTest {
+
+  private static final double MS1_NOISE = 1000d;
+  private static final double DERIVED =
+      MS1_NOISE / RawDataParameterEstimation.MS1_TO_MS2_NOISE_DIVISOR;
 
   private static double[] oneTo(int n) {
     final double[] values = new double[n];
@@ -39,42 +45,46 @@ class Ms2NoiseLevelTest {
     return values;
   }
 
+  private static double absolute(double @NotNull [] edges, @NotNull AcquisitionMode mode) {
+    return RawDataParameterEstimation.estimateMs2NoiseLevel(MS1_NOISE,
+        MassDetectorWizardOptions.ABSOLUTE_NOISE_LEVEL, edges, mode);
+  }
+
   @Test
   void ztScanRepeatedLowValuesUseTheThirdLowestUniqueValue() {
     // the 10th percentile is 10, but only the third unique value is robust
     final double[] edges = {10, 10, 10, 10, 10, 10, 10, 20, 30, 40};
-    Assertions.assertEquals(30d,
-        RawDataParameterEstimation.estimateAbsoluteMs2NoiseLevel(edges, AcquisitionMode.ZTSCAN));
+    Assertions.assertEquals(30d, absolute(edges, AcquisitionMode.ZTSCAN));
   }
 
   @Test
   void ztScanSpreadValuesUseTheTenthPercentile() {
-    final double level = RawDataParameterEstimation.estimateAbsoluteMs2NoiseLevel(oneTo(100),
-        AcquisitionMode.ZTSCAN);
+    final double level = absolute(oneTo(100), AcquisitionMode.ZTSCAN);
     Assertions.assertTrue(level > 9d && level < 12d, () -> "expected ~10, was " + level);
   }
 
   @Test
   void ztScanFewerUniqueValuesUseTheHighest() {
-    Assertions.assertEquals(20d,
-        RawDataParameterEstimation.estimateAbsoluteMs2NoiseLevel(new double[]{10, 10, 20},
-            AcquisitionMode.ZTSCAN));
+    Assertions.assertEquals(20d, absolute(new double[]{10, 10, 20}, AcquisitionMode.ZTSCAN));
   }
 
   @Test
   void narrowWindowDiaUsesTheZtScanEstimate() {
     final double[] edges = {10, 10, 10, 10, 10, 10, 10, 20, 30, 40};
-    Assertions.assertEquals(30d, RawDataParameterEstimation.estimateAbsoluteMs2NoiseLevel(edges,
-        AcquisitionMode.NARROW_WINDOW_DIA));
+    Assertions.assertEquals(30d, absolute(edges, AcquisitionMode.NARROW_WINDOW_DIA));
   }
 
   @Test
-  void noEdgesWideWindowDiaOrDdaNoEstimate() {
-    Assertions.assertNull(RawDataParameterEstimation.estimateAbsoluteMs2NoiseLevel(new double[0],
-        AcquisitionMode.ZTSCAN));
-    Assertions.assertNull(
-        RawDataParameterEstimation.estimateAbsoluteMs2NoiseLevel(oneTo(10), AcquisitionMode.DIA));
-    Assertions.assertNull(RawDataParameterEstimation.estimateAbsoluteMs2NoiseLevel(oneTo(10),
-        AcquisitionMode.DDA_OR_MS1_ONLY));
+  void noEdgesWideWindowDiaOrDdaDeriveFromMs1() {
+    Assertions.assertEquals(DERIVED, absolute(new double[0], AcquisitionMode.ZTSCAN));
+    Assertions.assertEquals(DERIVED, absolute(oneTo(10), AcquisitionMode.DIA));
+    Assertions.assertEquals(DERIVED, absolute(oneTo(10), AcquisitionMode.DDA_OR_MS1_ONLY));
+  }
+
+  @Test
+  void factorDetectorDerivesFromTheMs1Factor() {
+    // measured MS2 edges are absolute intensities and never apply to a factor
+    Assertions.assertEquals(2d, RawDataParameterEstimation.estimateMs2NoiseLevel(5d,
+        MassDetectorWizardOptions.FACTOR_OF_LOWEST_SIGNAL, oneTo(100), AcquisitionMode.ZTSCAN));
   }
 }
