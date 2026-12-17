@@ -207,7 +207,7 @@ public record PresetSelection(@NotNull List<PresetChange> changes) {
    */
   public static boolean isDia(@NotNull AcquisitionMode mode) {
     return switch (mode) {
-      case DDA_OR_MS1_ONLY -> false;
+      case DDA_OR_MS1_ONLY, PRM -> false;
       case DIA, ZTSCAN, NARROW_WINDOW_DIA -> true;
     };
   }

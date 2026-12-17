@@ -166,7 +166,7 @@ public final class RawDataParameterEstimation {
     return switch (mode) {
       // decision: wide windows, e.g., SWATH or MSe, have crowded spectra, no quantile of their
       // edges worked as a general noise level so far
-      case DDA_OR_MS1_ONLY, DIA -> null;
+      case DDA_OR_MS1_ONLY, DIA, PRM -> null;
       // assumption: other narrow sliding windows, e.g., SONAR, are as sparse as ZT Scan
       case ZTSCAN, NARROW_WINDOW_DIA -> {
         final Double quantile = estimateQuantile(ms2EdgeIntensities,
