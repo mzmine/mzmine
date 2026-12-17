@@ -181,7 +181,7 @@ public final class AcquisitionModeClassifier {
     // decision: no scan definition, spectrum type and every n-th scan filter, they describe MS2
     // scans and may exclude all MS1 scans
     return new ScanSelection(ms2Selection.getScanNumberRange(), null, ms2Selection.getScanRTRange(),
-        null, ms2Selection.getPolarity(), MassSpectrumType.ANY, MsLevelFilter.of(1), null);
+        null, ms2Selection.getPolarity(), MassSpectrumType.ANY, MsLevelFilter.of(1), "");
   }
 
   /**
