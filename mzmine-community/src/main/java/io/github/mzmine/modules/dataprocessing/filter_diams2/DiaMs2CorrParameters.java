@@ -33,6 +33,7 @@ import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import io.github.mzmine.parameters.parametertypes.DoubleParameter;
 import io.github.mzmine.parameters.parametertypes.IntegerParameter;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsParameter;
+import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelectionParameter;
 import io.github.mzmine.parameters.parametertypes.submodules.ModuleOptionsEnumComboParameter;
@@ -56,6 +57,26 @@ public class DiaMs2CorrParameters extends SimpleParameterSet {
     super(
         "https://mzmine.github.io/mzmine_documentation/module_docs/filter_diams2/dia_pseudo_ms2_builder.html",
         flists, ms2ScanSelection, algorithm);
+  }
+
+  /**
+   * Sets every parameter, add new parameters here so all callers set them.
+   *
+   * @param flists              the feature lists, copied
+   * @param ms2ScanSelection    the MS2 scans
+   * @param algorithm           the algorithm
+   * @param algorithmParameters the parameters of the algorithm, create them with the factory of
+   *                            the algorithm's parameter set
+   * @return parameters with all values set
+   */
+  public static @NotNull DiaMs2CorrParameters create(@NotNull final FeatureListsSelection flists,
+      @NotNull final ScanSelection ms2ScanSelection, @NotNull final DiaCorrelationOptions algorithm,
+      @NotNull final ParameterSet algorithmParameters) {
+    final DiaMs2CorrParameters params = (DiaMs2CorrParameters) new DiaMs2CorrParameters().cloneParameterSet();
+    params.setParameter(DiaMs2CorrParameters.flists, flists.clone());
+    params.setParameter(DiaMs2CorrParameters.ms2ScanSelection, ms2ScanSelection);
+    params.getParameter(DiaMs2CorrParameters.algorithm).setValue(algorithm, algorithmParameters);
+    return params;
   }
 
   @Override

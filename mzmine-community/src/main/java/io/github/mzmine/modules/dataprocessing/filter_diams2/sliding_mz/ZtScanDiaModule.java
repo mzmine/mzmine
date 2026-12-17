@@ -55,19 +55,19 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Sliding m/z isolation option of the DIA pseudo MS2 builder. The deconvolution is provided by
- * mzmine pro through {@link #registerLogic(SlidingMzLogicFactory)}.
+ * mzmine pro through {@link #registerLogic(ZtScanDiaLogicFactory)}.
  */
-public class DiaSlidingMzModule implements DiaCorrelationModule {
+public class ZtScanDiaModule implements DiaCorrelationModule {
 
-  static final String PRO_REQUIRED = "Sliding m/z window DIA deconvolution requires mzmine pro.";
-  private static final AtomicReference<@Nullable SlidingMzLogicFactory> LOGIC = new AtomicReference<>();
+  static final String PRO_REQUIRED = "ZT Scan DIA deconvolution is only supported in an official mzmine build.";
+  private static final AtomicReference<@Nullable ZtScanDiaLogicFactory> LOGIC = new AtomicReference<>();
 
   /**
    * Registers the deconvolution, replacing a previous one.
    *
    * @param factory the logic or null to remove it
    */
-  public static void registerLogic(final @Nullable SlidingMzLogicFactory factory) {
+  public static void registerLogic(final @Nullable ZtScanDiaLogicFactory factory) {
     LOGIC.set(factory);
   }
 
@@ -82,7 +82,7 @@ public class DiaSlidingMzModule implements DiaCorrelationModule {
   public TaskSubProcessor createLogicTask(@NotNull ModularFeatureList flist,
       @NotNull DiaMs2CorrParameters mainParam, @NotNull ParameterSet moduleParam,
       @NotNull DiaMs2CorrTask mainTask) {
-    final SlidingMzLogicFactory factory = LOGIC.get();
+    final ZtScanDiaLogicFactory factory = LOGIC.get();
     if (factory != null) {
       return factory.create(flist, mainParam, moduleParam, mainTask);
     }
@@ -143,7 +143,7 @@ public class DiaSlidingMzModule implements DiaCorrelationModule {
 
     if (threeMs2Cycles.size() < 50 * 3) {
       throw new RuntimeException(
-          "Sliding mz window DIA selected, but less than 50 scans in a cycle. Are you sure this is the correct DIA mode?");
+          "ZT Scan DIA selected, but less than 50 scans in a cycle. Are you sure this is the correct DIA mode?");
     }
 
     final Map<@Nullable Range<Double>, List<Scan>> groupedByWindow = threeMs2Cycles.stream()
@@ -174,7 +174,7 @@ public class DiaSlidingMzModule implements DiaCorrelationModule {
         Math.round(MathUtils.calcMedian(windows.stream().mapToDouble(List::size).toArray())));
     final List<List<Scan>> groups = new ArrayList<>(
         windows.stream().filter(w -> w.size() == medianScans)
-            .sorted(Comparator.comparingDouble(DiaSlidingMzModule::meanRt)).sorted(
+            .sorted(Comparator.comparingDouble(ZtScanDiaModule::meanRt)).sorted(
                 Comparator.comparingDouble(
                     w -> w.getFirst().getMsMsInfo().getIsolationWindow().lowerEndpoint())).toList());
     for (int i = 0; i < groups.size() - 1; i++) {
@@ -202,11 +202,11 @@ public class DiaSlidingMzModule implements DiaCorrelationModule {
 
   @Override
   public @NotNull String getName() {
-    return "Sliding m/z isolation";
+    return "ZT Scan DIA deconvolution";
   }
 
   @Override
   public @Nullable Class<? extends ParameterSet> getParameterSetClass() {
-    return DiaSlidingMzParameters.class;
+    return ZtScanDiaParameters.class;
   }
 }
