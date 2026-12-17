@@ -95,6 +95,7 @@ public final class WorkflowDiaWizardParameters extends WorkflowWizardParameters 
     setParameter(exportGnps, exportGnpsActive);
     setParameter(exportSirius, exportSiriusActive);
     setParameter(exportAnnotationGraphics, exportAnnotationGraphicsActive);
+    setParameter(pseudoMs2Algorithm, WizardDiaPseudoMs2Options.AUTO);
   }
 
   @Override
