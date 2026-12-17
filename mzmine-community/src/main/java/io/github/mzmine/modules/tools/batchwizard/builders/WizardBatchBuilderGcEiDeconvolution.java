@@ -73,6 +73,7 @@ import io.github.mzmine.util.scans.similarity.impl.composite.CompositeCosineSpec
 import java.io.File;
 import java.util.Objects;
 import java.util.Optional;
+import org.jetbrains.annotations.NotNull;
 
 public class WizardBatchBuilderGcEiDeconvolution extends BaseWizardBatchBuilder {
 
@@ -231,7 +232,13 @@ public class WizardBatchBuilderGcEiDeconvolution extends BaseWizardBatchBuilder 
         MZmineCore.getModuleInstance(SpectralDeconvolutionGCModule.class), param));
   }
 
-  private void makeAndAddGcEiGapFillingStep(final BatchQueue q) {
+  /**
+   * Adds the GC-EI gap filling, which confirms gaps by the co-elution of the top pseudo spectrum
+   * signals of each row.
+   *
+   * @param q the batch queue to add the step to
+   */
+  private void makeAndAddGcEiGapFillingStep(@NotNull final BatchQueue q) {
     // m/z tolerance and minimum data points of the chromatogram builder, co-elution tolerance of
     // the deconvolution
     final ParameterSet param = GcEiGapFillingParameters.create(
@@ -243,7 +250,12 @@ public class WizardBatchBuilderGcEiDeconvolution extends BaseWizardBatchBuilder 
         MZmineCore.getModuleInstance(GcEiGapFillingModule.class), param));
   }
 
-  private void makeAndAddGcEiDuplicateFilterStep(final BatchQueue q) {
+  /**
+   * Adds the GC-EI duplicate row filter, which merges rows of the same compound into the best row.
+   *
+   * @param q the batch queue to add the step to
+   */
+  private void makeAndAddGcEiDuplicateFilterStep(@NotNull final BatchQueue q) {
     // after gap filling, duplicates of one compound co-elute within the deconvolution tolerance
     final ParameterSet param = GcEiDuplicateFilterParameters.create(
         new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS),

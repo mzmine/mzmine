@@ -46,6 +46,7 @@ import io.github.mzmine.modules.dataprocessing.align_gc.GCConsensusAlignerPostPr
 import io.github.mzmine.modules.dataprocessing.featdet_smoothing.FeatureSmoothingOptions;
 import io.github.mzmine.modules.dataprocessing.featdet_smoothing.SmoothingAlgorithm;
 import io.github.mzmine.modules.dataprocessing.featdet_smoothing.SmoothingModule;
+import io.github.mzmine.modules.dataprocessing.norm_intensity.NormalizationRowIdentity;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.ParameterUtils;
 import io.github.mzmine.parameters.parametertypes.OriginalFeatureListHandlingParameter.OriginalFeatureListOption;
@@ -223,6 +224,9 @@ public class GcEiDuplicateFilterTask extends AbstractFeatureListTask {
       }
     }
 
+    if (!mergedRows.isEmpty()) {
+      NormalizationRowIdentity.applyRowDependentIntensityNormalization(targetList);
+    }
     // row bindings were not updated when features were merged
     for (final FeatureListRow row : mergedRows) {
       targetList.applyRowBindings(row);
