@@ -275,9 +275,9 @@ public class MSConvertImportTask extends AbstractTask implements RawDataImportTa
         // if waters mass lynx files are imported via the sdk, apply no remapping
         return file;
       }
-      if ((type == RawDataFileType.AGILENT_D || type == RawDataFileType.AGILENT_D_IMS)
-          && vendorImportParameters.getValue(VendorImportParameters.agilentImportChoice)
-          .getSelectedOption() != AgilentImportOptions.MSCONVERT) {
+      if ((type == RawDataFileType.AGILENT_D || type == RawDataFileType.AGILENT_D_IMS) &&
+          vendorImportParameters.getValue(VendorImportParameters.agilentImportChoice)
+              .getSelectedOption() != AgilentImportOptions.MSCONVERT) {
         // agilent files imported by a native reader keep the .d path
         return file;
       }
@@ -436,8 +436,11 @@ public class MSConvertImportTask extends AbstractTask implements RawDataImportTa
         dataFile = msdkTask.importStreamOrFile();
       }
 
-      if (dataFile == null || isCanceled()) {
+      if (dataFile == null || isCanceled() || msdkTask.getStatus() == TaskStatus.ERROR) {
         process.destroy();
+        if (msdkTask.getStatus() == TaskStatus.ERROR) {
+          error(msdkTask.getErrorMessage());
+        }
         return;
       }
 

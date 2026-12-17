@@ -293,7 +293,7 @@ public class IntensityMap3DModule implements MZmineRunnableModule {
         new ScanSelection(null, null,
             imaging || rtRange == null ? null : RangeUtils.toDoubleRange(rtRange), mobilityRange,
             Objects.requireNonNullElse(polarity, PolarityType.ANY), MassSpectrumType.ANY,
-            MsLevelFilter.of(1), null));
+            MsLevelFilter.of(1), ""));
     final List<Range<Double>> merged = IntensityMapLayer.mergeOverlapping(mzRanges);
     merged.stream().reduce(Range::span)
         .ifPresent(span -> parameters.getParameter(IntensityMapParameters.mzRange).setValue(span));

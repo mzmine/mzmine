@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2025 The mzmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -124,6 +124,11 @@ public class ThermoRawImportTask extends AbstractTask implements RawDataImportTa
         dataFile = msdkTask.importStreamOrFile();
       }
 
+      // the inner task only sets its own status on errors
+      if (msdkTask.getStatus() == TaskStatus.ERROR) {
+        error(msdkTask.getErrorMessage());
+        return;
+      }
       if (dataFile == null || isCanceled()) {
         return;
       }

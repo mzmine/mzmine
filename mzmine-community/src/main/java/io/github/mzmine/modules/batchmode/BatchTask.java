@@ -75,7 +75,6 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Level;
@@ -645,17 +644,14 @@ public class BatchTask extends AbstractTask {
       activeWrappedTasks.compareAndSet(wrappedTasks, null);
     }
 
-    // any error message - even if null this means that there was an error
-    Optional<String> errorMessage = Arrays.stream(wrappedTasks)
-        .filter(t -> t.getStatus() == TaskStatus.ERROR).map(WrappedTask::getErrorMessage)
-        .findFirst();
-    if (errorMessage.isPresent()) {
-      // not needed as this is done by caller - just important to set this task to error
-//      if (DesktopService.isGUI()) {
-//        FxThread.runLater(() -> DialogLoggerUtil.showErrorDialog("Batch had errors and stopped",
-//            errorMessage.get()));
-//      }
-      error(errorMessage.get());
+    if (Arrays.stream(wrappedTasks).anyMatch(t -> t.getStatus() == TaskStatus.ERROR)) {
+      // decision: TaskUtils already set the first sub task error, later sub tasks are set to ERROR
+      // without a message when this task errors, so do not overwrite it
+      if (getStatus() != TaskStatus.ERROR) {
+        error(Arrays.stream(wrappedTasks).filter(t -> t.getStatus() == TaskStatus.ERROR)
+            .map(WrappedTask::getErrorMessage).filter(Objects::nonNull).findFirst()
+            .orElse("Batch step had an error, see log file."));
+      }
       return TaskStatus.ERROR;
     }
     return result;

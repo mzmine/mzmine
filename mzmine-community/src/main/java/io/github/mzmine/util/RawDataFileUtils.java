@@ -31,11 +31,13 @@ import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.features.ModularDataModel;
+import io.github.mzmine.datamodel.features.rawfiletypes.AcquisitionModeType;
 import io.github.mzmine.datamodel.features.rawfiletypes.AcquisitionMzRangeType;
 import io.github.mzmine.datamodel.features.rawfiletypes.AcquisitionRtRangeType;
 import io.github.mzmine.datamodel.features.rawfiletypes.RawDataFileFormatType;
 import io.github.mzmine.main.MZmineCore;
 import io.github.mzmine.modules.MZmineModule;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.auto.AcquisitionModeClassifier;
 import io.github.mzmine.modules.io.import_rawdata_all.spectral_processor.ScanImportProcessorConfig;
 import io.github.mzmine.modules.io.import_rawdata_bruker_tdf.TDFImportTask;
 import io.github.mzmine.modules.io.import_rawdata_icpms_csv.IcpMsCVSImportTask;
@@ -250,5 +252,37 @@ public class RawDataFileUtils {
         file.setFileMetadataValue(RawDataFileFormatType.class, fileType);
       }
     }
+    // after the file format and instrument model, the classifier uses both to detect SCIEX
+    if (metadata.get(AcquisitionModeType.class) == null) {
+      file.setFileMetadataValue(AcquisitionModeType.class,
+          AcquisitionModeClassifier.classify(file, null));
+    }
+  }
+
+  /**
+   * Returns the lowest positive start of the scanning m/z ranges of all MS1 scans. GC-EI library
+   * matching ignores library signals below this m/z, so library spectra recorded from a lower m/z
+   * are not penalized. Without a declared scan range, scans report their data range, so the lowest
+   * value of all scans is close to the true start.
+   *
+   * @param file the raw data file, may be null
+   * @return the lowest scan start, or empty if the file is null or has no MS1 scan with a positive
+   * start
+   */
+  public static @NotNull Optional<Double> lowestMs1ScanStart(@Nullable final RawDataFile file) {
+    if (file == null) {
+      return Optional.empty();
+    }
+    double start = Double.POSITIVE_INFINITY;
+    for (final Scan scan : file.getScans()) {
+      if (scan.getMSLevel() != 1) {
+        continue;
+      }
+      final Range<Double> range = scan.getScanningMZRange();
+      if (range != null && range.hasLowerBound() && range.lowerEndpoint() > 0) {
+        start = Math.min(start, range.lowerEndpoint());
+      }
+    }
+    return Double.isFinite(start) ? Optional.of(start) : Optional.empty();
   }
 }

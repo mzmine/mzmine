@@ -121,6 +121,11 @@ public class ZipImportTask extends AbstractTask implements RawDataImportTask {
       });
       RawDataFile dataFile = msdkTask.importStreamOrFile();
 
+      // the inner task only sets its own status on errors
+      if (msdkTask.getStatus() == TaskStatus.ERROR) {
+        error(msdkTask.getErrorMessage());
+        return;
+      }
       if (dataFile == null || isCanceled()) {
         return;
       }

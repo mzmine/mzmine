@@ -41,6 +41,7 @@ import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.features.ModularFeature;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.datamodel.features.ModularFeatureListRow;
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
 import io.github.mzmine.datamodel.features.compoundannotations.FeatureAnnotation;
 import io.github.mzmine.datamodel.features.types.MsMsInfoType;
 import io.github.mzmine.datamodel.features.types.annotations.LipidMatchListType;
@@ -86,6 +87,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import javafx.scene.paint.Color;
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamWriter;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
@@ -93,6 +96,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestInstance.Lifecycle;
 import org.junit.runner.RunWith;
+import org.mockito.Mockito;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.opentest4j.AssertionFailedError;
 
@@ -155,6 +159,22 @@ public class RegularScanTypesTest {
     project = new MZmineProjectImpl();
     project.addFile(file);
     project.addFeatureList(flist);
+  }
+
+  @Test
+  void testPseudoSpectrumWritesAbsentIndexWithoutReadingRawScans() throws XMLStreamException {
+    final RawDataFile rawFile = Mockito.mock(RawDataFile.class);
+    Mockito.when(rawFile.getName()).thenReturn("testfile");
+    final PseudoSpectrum spectrum = Mockito.mock(PseudoSpectrum.class);
+    Mockito.when(spectrum.getDataFile()).thenReturn(rawFile);
+    final var info = new DDAMsMsInfoImpl(300, 1, null, spectrum, null, 2,
+        ActivationMethod.UNKNOWN, null);
+    final XMLStreamWriter writer = Mockito.mock(XMLStreamWriter.class);
+
+    info.writeToXML(writer);
+
+    Mockito.verify(writer).writeAttribute(MsMsInfo.XML_FRAGMENT_SCAN_ATTR, "-1");
+    Mockito.verify(rawFile, Mockito.never()).getScans();
   }
 
   @Test
@@ -380,6 +400,9 @@ public class RegularScanTypesTest {
     Assertions.assertEquals(first.getIonizationType(), firstLoaded.getIonizationType());
     Assertions.assertEquals(first.getMsMsScore(), firstLoaded.getMsMsScore());
     Assertions.assertEquals(first.getAccurateMz(), firstLoaded.getAccurateMz());
+    Assertions.assertSame(DatabaseReference.CURRENT_MZMINE_DATABASE, first.getDatabaseReference());
+    Assertions.assertNotNull(first.getDatabaseReference().version());
+    Assertions.assertSame(first.getDatabaseReference(), firstLoaded.getDatabaseReference());
 
     final MatchedLipid second = value.get(1);
     final MatchedLipid secondLoaded = loaded.get(1);

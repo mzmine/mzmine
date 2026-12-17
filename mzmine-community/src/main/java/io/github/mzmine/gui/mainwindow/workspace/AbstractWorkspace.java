@@ -78,6 +78,7 @@ import io.github.mzmine.modules.dataprocessing.id_ion_identity_networking.refine
 import io.github.mzmine.modules.dataprocessing.id_lipidid.annotation_modules.LipidAnnotationModule;
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.LocalCSVDatabaseSearchModule;
 import io.github.mzmine.modules.dataprocessing.id_ms2search.Ms2SearchModule;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchModule;
 import io.github.mzmine.modules.dataprocessing.id_nist.NistMsSearchModule;
 import io.github.mzmine.modules.dataprocessing.id_online_reactivity.OnlineLcReactivityModule;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_analog_search.AnalogSpectralLibrarySearchModule;
@@ -321,7 +322,8 @@ public abstract class AbstractWorkspace implements Workspace {
 
     addModuleMenuItems(menu, "Search precursor mass", LocalCSVDatabaseSearchModule.class,
         BioTransformerModule.class);
-    addModuleMenuItems(menu, "Search spectra", SpectralLibrarySearchModule.class,
+    addModuleMenuItems(menu, "Search spectra", UnifiedSpectralLibrarySearchModule.class,
+        SpectralLibrarySearchModule.class,
         AnalogSpectralLibrarySearchModule.class, LipidAnnotationModule.class,
         NistMsSearchModule.class, FormulaPredictionFeatureListModule.class, Ms2SearchModule.class);
     addModuleMenuItems(menu, "EC-MS workflow", CalcEcmsPotentialModule.class);

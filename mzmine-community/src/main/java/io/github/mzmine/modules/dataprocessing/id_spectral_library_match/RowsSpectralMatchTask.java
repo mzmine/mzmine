@@ -33,9 +33,11 @@ import io.github.mzmine.datamodel.MobilityScan;
 import io.github.mzmine.datamodel.MobilityType;
 import io.github.mzmine.datamodel.PolarityType;
 import io.github.mzmine.datamodel.PseudoSpectrum;
+import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.datamodel.msms.DDAMsMsInfo;
+import io.github.mzmine.modules.dataprocessing.group_spectral_networking.SpectralSignalFilter;
 import io.github.mzmine.modules.dataprocessing.id_ccscalc.CCSUtils;
 import io.github.mzmine.modules.dataprocessing.id_spectral_match_sort.SortSpectralMatchesTask;
 import io.github.mzmine.modules.io.import_spectral_library.SpectralLibraryImportTask;
@@ -52,11 +54,15 @@ import io.github.mzmine.parameters.parametertypes.tolerances.RITolerance;
 import io.github.mzmine.parameters.parametertypes.tolerances.RTTolerance;
 import io.github.mzmine.taskcontrol.AbstractTask;
 import io.github.mzmine.taskcontrol.TaskService;
+import io.github.mzmine.util.DataPointSorter;
 import io.github.mzmine.util.RIRecord;
+import io.github.mzmine.util.RawDataFileUtils;
 import io.github.mzmine.util.collections.BinarySearch;
 import io.github.mzmine.util.exceptions.MissingMassListException;
 import io.github.mzmine.util.scans.FragmentScanSelection;
 import io.github.mzmine.util.scans.ScanAlignment;
+import io.github.mzmine.util.scans.similarity.LibrarySpectralSearch;
+import io.github.mzmine.util.scans.similarity.LibrarySpectralSearch.LibraryMatch;
 import io.github.mzmine.util.scans.similarity.SpectralSimilarity;
 import io.github.mzmine.util.scans.similarity.SpectralSimilarityFunction;
 import io.github.mzmine.util.scans.similarity.SpectralSimilarityFunctions;
@@ -65,9 +71,14 @@ import io.github.mzmine.util.spectraldb.entry.SpectralDBAnnotation;
 import io.github.mzmine.util.spectraldb.entry.SpectralLibraryEntry;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -101,6 +112,8 @@ public class RowsSpectralMatchTask extends AbstractTask {
   private final FragmentScanSelection fragmentScanSelection;
   // only used for single spectrum searches
   private final Double singleScanPrecursorMZ;
+  /** Filters the query signals before matching. Null to match the whole mass list. */
+  private final @Nullable SpectralSignalFilter querySignalFilter;
   protected String librariesJoined = "";
   protected RTTolerance rtTolerance;
   protected RITolerance riTolerance;
@@ -116,6 +129,13 @@ public class RowsSpectralMatchTask extends AbstractTask {
   // 13C, H, 2H or Cl
   private boolean needsIsotopePattern;
   private int minMatchedIsoSignals;
+  /**
+   * Library search prepared once for all queries, e.g., with an index. Null to compare each pair of
+   * spectra.
+   */
+  private @Nullable LibrarySpectralSearch librarySearch;
+  /** Lowest MS1 scan start m/z of each raw data file, used by the prepared library search. */
+  private final Map<RawDataFile, Optional<Double>> scanStarts = new ConcurrentHashMap<>();
 
   /**
    * Constructor used for matchign a single spectrum via {@link SingleSpectrumLibrarySearchModule}
@@ -126,6 +146,7 @@ public class RowsSpectralMatchTask extends AbstractTask {
     this.parameters = singleSpectrumParam.toSearchParameters(scan);
     this.scan = scan;
     this.rows = null;
+    this.querySignalFilter = null;
 
     mzToleranceSpectra = parameters.getValue(SpectralLibrarySearchParameters.mzTolerance);
     msLevelFilter = MsLevelFilter.of(scan.getMSLevel());
@@ -181,10 +202,24 @@ public class RowsSpectralMatchTask extends AbstractTask {
 
   public RowsSpectralMatchTask(ParameterSet parameters, @NotNull List<FeatureListRow> rows,
       @NotNull Instant moduleCallDate) {
+    this(parameters, rows, moduleCallDate, null);
+  }
+
+  /**
+   * @param parameters        the {@link SpectralLibrarySearchParameters}
+   * @param rows              the rows to match
+   * @param moduleCallDate    the module call date
+   * @param querySignalFilter filters the query signals before matching, e.g., to the most intense
+   *                          ones. Null to match the whole mass list
+   */
+  public RowsSpectralMatchTask(@NotNull ParameterSet parameters,
+      @NotNull List<FeatureListRow> rows, @NotNull Instant moduleCallDate,
+      @Nullable SpectralSignalFilter querySignalFilter) {
     super(null, moduleCallDate); // no new data stored -> null
     this.parameters = parameters;
     this.rows = rows;
     this.scan = null;
+    this.querySignalFilter = querySignalFilter;
     singleScanPrecursorMZ = null;
 
     mzToleranceSpectra = parameters.getValue(SpectralLibrarySearchParameters.mzTolerance);
@@ -301,6 +336,11 @@ public class RowsSpectralMatchTask extends AbstractTask {
       return;
     }
 
+    librarySearch = prepareLibrarySearch(entries);
+    if (isCanceled()) {
+      return;
+    }
+
     // run on spectra
     if (scan != null) {
       description = """
@@ -373,6 +413,24 @@ public class RowsSpectralMatchTask extends AbstractTask {
   }
 
   /**
+   * Prepares a library search once for all queries, e.g., with an index of the library. Not used
+   * with options that change the spectra of each pair: deisotoping, cropping to the overlap and
+   * removing the library precursor.
+   *
+   * @param entries the library entries
+   * @return the search, or null to compare each pair with
+   * {@link SpectralSimilarityFunction#getSimilarity}
+   */
+  private @Nullable LibrarySpectralSearch prepareLibrarySearch(
+      @NotNull final List<SpectralLibraryEntry> entries) {
+    if (entries.isEmpty() || removeIsotopes || cropSpectraToOverlap || (!msLevelFilter.isMs1Only()
+        && removePrecursor)) {
+      return null;
+    }
+    return simFunction.prepareLibrarySearch(entries, mzToleranceSpectra, minMatch);
+  }
+
+  /**
    * Match a single row against all entries, add matches, sort them by score. Only used if this
    * search is triggered by {@link SingleSpectrumLibrarySearchModule}.
    *
@@ -381,6 +439,10 @@ public class RowsSpectralMatchTask extends AbstractTask {
    */
   public void matchScan(List<SpectralLibraryEntry> entries, Scan scan,
       final @Nullable Double singleScanPrecursorMZ) {
+    if (librarySearch != null) {
+      matchScanPrepared(librarySearch, entries, scan, singleScanPrecursorMZ);
+      return;
+    }
     try {
       // filter entries first if MS2
       // MS1 is never filtered because of missing precursor mz
@@ -412,6 +474,54 @@ public class RowsSpectralMatchTask extends AbstractTask {
     } catch (MissingMassListException e) {
       logger.log(Level.WARNING, "No mass list in spectrum:" + scan, e);
     }
+  }
+
+  /**
+   * {@link #matchScan} with the prepared search. A single scan has no RI, like in the pairwise
+   * {@link #matchScan}.
+   *
+   * @param search                the prepared search
+   * @param entries               the library entries
+   * @param scan                  the query scan
+   * @param singleScanPrecursorMZ the precursor m/z of the scan, or null
+   */
+  private void matchScanPrepared(@NotNull final LibrarySpectralSearch search,
+      @NotNull final List<SpectralLibraryEntry> entries, @NotNull final Scan scan,
+      final @Nullable Double singleScanPrecursorMZ) {
+    try {
+      final DataPoint[] masses = getDataPoints(scan, scan.getPrecursorMz());
+      final Float precursorCCS = getPrecursorCCSFromMsMs(scan);
+      final float rt = scan.getRetentionTime();
+      final List<LibraryMatch> found = search.search(masses, scanStart(scan),
+          index -> passesPrefilters(rt, null, singleScanPrecursorMZ, precursorCCS,
+              entries.get(index)));
+      final List<SpectralDBAnnotation> ids = new ArrayList<>(found.size());
+      for (final LibraryMatch match : found) {
+        final SpectralLibraryEntry entry = entries.get(match.entryIndex());
+        final Float ccsError = PercentTolerance.getPercentError(
+            entry.getOrElse(DBEntryField.CCS, null), precursorCCS);
+        ids.add(new SpectralDBAnnotation(entry, match.similarity(), scan, ccsError,
+            singleScanPrecursorMZ, rt, null));
+      }
+      if (!ids.isEmpty()) {
+        matches.addAndGet(ids.size());
+        addIdentities(null, ids);
+      }
+    } catch (MissingMassListException e) {
+      logger.log(Level.WARNING, "No mass list in spectrum:" + scan, e);
+    }
+  }
+
+  /**
+   * @param scan a scan
+   * @return the lowest MS1 scan start m/z of the scan's raw data file, or null if unknown
+   */
+  private @Nullable Double scanStart(@NotNull final Scan scan) {
+    final RawDataFile file = scan.getDataFile();
+    if (file == null) {
+      return null;
+    }
+    return scanStarts.computeIfAbsent(file, RawDataFileUtils::lowestMs1ScanStart).orElse(null);
   }
 
   private Float getPrecursorCCSFromMsMs(Scan scan) {
@@ -455,6 +565,9 @@ public class RowsSpectralMatchTask extends AbstractTask {
    * @param row     target row
    */
   public int matchRowToLibraries(List<SpectralLibraryEntry> entries, FeatureListRow row) {
+    if (librarySearch != null) {
+      return matchRowPrepared(librarySearch, entries, row);
+    }
     try {
       // filter entries first if not MS1
       entries = binaryFindCandidateEntries(entries, row.getAverageMZ());
@@ -539,6 +652,74 @@ public class RowsSpectralMatchTask extends AbstractTask {
   }
 
   /**
+   * {@link #matchRowToLibraries} with the prepared search. Each library entry keeps the match of
+   * its best scan.
+   *
+   * @param search  the prepared search
+   * @param entries the library entries
+   * @param row     the row to match
+   * @return the number of matches
+   */
+  private int matchRowPrepared(@NotNull final LibrarySpectralSearch search,
+      @NotNull final List<SpectralLibraryEntry> entries, @NotNull final FeatureListRow row) {
+    try {
+      final List<Scan> scans = getScans(row);
+      if (scans.isEmpty()) {
+        return 0;
+      }
+      final Float rowRT = row.getAverageRT();
+      final Float rowRI = row.getAverageRI();
+      final Double rowMZ = row.getAverageMZ();
+      final Float rowCCS = row.getAverageCCS();
+      // by entry index, so equal scores keep the order of the pairwise path
+      final Map<Integer, SpectralDBAnnotation> best = new TreeMap<>();
+      for (final Scan scan : scans) {
+        if (isCanceled()) {
+          return 0;
+        }
+        final PolarityType scanPolarity = scan.getPolarity();
+        final DataPoint[] masses = getDataPoints(scan, rowMZ);
+        final List<LibraryMatch> found = search.search(masses, scanStart(scan), index -> {
+          final SpectralLibraryEntry entry = entries.get(index);
+          return weakPolarityCheck(entry.getOrElse(DBEntryField.POLARITY, null), scanPolarity)
+              && passesPrefilters(rowRT, rowRI, rowMZ, rowCCS, entry);
+        });
+        for (final LibraryMatch match : found) {
+          final SpectralSimilarity sim = match.similarity();
+          if (needsIsotopePattern && !checkForIsotopePattern(sim, mzToleranceSpectra,
+              minMatchedIsoSignals)) {
+            continue;
+          }
+          final SpectralDBAnnotation previous = best.get(match.entryIndex());
+          if (previous != null && previous.getSimilarity().getScore() >= sim.getScore()) {
+            continue;
+          }
+          final SpectralLibraryEntry ident = entries.get(match.entryIndex());
+          final Float ccsRelativeError = PercentTolerance.getPercentError(rowCCS,
+              ident.getOrElse(DBEntryField.CCS, null));
+          final RIRecord riRecord = ident.getOrElse(DBEntryField.RETENTION_INDEX, null);
+          final Float riDiff = riTolerance != null && riRecord != null && rowRI != null
+              ? riTolerance.getRiDifference(rowRI, riRecord) : null;
+          best.put(match.entryIndex(),
+              new SpectralDBAnnotation(ident, sim, scan, ccsRelativeError, rowMZ, rowRT, riDiff));
+        }
+      }
+      if (best.isEmpty()) {
+        return 0;
+      }
+      final List<SpectralDBAnnotation> ids = new ArrayList<>(best.values());
+      matches.addAndGet(ids.size());
+      addIdentities(row, ids);
+      SortSpectralMatchesTask.sortIdentities(row);
+      return ids.size();
+    } catch (MissingMassListException e) {
+      logger.log(Level.WARNING, "No mass list in spectrum for rowID=" + row.getID(), e);
+      errorCounter.getAndIncrement();
+    }
+    return 0;
+  }
+
+  /**
    * Does no filtering in MS1 but for all other filters by precursor mz using binary search.
    *
    * @param entries         original entries will not be changed
@@ -578,13 +759,7 @@ public class RowsSpectralMatchTask extends AbstractTask {
   @Nullable
   private SpectralSimilarity matchSpectrum(Float rowRT, Float rowRI, double rowMZ, Float rowCCS,
       DataPoint[] rowMassList, SpectralLibraryEntry ident) {
-    // prefilters
-    if (!checkRT(rowRT, ident) // retention time optional
-        || !checkRI(rowRI, ident) // retention index optional
-        // mz only for MS2 not for MS1
-        || (msLevelFilter.isFragmentationNoMS1() && !checkPrecursorMZ(rowMZ, ident))
-        // CCS/ion mobility optional
-        || !checkCCS(rowCCS, ident)) {
+    if (!passesPrefilters(rowRT, rowRI, rowMZ, rowCCS, ident)) {
       return null;
     }
     // prefilters matched - score spectrum
@@ -614,6 +789,28 @@ public class RowsSpectralMatchTask extends AbstractTask {
 
     // check spectra similarity
     return createSimilarity(library, query);
+  }
+
+  /**
+   * Checks the filters before spectra are scored: retention time, retention index, precursor m/z
+   * (not for MS1) and CCS.
+   *
+   * @param rowRT  the retention time of the query, or null
+   * @param rowRI  the retention index of the query, or null
+   * @param rowMZ  the precursor m/z of the query, or null
+   * @param rowCCS the CCS of the query, or null
+   * @param ident  the library entry
+   * @return true if the entry passes all filters
+   */
+  private boolean passesPrefilters(@Nullable Float rowRT, @Nullable Float rowRI,
+      @Nullable Double rowMZ, @Nullable Float rowCCS, @NotNull SpectralLibraryEntry ident) {
+    return checkRT(rowRT, ident) // retention time optional
+        && checkRI(rowRI, ident) // retention index optional
+        // mz only for MS2 not for MS1
+        && (!msLevelFilter.isFragmentationNoMS1() || (rowMZ != null && checkPrecursorMZ(rowMZ,
+        ident)))
+        // CCS/ion mobility optional
+        && checkCCS(rowCCS, ident);
   }
 
   private boolean checkCCS(Float rowCCS, SpectralLibraryEntry ident) {
@@ -698,6 +895,14 @@ public class RowsSpectralMatchTask extends AbstractTask {
     if (!msLevelFilter.isMs1Only() && removePrecursor && precursorMz != null) {
       // remove from both spectra
       dps = removePrecursor(dps, precursorMz);
+    }
+    if (querySignalFilter != null) {
+      // MS1 spectra have no precursor to remove
+      final DataPoint[] filtered = querySignalFilter.applyFilterAndSortByIntensity(dps,
+          msLevelFilter.isMs1Only() ? null : precursorMz);
+      dps = filtered == null ? new DataPoint[0] : filtered;
+      // back to the m/z order of the mass list
+      Arrays.sort(dps, DataPointSorter.DEFAULT_MZ_ASCENDING);
     }
     return dps;
   }
