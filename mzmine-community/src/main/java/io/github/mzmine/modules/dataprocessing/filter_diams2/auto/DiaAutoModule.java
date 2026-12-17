@@ -35,10 +35,10 @@ import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaMs2CorrParameter
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaMs2CorrTask;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrAdvancedParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrParameters;
-import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.DiaSlidingMzModule;
-import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.DiaSlidingMzParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.FragmentRescue;
-import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.SlidingRtPregroupingParameters;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.ZtScanDiaModule;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.ZtScanDiaParameters;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.ZtScanDiaRtPregroupingParameters;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.combowithinput.DefaultOffCustomOption;
 import io.github.mzmine.parameters.parametertypes.combowithinput.DefaultOffCustomValue;
@@ -121,7 +121,7 @@ public class DiaAutoModule implements DiaCorrelationModule {
       case DDA_OR_MS1_ONLY, PRM, DIA, NARROW_WINDOW_DIA -> false;
       case ZTSCAN -> true;
     };
-    final boolean useSliding = slidingData && DiaSlidingMzModule.isLogicAvailable();
+    final boolean useSliding = slidingData && ZtScanDiaModule.isLogicAvailable();
     if (slidingData && !useSliding) {
       logger.warning(
           "%s: sliding quadrupole windows detected but sliding m/z window DIA requires mzmine pro. Using RT correlation instead.".formatted(
@@ -179,7 +179,7 @@ public class DiaAutoModule implements DiaCorrelationModule {
         DiaMs2RtCorrAdvancedParameters.create(SLIDING_CORRELATION_THRESHOLD,
             new DefaultOffCustomValue<>(DefaultOffCustomOption.CUSTOM, SLIDING_POINTS_PER_EDGE)));
     return DiaMs2CorrParameters.create(flists, ms2ScanSelection, DiaCorrelationOptions.SLIDING_MZ,
-        DiaSlidingMzParameters.create(minMs2Intensity,
-            SlidingRtPregroupingParameters.create(slidingRt, SLIDING_FRAGMENT_RESCUE)));
+        ZtScanDiaParameters.create(minMs2Intensity,
+            ZtScanDiaRtPregroupingParameters.create(slidingRt, SLIDING_FRAGMENT_RESCUE)));
   }
 }

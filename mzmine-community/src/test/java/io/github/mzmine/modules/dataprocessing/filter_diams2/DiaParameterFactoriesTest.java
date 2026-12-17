@@ -29,12 +29,12 @@ import com.google.common.collect.Range;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.auto.DiaAutoParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrAdvancedParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrParameters;
-import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.DiaSlidingMzParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.FragmentRescue;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.FragmentRescueMode;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.RescueQ1Shape;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.RescueRtFloor;
-import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.SlidingRtPregroupingParameters;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.ZtScanDiaParameters;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.ZtScanDiaRtPregroupingParameters;
 import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.ParameterUtils;
@@ -159,28 +159,29 @@ class DiaParameterFactoriesTest {
   @Test
   void slidingPregroupingSetsAllParameters() {
     final DiaMs2RtCorrParameters rt = createRt();
-    final SlidingRtPregroupingParameters pregrouping = SlidingRtPregroupingParameters.create(rt,
+    final ZtScanDiaRtPregroupingParameters pregrouping = ZtScanDiaRtPregroupingParameters.create(rt,
         RESCUE);
-    assertNoDefaultValues(pregrouping, new SlidingRtPregroupingParameters().cloneParameterSet());
+    assertNoDefaultValues(pregrouping, new ZtScanDiaRtPregroupingParameters().cloneParameterSet());
 
     Assertions.assertEquals(RESCUE,
-        pregrouping.getValue(SlidingRtPregroupingParameters.fragmentRescue));
+        pregrouping.getValue(ZtScanDiaRtPregroupingParameters.fragmentRescue));
     // all RT values but the fragment intensity are copied and restored for the pre-grouping task
     Assertions.assertTrue(ParameterUtils.equalValues(rt,
-        SlidingRtPregroupingParameters.createRtCorrParameters(pregrouping, MIN_MS2), false, false));
+        ZtScanDiaRtPregroupingParameters.createRtCorrParameters(pregrouping, MIN_MS2), false,
+        false));
   }
 
   @Test
   void slidingMzSetsAllParameters() {
-    final SlidingRtPregroupingParameters pregrouping = SlidingRtPregroupingParameters.create(
+    final ZtScanDiaRtPregroupingParameters pregrouping = ZtScanDiaRtPregroupingParameters.create(
         createRt(), RESCUE);
-    final DiaSlidingMzParameters sliding = DiaSlidingMzParameters.create(MIN_MS2, pregrouping);
-    assertNoDefaultValues(sliding, new DiaSlidingMzParameters().cloneParameterSet());
-    Assertions.assertEquals(MIN_MS2, sliding.getValue(DiaSlidingMzParameters.minFragmentIntensity));
+    final ZtScanDiaParameters sliding = ZtScanDiaParameters.create(MIN_MS2, pregrouping);
+    assertNoDefaultValues(sliding, new ZtScanDiaParameters().cloneParameterSet());
+    Assertions.assertEquals(MIN_MS2, sliding.getValue(ZtScanDiaParameters.minFragmentIntensity));
 
-    final var pregroupingParameter = sliding.getParameter(DiaSlidingMzParameters.pregrouping);
+    final var pregroupingParameter = sliding.getParameter(ZtScanDiaParameters.pregrouping);
     Assertions.assertEquals(DiaCorrelationOptions.RT_CORRELATION, pregroupingParameter.getValue());
-    Assertions.assertInstanceOf(SlidingRtPregroupingParameters.class,
+    Assertions.assertInstanceOf(ZtScanDiaRtPregroupingParameters.class,
         pregroupingParameter.getEmbeddedParameters());
     Assertions.assertTrue(
         ParameterUtils.equalValues(pregrouping, pregroupingParameter.getEmbeddedParameters(), false, false));
@@ -188,8 +189,8 @@ class DiaParameterFactoriesTest {
 
   @Test
   void builderSetsAllParameters() {
-    final DiaSlidingMzParameters sliding = DiaSlidingMzParameters.create(MIN_MS2,
-        SlidingRtPregroupingParameters.create(createRt(), RESCUE));
+    final ZtScanDiaParameters sliding = ZtScanDiaParameters.create(MIN_MS2,
+        ZtScanDiaRtPregroupingParameters.create(createRt(), RESCUE));
     final FeatureListsSelection flists = createFlists();
     final DiaMs2CorrParameters params = DiaMs2CorrParameters.create(flists, MS2_SCANS,
         DiaCorrelationOptions.SLIDING_MZ, sliding);

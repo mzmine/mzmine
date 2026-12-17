@@ -34,8 +34,8 @@ import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaMs2CorrParameter
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrAdvancedParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrTask;
-import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.DiaSlidingMzModule;
-import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.DiaSlidingMzParameters;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.ZtScanDiaModule;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.ZtScanDiaParameters;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.combowithinput.DefaultOffCustomOption;
 import io.github.mzmine.parameters.parametertypes.combowithinput.DefaultOffCustomValue;
@@ -70,7 +70,7 @@ class DiaAutoClassificationTest {
    * The sliding route needs registered logic, it is never executed here.
    */
   private static void registerDummyLogic() {
-    DiaSlidingMzModule.registerLogic((flist, mainParam, moduleParam, mainTask) -> {
+    ZtScanDiaModule.registerLogic((flist, mainParam, moduleParam, mainTask) -> {
       throw new IllegalStateException("not executed in this test");
     });
   }
@@ -83,7 +83,7 @@ class DiaAutoClassificationTest {
 
   @AfterAll
   void tearDown() {
-    DiaSlidingMzModule.registerLogic(null);
+    ZtScanDiaModule.registerLogic(null);
     MZmineTestUtil.cleanProject();
   }
 
@@ -175,7 +175,7 @@ class DiaAutoClassificationTest {
     final DiaMs2CorrParameters resolved;
     try {
       if (!logicAvailable) {
-        DiaSlidingMzModule.registerLogic(null);
+        ZtScanDiaModule.registerLogic(null);
       }
       resolved = DiaAutoModule.resolve(raw, parameters);
     } finally {
@@ -187,7 +187,7 @@ class DiaAutoClassificationTest {
     if (logicAvailable) {
       Assertions.assertEquals(DiaCorrelationOptions.SLIDING_MZ, algorithm.getValue());
       final ParameterSet pregrouping = algorithm.getEmbeddedParameters()
-          .getParameter(DiaSlidingMzParameters.pregrouping).getEmbeddedParameters();
+          .getParameter(ZtScanDiaParameters.pregrouping).getEmbeddedParameters();
       Assertions.assertEquals(USER_MIN_MS1,
           pregrouping.getValue(DiaMs2RtCorrParameters.minMs1Intensity));
       Assertions.assertEquals(0.6, pregrouping.getValue(DiaMs2RtCorrParameters.minPearson));

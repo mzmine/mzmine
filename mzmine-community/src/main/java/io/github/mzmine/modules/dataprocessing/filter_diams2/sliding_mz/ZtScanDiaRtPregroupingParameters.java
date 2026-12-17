@@ -36,11 +36,11 @@ import org.jetbrains.annotations.NotNull;
 /**
  * RT pre-grouping for sliding Q1 has an additional fragment rescue option.
  */
-public final class SlidingRtPregroupingParameters extends DiaMs2RtCorrParameters {
+public final class ZtScanDiaRtPregroupingParameters extends DiaMs2RtCorrParameters {
 
   public static final FragmentRescueParameter fragmentRescue = new FragmentRescueParameter();
 
-  public SlidingRtPregroupingParameters() {
+  public ZtScanDiaRtPregroupingParameters() {
     // decision: the minimum fragment intensity is set in DiaSlidingMzParameters
     parameters = ArrayUtils.add(ArrayUtils.removeElement(parameters, minMs2Intensity),
         fragmentRescue);
@@ -48,7 +48,7 @@ public final class SlidingRtPregroupingParameters extends DiaMs2RtCorrParameters
 
   /**
    * @param pregrouping          the RT pre-grouping parameters of the sliding m/z module
-   * @param minFragmentIntensity {@link DiaSlidingMzParameters#minFragmentIntensity}
+   * @param minFragmentIntensity {@link ZtScanDiaParameters#minFragmentIntensity}
    * @return RT correlation parameters to create the pre-grouping task from
    */
   public static @NotNull DiaMs2RtCorrParameters createRtCorrParameters(
@@ -69,12 +69,12 @@ public final class SlidingRtPregroupingParameters extends DiaMs2RtCorrParameters
    * @param fragmentRescue the fragment rescue of sliding windows
    * @return parameters with all values set
    */
-  public static @NotNull SlidingRtPregroupingParameters create(
+  public static @NotNull ZtScanDiaRtPregroupingParameters create(
       @NotNull final DiaMs2RtCorrParameters rtParameters,
       @NotNull final FragmentRescue fragmentRescue) {
-    final SlidingRtPregroupingParameters params = (SlidingRtPregroupingParameters) new SlidingRtPregroupingParameters().cloneParameterSet();
+    final ZtScanDiaRtPregroupingParameters params = (ZtScanDiaRtPregroupingParameters) new ZtScanDiaRtPregroupingParameters().cloneParameterSet();
     ParameterUtils.copyParameters(rtParameters, params);
-    params.setParameter(SlidingRtPregroupingParameters.fragmentRescue, fragmentRescue);
+    params.setParameter(ZtScanDiaRtPregroupingParameters.fragmentRescue, fragmentRescue);
     return params;
   }
 

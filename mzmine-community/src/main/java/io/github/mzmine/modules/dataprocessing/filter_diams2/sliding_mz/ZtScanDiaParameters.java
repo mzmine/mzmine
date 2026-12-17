@@ -38,7 +38,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 
-public class DiaSlidingMzParameters extends SimpleParameterSet {
+public class ZtScanDiaParameters extends SimpleParameterSet {
 
   public static final DoubleParameter minFragmentIntensity = new DoubleParameter(
       "Minimum fragment intensity",
@@ -51,7 +51,7 @@ public class DiaSlidingMzParameters extends SimpleParameterSet {
   /** @return the pre-grouping options and their mode-specific editor parameters */
   private static @NotNull ModuleOptionsEnumComboParameter<DiaCorrelationOptions> createPregroupingParameter() {
     final var options = new EnumMap<DiaCorrelationOptions, ParameterSet>(DiaCorrelationOptions.class);
-    final var rt = new SlidingRtPregroupingParameters().cloneParameterSet();
+    final var rt = new ZtScanDiaRtPregroupingParameters().cloneParameterSet();
     ParameterUtils.copyParameters(DiaCorrelationOptions.RT_CORRELATION.getModuleParameters(), rt);
     options.put(DiaCorrelationOptions.RT_CORRELATION, rt);
     options.put(DiaCorrelationOptions.NO_CORRELATION, DiaCorrelationOptions.NO_CORRELATION.getModuleParameters());
@@ -60,7 +60,7 @@ public class DiaSlidingMzParameters extends SimpleParameterSet {
             DiaCorrelationOptions.getDescriptions()), DiaCorrelationOptions.RT_CORRELATION, options, true);
   }
 
-  public DiaSlidingMzParameters() {
+  public ZtScanDiaParameters() {
     super(minFragmentIntensity, pregrouping);
   }
 
@@ -73,11 +73,11 @@ public class DiaSlidingMzParameters extends SimpleParameterSet {
    * @param rtPregrouping        the RT correlation pre-grouping
    * @return parameters with all values set
    */
-  public static @NotNull DiaSlidingMzParameters create(final double minFragmentIntensity,
-      @NotNull final SlidingRtPregroupingParameters rtPregrouping) {
-    final DiaSlidingMzParameters params = (DiaSlidingMzParameters) new DiaSlidingMzParameters().cloneParameterSet();
-    params.setParameter(DiaSlidingMzParameters.minFragmentIntensity, minFragmentIntensity);
-    params.getParameter(DiaSlidingMzParameters.pregrouping)
+  public static @NotNull ZtScanDiaParameters create(final double minFragmentIntensity,
+      @NotNull final ZtScanDiaRtPregroupingParameters rtPregrouping) {
+    final ZtScanDiaParameters params = (ZtScanDiaParameters) new ZtScanDiaParameters().cloneParameterSet();
+    params.setParameter(ZtScanDiaParameters.minFragmentIntensity, minFragmentIntensity);
+    params.getParameter(ZtScanDiaParameters.pregrouping)
         .setValue(DiaCorrelationOptions.RT_CORRELATION, rtPregrouping);
     return params;
   }
@@ -88,8 +88,8 @@ public class DiaSlidingMzParameters extends SimpleParameterSet {
       final boolean skipRawDataAndFeatureListParameters) {
     final boolean ok = super.checkParameterValues(errorMessages,
         skipRawDataAndFeatureListParameters);
-    if (!DiaSlidingMzModule.isLogicAvailable()) {
-      errorMessages.add(DiaSlidingMzModule.PRO_REQUIRED);
+    if (!ZtScanDiaModule.isLogicAvailable()) {
+      errorMessages.add(ZtScanDiaModule.PRO_REQUIRED);
       return false;
     }
     return ok;
@@ -110,7 +110,7 @@ public class DiaSlidingMzParameters extends SimpleParameterSet {
   public void handleLoadedParameters(final @NotNull Map<String, Parameter<?>> loadedParams,
       final int version) {
     super.handleLoadedParameters(loadedParams, version);
-    final var rescue = SlidingRtPregroupingParameters.fragmentRescue;
+    final var rescue = ZtScanDiaRtPregroupingParameters.fragmentRescue;
     final var rt = getParameter(pregrouping).getEmbeddedParameters(DiaCorrelationOptions.RT_CORRELATION);
     if (loadedParams.get(rescue.getName()) instanceof FragmentRescueParameter legacy) {
       rt.setParameter(rescue, legacy.getValue());
