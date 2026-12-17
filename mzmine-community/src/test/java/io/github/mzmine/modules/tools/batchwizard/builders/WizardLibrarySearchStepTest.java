@@ -1,11 +1,15 @@
 package io.github.mzmine.modules.tools.batchwizard.builders;
 
+import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.modules.MZmineProcessingStep;
 import io.github.mzmine.modules.batchmode.BatchQueue;
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.PresetSimpleSpectraMergeSelectParameters;
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.options.SpectraMergeSelectModuleOptions;
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.options.SpectraMergeSelectPresets;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasCosineParameters;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasDatabaseSelectionParameter;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasMatchingAlgorithm;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasSelection;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchModule;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchParameters;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.SpectralLibrarySearchModule;
@@ -30,6 +34,7 @@ import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.workfl
 import io.github.mzmine.modules.tools.mzatlas_databases.MzatlasDatabasesHooks;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.ParameterUtils;
+import io.github.mzmine.parameters.parametertypes.IntegerParameter;
 import io.github.mzmine.parameters.parametertypes.selectors.SpectralLibrarySelectionType;
 import java.io.File;
 import java.util.List;
@@ -116,20 +121,64 @@ class WizardLibrarySearchStepTest {
     Assertions.assertTrue(librarySearchSteps(queue).isEmpty());
   }
 
+  @Test
+  void lastUsedModuleParametersDoNotChangeTheDefaults() {
+    // the module parameters in the configuration share their values with every new parameter set
+    final ParameterSet lastUsed = ConfigService.getConfiguration()
+        .getModuleParameters(UnifiedSpectralLibrarySearchModule.class);
+    final boolean databasesBefore = lastUsed.getValue(
+        UnifiedSpectralLibrarySearchParameters.databases);
+    final MzatlasSelection selectionBefore = lastUsed.getEmbeddedParameterValue(
+        UnifiedSpectralLibrarySearchParameters.databases);
+    final IntegerParameter minMatched = lastUsed.getParameter(
+            UnifiedSpectralLibrarySearchParameters.algorithm)
+        .getEmbeddedParameters(MzatlasMatchingAlgorithm.AUTO_IDENTITY)
+        .getParameter(MzatlasCosineParameters.minMatchedSignals);
+    final Integer minMatchedBefore = minMatched.getValue();
+    final boolean advancedBefore = lastUsed.getValue(
+        UnifiedSpectralLibrarySearchParameters.advanced);
+    try {
+      lastUsed.setParameter(UnifiedSpectralLibrarySearchParameters.databases, false,
+          new MzatlasSelection(List.of("ALL_MS2"), false, true));
+      minMatched.setValue(minMatchedBefore + 10);
+      lastUsed.setParameter(UnifiedSpectralLibrarySearchParameters.advanced, true);
+
+      final ParameterSet search = librarySearch(
+          createQueue(IonInterfaceWizardParameterFactory.HPLC,
+              MassSpectrometerWizardParameterFactory.Orbitrap, new WorkflowDDA(), LIBRARY_FILES));
+
+      assertAutoIdentity(search, SpectraMergeSelectPresets.REPRESENTATIVE_SCANS);
+      Assertions.assertTrue(search.getValue(UnifiedSpectralLibrarySearchParameters.databases));
+    } finally {
+      lastUsed.setParameter(UnifiedSpectralLibrarySearchParameters.databases, databasesBefore,
+          selectionBefore);
+      minMatched.setValue(minMatchedBefore);
+      lastUsed.setParameter(UnifiedSpectralLibrarySearchParameters.advanced, advancedBefore);
+    }
+  }
+
   /**
-   * Asserts the Auto identity algorithm with its default thresholds, all imported libraries, and
-   * the query spectra merged with {@code preset}.
+   * Asserts the Auto identity algorithm with its default thresholds and m/z tolerance, all imported
+   * libraries, all mzatlas databases with the default filters, no advanced checks, and the query
+   * spectra merged with {@code preset}.
+   *
+   * @param search the parameters of the library search step
+   * @param preset the expected merge preset
    */
   private static void assertAutoIdentity(final @NotNull ParameterSet search,
       final @NotNull SpectraMergeSelectPresets preset) {
     Assertions.assertEquals(MzatlasMatchingAlgorithm.AUTO_IDENTITY,
         search.getValue(UnifiedSpectralLibrarySearchParameters.algorithm));
-    final ParameterSet defaults = new UnifiedSpectralLibrarySearchParameters().cloneParameterSet();
     Assertions.assertTrue(ParameterUtils.equalValues(
-        defaults.getEmbeddedParameterValue(UnifiedSpectralLibrarySearchParameters.algorithm),
+        MzatlasMatchingAlgorithm.AUTO_IDENTITY.getModuleParameters(),
         search.getEmbeddedParameterValue(UnifiedSpectralLibrarySearchParameters.algorithm)));
     Assertions.assertEquals(SpectralLibrarySelectionType.ALL_IMPORTED,
         search.getValue(UnifiedSpectralLibrarySearchParameters.libraries).getSelectionType());
+    final MzatlasSelection databases = search.getEmbeddedParameterValue(
+        UnifiedSpectralLibrarySearchParameters.databases);
+    Assertions.assertEquals(MzatlasSelection.of(List.of(MzatlasDatabaseSelectionParameter.ALL)),
+        databases);
+    Assertions.assertFalse(search.getValue(UnifiedSpectralLibrarySearchParameters.advanced));
 
     final var merge = search.getParameter(UnifiedSpectralLibrarySearchParameters.spectraMergeSelect);
     Assertions.assertEquals(SpectraMergeSelectModuleOptions.SIMPLE_MERGED, merge.getValue());
