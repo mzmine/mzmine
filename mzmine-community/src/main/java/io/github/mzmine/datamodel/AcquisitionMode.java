@@ -42,6 +42,10 @@ public enum AcquisitionMode implements UniqueIdSupplier {
    */
   DIA,
   /**
+   * Targeted precursors, only narrow isolation windows (below 5 Da) repeating every cycle
+   */
+  PRM,
+  /**
    * SCIEX ZT Scan DIA, many contiguous isolation windows sliding over the m/z range every cycle
    */
   ZTSCAN,
@@ -57,6 +61,7 @@ public enum AcquisitionMode implements UniqueIdSupplier {
     return switch (this) {
       case DDA_OR_MS1_ONLY -> "dda_or_ms1_only";
       case DIA -> "dia";
+      case PRM -> "prm";
       case ZTSCAN -> "ztscan";
       case NARROW_WINDOW_DIA -> "narrow_window_dia";
     };
@@ -67,6 +72,7 @@ public enum AcquisitionMode implements UniqueIdSupplier {
     return switch (this) {
       case DDA_OR_MS1_ONLY -> "DDA or MS1 only";
       case DIA -> "DIA";
+      case PRM -> "PRM";
       case ZTSCAN -> "ZT Scan DIA";
       case NARROW_WINDOW_DIA -> "Narrow window DIA";
     };

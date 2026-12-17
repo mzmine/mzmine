@@ -110,15 +110,15 @@ public class DiaAutoModule implements DiaCorrelationModule {
 
     final AcquisitionMode mode = getAcquisitionMode(file,
         parameters.getValue(DiaMs2CorrParameters.ms2ScanSelection));
-    if (mode == AcquisitionMode.DDA_OR_MS1_ONLY) {
+    if (mode == AcquisitionMode.DDA_OR_MS1_ONLY || mode == AcquisitionMode.PRM) {
       logger.info(
-          "%s: no isolation windows repeating every cycle, no DIA data. Skipping the DIA pseudo MS2 builder for this file.".formatted(
-              file.getName()));
+          "%s: acquisition mode %s, no DIA data. Skipping the DIA pseudo MS2 builder for this file.".formatted(
+              file.getName(), mode));
       return null;
     }
     // decision: sliding m/z window logic is only for SCIEX, e.g., Waters SONAR goes to RT correlation
     final boolean slidingData = switch (mode) {
-      case DDA_OR_MS1_ONLY, DIA, NARROW_WINDOW_DIA -> false;
+      case DDA_OR_MS1_ONLY, PRM, DIA, NARROW_WINDOW_DIA -> false;
       case ZTSCAN -> true;
     };
     final boolean useSliding = slidingData && DiaSlidingMzModule.isLogicAvailable();

@@ -38,6 +38,7 @@ import io.github.mzmine.datamodel.msms.MsMsInfo;
 import io.github.mzmine.parameters.parametertypes.combowithinput.MsLevelFilter;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
 import io.github.mzmine.util.MathUtils;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -75,6 +76,16 @@ public final class AcquisitionModeClassifier {
   private static final double MAX_SLIDING_MEDIAN_GAP = 0.5;
   private static final double MAX_SLIDING_STEP = 15;
   private static final double MIN_SLIDING_R2 = 0.9;
+  /**
+   * DIA files with only repeating windows narrower than this are PRM, in 1/100 m/z = 5 Da.
+   */
+  private static final long MAX_PRM_WIDTH = 500;
+  /**
+   * Files with only isolation windows at least this wide are DIA even if the windows do not repeat,
+   * in 1/100 m/z. Agilent All Ions files converted by msconvert report the observed m/z range of
+   * each scan as isolation window. assumption: no DDA or PRM isolates 100 Da.
+   */
+  private static final long MIN_ALL_IONS_WIDTH = 10_000;
 
   private static final List<String> SCIEX_MODEL_KEYWORDS = List.of("sciex", "zenotof",
       "tripletof");
@@ -104,21 +115,28 @@ public final class AcquisitionModeClassifier {
         repeatingAcquisitions += count;
       }
     }
-    // ion mobility windows share m/z windows, the sliding check only looks at m/z
-    final List<WindowKey> repeatingMz = counts.entrySet().stream()
-        .filter(e -> e.getValue() >= minCount && e.getKey().hasMzWindow())
+    // ion mobility windows share m/z windows, the sliding and PRM checks only look at m/z
+    final List<WindowKey> repeatingIsolations = counts.entrySet().stream()
+        .filter(e -> e.getValue() >= minCount && e.getKey() != WindowKey.NONE)
         .map(e -> e.getKey().withoutMobility()).distinct()
         .sorted(Comparator.comparingLong(WindowKey::lower).thenComparingLong(WindowKey::upper))
+        .toList();
+    final List<WindowKey> repeatingMz = repeatingIsolations.stream().filter(WindowKey::hasMzWindow)
         .toList();
 
     final long totalAcquisitions = acquisitions;
     final double repeatingShare =
         acquisitions == 0 ? 0 : repeatingAcquisitions / (double) acquisitions;
     final AcquisitionMode mode;
-    if (numMs1 == 0 || repeatingShare < MIN_DIA_SHARE) {
+    if (numMs1 == 0) {
       mode = AcquisitionMode.DDA_OR_MS1_ONLY;
+    } else if (repeatingShare < MIN_DIA_SHARE) {
+      mode = hasOnlyAllIonsWindows(counts.keySet()) ? AcquisitionMode.DIA
+          : AcquisitionMode.DDA_OR_MS1_ONLY;
     } else if (hasSlidingWindows(repeatingMz)) {
       mode = isSciex(file) ? AcquisitionMode.ZTSCAN : AcquisitionMode.NARROW_WINDOW_DIA;
+    } else if (isPrm(repeatingIsolations)) {
+      mode = AcquisitionMode.PRM;
     } else {
       mode = AcquisitionMode.DIA;
     }
@@ -182,6 +200,28 @@ public final class AcquisitionModeClassifier {
       }
     }
     return counts;
+  }
+
+  /**
+   * @param windows all isolation windows of the MS2 scans
+   * @return true if every MS2 scan has an isolation window of at least 100 Da, e.g., all ion
+   * fragmentation with the observed m/z range as window
+   */
+  private static boolean hasOnlyAllIonsWindows(@NotNull final Collection<WindowKey> windows) {
+    return !windows.isEmpty() && windows.stream()
+        .allMatch(window -> window.upper() - window.lower() >= MIN_ALL_IONS_WIDTH);
+  }
+
+  /**
+   * Checked after the sliding window check, many contiguous narrow windows are sliding DIA.
+   *
+   * @param repeatingIsolations distinct repeating m/z isolations, without all ion fragmentation
+   * @return true if all repeating isolations are narrower than 5 Da, e.g., targeted precursors.
+   * Isolations without a window count as narrow.
+   */
+  private static boolean isPrm(@NotNull final List<WindowKey> repeatingIsolations) {
+    return !repeatingIsolations.isEmpty() && repeatingIsolations.stream()
+        .allMatch(window -> window.upper() - window.lower() < MAX_PRM_WIDTH);
   }
 
   /**

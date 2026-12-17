@@ -351,10 +351,13 @@ public class ModularADAPChromatogramBuilderTask extends AbstractTask {
     // ensure that the default columns are available
     DataTypeUtils.addDefaultChromatographicTypeColumns(newFeatureList);
 
+    // PRM targets precursors like DDA, MS2 pairing works the same way
+    final AcquisitionMode acquisitionMode = dataFile.getFileMetadata()
+        .get(AcquisitionModeType.class);
     final boolean fileHasDdaData =
         dataFile.getScanNumbers(2).stream().filter(s -> s.getMsMsInfo() instanceof DDAMsMsInfo)
-            .findAny().isPresent() && dataFile.getFileMetadata().get(AcquisitionModeType.class)
-            == AcquisitionMode.DDA_OR_MS1_ONLY;
+            .findAny().isPresent() && (acquisitionMode == AcquisitionMode.DDA_OR_MS1_ONLY
+            || acquisitionMode == AcquisitionMode.PRM);
 
     int newFeatureID = 1;
     // add chromatograms that match criteria
