@@ -25,8 +25,11 @@
 
 package io.github.mzmine.modules.batchmode;
 
+import io.github.mzmine.gui.framework.fx.TreeItemPredicate;
 import io.github.mzmine.modules.MZmineModule;
+import java.util.List;
 import java.util.Objects;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * A simple wrapper providing the toString() method for adding modules to combo boxes in batch
@@ -42,6 +45,26 @@ public class BatchModuleWrapper {
 
   public MZmineModule getModule() {
     return module;
+  }
+
+  /**
+   * Searches module names and tags, or the display text for other nodes in the module tree.
+   *
+   * @param query search field text
+   * @return the filter for the module tree
+   */
+  static @NotNull TreeItemPredicate<Object> createSearchPredicate(@NotNull final String query) {
+    return TreeItemPredicate.createSubStringPredicate(query.split(" "),
+        value -> value instanceof BatchModuleWrapper wrapper ? wrapper.getSearchText()
+            : value.toString());
+  }
+
+  /**
+   * @return module text searched in quick access and batch mode
+   */
+  private @NotNull String getSearchText() {
+    final List<String> tags = module.getSearchTags();
+    return tags.isEmpty() ? module.getName() : module.getName() + " " + String.join(" ", tags);
   }
 
   @Override

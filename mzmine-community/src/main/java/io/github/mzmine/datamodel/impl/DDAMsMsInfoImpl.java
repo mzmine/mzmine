@@ -25,6 +25,7 @@
 package io.github.mzmine.datamodel.impl;
 
 import com.google.common.collect.Range;
+import io.github.mzmine.datamodel.PseudoSpectrum;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.SimpleRange;
@@ -36,10 +37,10 @@ import io.github.mzmine.modules.io.projectload.version_3_0.CONST;
 import io.github.mzmine.util.ParsingUtils;
 import java.util.List;
 import java.util.Objects;
-import javax.validation.constraints.NotNull;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 import javax.xml.stream.XMLStreamWriter;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class DDAMsMsInfoImpl implements DDAMsMsInfo {
@@ -181,7 +182,7 @@ public class DDAMsMsInfoImpl implements DDAMsMsInfo {
    * @param writer The writer to use.
    */
   @Override
-  public void writeToXML(XMLStreamWriter writer) throws XMLStreamException {
+  public void writeToXML(@NotNull final XMLStreamWriter writer) throws XMLStreamException {
     writer.writeStartElement(XML_ELEMENT);
     writer.writeAttribute(XML_TYPE_ATTRIBUTE, XML_TYPE_NAME);
 
@@ -191,10 +192,14 @@ public class DDAMsMsInfoImpl implements DDAMsMsInfo {
       writer.writeAttribute(XML_PRECURSOR_CHARGE_ATTR, String.valueOf(getPrecursorCharge()));
     }
 
-    if (getMsMsScan() != null) {
-      writer.writeAttribute(MsMsInfo.XML_FRAGMENT_SCAN_ATTR,
-          String.valueOf(getMsMsScan().getDataFile().getScans().indexOf(getMsMsScan())));
-      writer.writeAttribute(CONST.XML_RAW_FILE_ELEMENT, getMsMsScan().getDataFile().getName());
+    final Scan fragmentScan = getMsMsScan();
+    if (fragmentScan != null) {
+      final RawDataFile file = fragmentScan.getDataFile();
+      // Generated pseudo spectra are absent from the raw scan list.
+      final int index = fragmentScan instanceof PseudoSpectrum ? -1
+          : file.getScans().indexOf(fragmentScan);
+      writer.writeAttribute(MsMsInfo.XML_FRAGMENT_SCAN_ATTR, String.valueOf(index));
+      writer.writeAttribute(CONST.XML_RAW_FILE_ELEMENT, file.getName());
     }
 
     if (getParentScan() != null) {

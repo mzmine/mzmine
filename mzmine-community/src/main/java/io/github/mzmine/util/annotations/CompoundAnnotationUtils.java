@@ -40,6 +40,7 @@ import io.github.mzmine.datamodel.features.types.annotations.AnalogSpectralLibra
 import io.github.mzmine.datamodel.features.types.annotations.AnnotationMethodType;
 import io.github.mzmine.datamodel.features.types.annotations.CompoundDatabaseMatchesType;
 import io.github.mzmine.datamodel.features.types.annotations.CompoundNameType;
+import io.github.mzmine.datamodel.features.types.annotations.DatabaseReferenceType;
 import io.github.mzmine.datamodel.features.types.annotations.InChIKeyStructureType;
 import io.github.mzmine.datamodel.features.types.annotations.InChIStructureType;
 import io.github.mzmine.datamodel.features.types.annotations.LipidMatchListType;
@@ -47,7 +48,6 @@ import io.github.mzmine.datamodel.features.types.annotations.MissingValueType;
 import io.github.mzmine.datamodel.features.types.annotations.MolecularStructureType;
 import io.github.mzmine.datamodel.features.types.annotations.SmilesStructureType;
 import io.github.mzmine.datamodel.features.types.annotations.SpectralLibraryMatchesType;
-import io.github.mzmine.datamodel.features.types.annotations.compounddb.DatabaseNameType;
 import io.github.mzmine.datamodel.features.types.annotations.formula.FormulaType;
 import io.github.mzmine.datamodel.features.types.annotations.iin.IonTypeType;
 import io.github.mzmine.datamodel.features.types.numbers.CCSType;
@@ -319,7 +319,7 @@ public class CompoundAnnotationUtils {
       case MobilityType _ -> annotation.getMobility();
       case ScoreType _ -> annotation.getScore();
       case RTType _ -> annotation.getRT();
-      case DatabaseNameType _ -> annotation.getDatabase();
+      case DatabaseReferenceType _ -> annotation.getDatabaseReference();
       case AnnotationMethodType _ -> annotation.getAnnotationMethodName();
       // get additional fields from specific annotation classes
       default -> switch (annotation) {
@@ -396,6 +396,7 @@ public class CompoundAnnotationUtils {
     // for now just make sure to delete MZType for compatibility that MZType is not used in CompoundDB
     db.put(MZType.class, null);
     db.putIfNotNull(PrecursorMZType.class, spec.getPrecursorMZ());
+    db.putIfNotNull(DatabaseReferenceType.class, spec.getLibraryReference());
 
     MolecularStructure structure = spec.getStructure();
     if (structure != null) {

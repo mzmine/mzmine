@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2022 The MZmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -23,23 +23,27 @@
  * OTHER DEALINGS IN THE SOFTWARE.
  */
 
-package io.github.mzmine.datamodel.features.types.annotations.compounddb;
+package io.github.mzmine.util.files;
 
-import io.github.mzmine.datamodel.features.types.abstr.StringType;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Supplies a name of a database as a string. Can be a string, an url or a file name.
+ * Thrown when no temporary file can be created to store data, e.g., when all temporary directories
+ * are full. Data is not moved to RAM instead, because filling the RAM crashes the system, so the
+ * running task fails.
  */
-public class DatabaseNameType extends StringType {
+public class TempFileCreationException extends UncheckedIOException {
 
-  @Override
-  public @NotNull String getUniqueID() {
-    return "database_name";
-  }
-
-  @Override
-  public @NotNull String getHeaderString() {
-    return "Database";
+  /**
+   * @param cause the reason why no temporary file could be created
+   */
+  public TempFileCreationException(@NotNull final IOException cause) {
+    super("""
+        Cannot create a temporary file to store data. Free up space in the temporary directories, \
+        configure other temporary directories in the preferences, reduce the dataset size, or filter \
+        data during import. Search "Performance options" in the documentation. %s""".formatted(
+        cause.getMessage()), cause);
   }
 }
