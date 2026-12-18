@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-class DiaSlidingMzModuleTest {
+class ZtScanDiaModuleTest {
 
   @Test
   void dropsIncompleteAndOutOfRtWindowsAndSortsByIsolation() {
@@ -46,7 +46,7 @@ class DiaSlidingMzModuleTest {
     final List<Scan> w103 = window(103, 2.5f, 3.5f, 4.5f);
     final List<Scan> w104 = window(104, 1.4f, 2.4f, 3.4f);
 
-    final var groups = DiaSlidingMzModule.cleanWindowGroups(List.of(w104, w102, w100, w103, w101));
+    final var groups = ZtScanDiaModule.cleanWindowGroups(List.of(w104, w102, w100, w103, w101));
 
     Assertions.assertEquals(List.of(w100, w101, w104), groups);
   }

@@ -75,9 +75,9 @@ public final class IonInterfaceGcElectronImpactWizardParameters extends
       "Apply smoothing in the retention time dimension, usually only needed if the peak shapes are spiky.",
       false);
   public static final BooleanParameter RECALIBRATE_RETENTION_TIMES = new BooleanParameter(
-      "Recalibrate retention times",
-      "Searches for common features in all samples and recalibrates the retention times.",
-      false);
+      "Recalibrate retention times", """
+      Searches for common features in all samples and corrects the retention times of all scans.
+      Only applied when more than one data file is imported.""", false);
 
   public IonInterfaceGcElectronImpactWizardParameters(
       final IonInterfaceWizardParameterFactory preset) {

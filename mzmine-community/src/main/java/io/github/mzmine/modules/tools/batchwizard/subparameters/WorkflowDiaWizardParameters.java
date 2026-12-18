@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2024 The MZmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -25,28 +25,34 @@
 
 package io.github.mzmine.modules.tools.batchwizard.subparameters;
 
+import io.github.mzmine.modules.tools.batchwizard.subparameters.custom_parameters.WizardDiaPseudoMs2Options;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.workflows.WorkflowDIA;
 import io.github.mzmine.parameters.Parameter;
+import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.BooleanParameter;
 import io.github.mzmine.parameters.parametertypes.DoubleParameter;
 import io.github.mzmine.parameters.parametertypes.IntegerParameter;
 import io.github.mzmine.parameters.parametertypes.OptionalParameter;
 import io.github.mzmine.parameters.parametertypes.filenames.FileNameSuffixExportParameter;
+import io.github.mzmine.parameters.parametertypes.submodules.ModuleOptionsEnumComboParameter;
 import java.io.File;
 import java.text.DecimalFormat;
 import java.util.Map;
+import org.jetbrains.annotations.NotNull;
 
 public final class WorkflowDiaWizardParameters extends WorkflowWizardParameters {
 
-  public static final DoubleParameter minPearson = new DoubleParameter(
-      "Minimum DIA correlation coefficient",
-      "Pearson correlation coefficient of the MS1 precursor shape and the MS2 fragment ion shape.",
-      new DecimalFormat("0.00"), 0.8);
+  /**
+   * Names in presets before {@link #pseudoMs2Algorithm}, fixed so renaming the current parameters
+   * keeps old presets loading.
+   */
+  private static final String LEGACY_MIN_PEARSON = "Minimum DIA correlation coefficient";
+  private static final String LEGACY_MIN_CORRELATED_POINTS = "Minimum DIA correlated points";
 
-  public static final IntegerParameter minCorrelatedPoints = new IntegerParameter(
-      "Minimum DIA correlated points",
-      "Minimum number of correlated points between MS1 and MS2 ions for pearson correlation.", 5, 3,
-      Integer.MAX_VALUE);
+  public static final ModuleOptionsEnumComboParameter<WizardDiaPseudoMs2Options> pseudoMs2Algorithm = new ModuleOptionsEnumComboParameter<>(
+      "DIA pseudo MS2 algorithm",
+      "Select how MS2 fragments are paired with MS1 features.\n%s".formatted(
+          WizardDiaPseudoMs2Options.getDescriptions()), WizardDiaPseudoMs2Options.AUTO);
 
   public static final BooleanParameter applySpectralNetworking = WorkflowDdaWizardParameters.applySpectralNetworking.cloneParameter();
 
@@ -73,18 +79,15 @@ public final class WorkflowDiaWizardParameters extends WorkflowWizardParameters 
   public WorkflowDiaWizardParameters() {
     super(new WorkflowDIA(),
         // actual parameters
-        minPearson, minCorrelatedPoints, applySpectralNetworking, analogSearch, exportPath, exportGnps,
+        pseudoMs2Algorithm, applySpectralNetworking, analogSearch, exportPath, exportGnps,
         exportSirius, exportAnnotationGraphics);
   }
 
 
-  public WorkflowDiaWizardParameters(final double minPearsonCorrelation, final int minPoints,
-      final boolean applyNetworking, final boolean applyAnalogSearch, final boolean exportActive, final File exportBasePath,
-      final boolean exportGnpsActive, boolean exportSiriusActive,
-      boolean exportAnnotationGraphicsActive) {
+  public WorkflowDiaWizardParameters(final boolean applyNetworking, final boolean applyAnalogSearch,
+      final boolean exportActive, final File exportBasePath, final boolean exportGnpsActive,
+      boolean exportSiriusActive, boolean exportAnnotationGraphicsActive) {
     this();
-    setParameter(minPearson, minPearsonCorrelation);
-    setParameter(minCorrelatedPoints, minPoints);
     setParameter(applySpectralNetworking, applyNetworking);
     setParameter(analogSearch, applyAnalogSearch);
     setParameter(exportPath, exportActive);
@@ -92,6 +95,14 @@ public final class WorkflowDiaWizardParameters extends WorkflowWizardParameters 
     setParameter(exportGnps, exportGnpsActive);
     setParameter(exportSirius, exportSiriusActive);
     setParameter(exportAnnotationGraphics, exportAnnotationGraphicsActive);
+    setParameter(pseudoMs2Algorithm, WizardDiaPseudoMs2Options.AUTO);
+  }
+
+  @Override
+  public Map<String, Parameter<?>> getNameParameterMap() {
+    final Map<String, Parameter<?>> nameParameterMap = super.getNameParameterMap();
+    putLegacyDiaCorrelationParameters(nameParameterMap);
+    return nameParameterMap;
   }
 
   @Override
@@ -100,6 +111,51 @@ public final class WorkflowDiaWizardParameters extends WorkflowWizardParameters 
 
     if (!loadedParams.containsKey(WorkflowDdaWizardParameters.analogSearch.getName())) {
       setParameter(WorkflowDdaWizardParameters.analogSearch, false);
+    }
+    handleLegacyDiaCorrelationParameters(this, loadedParams);
+  }
+
+  /**
+   * Older presets stored the RT correlation values directly in the workflow. Adds them so they are
+   * loaded, see {@link #handleLegacyDiaCorrelationParameters(ParameterSet, Map)}.
+   *
+   * @param nameParameterMap the name parameter map of a DIA workflow
+   */
+  public static void putLegacyDiaCorrelationParameters(
+      @NotNull final Map<String, Parameter<?>> nameParameterMap) {
+    // own parameters with fixed names, loading keys the loaded parameters by their names
+    nameParameterMap.put(LEGACY_MIN_PEARSON,
+        new DoubleParameter(LEGACY_MIN_PEARSON, "", new DecimalFormat("0.00"), 0.8));
+    nameParameterMap.put(LEGACY_MIN_CORRELATED_POINTS,
+        new IntegerParameter(LEGACY_MIN_CORRELATED_POINTS, "", 5));
+  }
+
+  /**
+   * Older presets without {@link #pseudoMs2Algorithm} used RT correlation with the values stored in
+   * the workflow, keeps this behaviour. Partial presets without the algorithm and without these
+   * values (e.g., written by mzassist with only some overrides) use auto.
+   *
+   * @param workflow     the DIA workflow parameters with {@link #pseudoMs2Algorithm}
+   * @param loadedParams the loaded parameters
+   */
+  public static void handleLegacyDiaCorrelationParameters(@NotNull final ParameterSet workflow,
+      @NotNull final Map<String, Parameter<?>> loadedParams) {
+    if (loadedParams.containsKey(pseudoMs2Algorithm.getName())) {
+      return;
+    }
+    // decision: only the old RT values mark an old preset, a missing algorithm alone means auto
+    if (loadedParams.containsKey(LEGACY_MIN_PEARSON) || loadedParams.containsKey(
+        LEGACY_MIN_CORRELATED_POINTS)) {
+      final ParameterSet rt = workflow.getParameter(pseudoMs2Algorithm)
+          .setOptionGetParameters(WizardDiaPseudoMs2Options.RT_CORRELATION);
+      if (loadedParams.get(LEGACY_MIN_PEARSON) instanceof DoubleParameter p) {
+        rt.setParameter(WizardDiaRtCorrelationParameters.minPearson, p.getValue());
+      }
+      if (loadedParams.get(LEGACY_MIN_CORRELATED_POINTS) instanceof IntegerParameter p) {
+        rt.setParameter(WizardDiaRtCorrelationParameters.minCorrelatedPoints, p.getValue());
+      }
+    } else {
+      workflow.getParameter(pseudoMs2Algorithm).setValue(WizardDiaPseudoMs2Options.AUTO);
     }
   }
 }

@@ -30,13 +30,17 @@ import io.github.mzmine.javafx.components.formatters.FormatDoubleStringConverter
 import java.text.NumberFormat;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.List;
 import java.util.function.Function;
 import java.util.logging.Logger;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.value.ObservableValue;
+import javafx.css.PseudoClass;
+import javafx.scene.control.ConstrainedColumnResizeBase;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.util.Callback;
 import org.controlsfx.control.tableview2.cell.TextField2TableCell;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -63,6 +67,19 @@ public class TableColumns {
 
   public static void autoFitLastColumn(TableView<?> table) {
     table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+  }
+
+  /**
+   * Sets a resize policy that gives the remaining table width to one column, like
+   * {@link #autoFitLastColumn} does for the last column. The other columns keep their preferred
+   * width and only shrink if the table is too narrow. Hides the horizontal scroll bar.
+   *
+   * @param table      the table
+   * @param growColumn a visible leaf column of the table that takes the remaining width
+   */
+  public static <T> void setGrowColumn(@NotNull TableView<T> table,
+      @NotNull TableColumn<T, ?> growColumn) {
+    table.setColumnResizePolicy(new GrowColumnResizePolicy(growColumn));
   }
 
   /**
@@ -317,6 +334,100 @@ public class TableColumns {
       TableColumn<MODEL, V> column) {
     alignment.setToColumn(column);
     return column;
+  }
+
+  /**
+   * Resize policy of {@link #setGrowColumn}. JavaFX calls it when the available width changes and
+   * when a column border is dragged.
+   */
+  private static final class GrowColumnResizePolicy extends ConstrainedColumnResizeBase implements
+      Callback<TableView.ResizeFeatures, Boolean> {
+
+    private final @NotNull TableColumn<?, ?> growColumn;
+
+    private GrowColumnResizePolicy(@NotNull TableColumn<?, ?> growColumn) {
+      this.growColumn = growColumn;
+    }
+
+    @Override
+    public Boolean call(TableView.ResizeFeatures features) {
+      final TableView<?> table = features.getTable();
+      final double contentWidth = features.getContentWidth();
+      final List<? extends TableColumn<?, ?>> columns = table.getVisibleLeafColumns();
+      if (contentWidth <= 0 || !columns.contains(growColumn)) {
+        return false;
+      }
+
+      boolean resized = false;
+      final TableColumn<?, ?> dragged = features.getColumn();
+      final Double delta = features.getDelta();
+      if (dragged != null && delta != null && delta != 0) {
+        final int index = columns.indexOf(dragged);
+        // dragging the grow column's border resizes its right neighbor instead
+        final TableColumn<?, ?> target = dragged != growColumn ? dragged
+            : index + 1 < columns.size() ? columns.get(index + 1) : null;
+        final double targetDelta = dragged != growColumn ? delta : -delta;
+        if (target != null && target.isResizable()) {
+          double othersWidth = 0;
+          for (final TableColumn<?, ?> column : columns) {
+            if (column != growColumn && column != target) {
+              othersWidth += desiredWidth(column);
+            }
+          }
+          // only grow while the grow column keeps its minimum width
+          final double room = contentWidth - othersWidth - growColumn.getMinWidth();
+          final double before = target.getWidth();
+          final double wanted = Math.min(before + targetDelta, Math.max(room, before));
+          target.setPrefWidth(clamp(wanted, target.getMinWidth(), target.getMaxWidth()));
+          resized = target.getWidth() != before;
+        }
+      }
+
+      fit(features, columns, contentWidth);
+      return resized;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private void fit(@NotNull TableView.ResizeFeatures features,
+        @NotNull List<? extends TableColumn<?, ?>> columns, double contentWidth) {
+      double desired = 0;
+      double shrinkable = 0;
+      for (final TableColumn<?, ?> column : columns) {
+        if (column != growColumn) {
+          desired += desiredWidth(column);
+          shrinkable += column.isResizable() ? desiredWidth(column) - column.getMinWidth() : 0;
+        }
+      }
+      // if the table is too narrow, shrink the other columns toward their minimum width
+      final double excess = desired + growColumn.getMinWidth() - contentWidth;
+      final double shrink = excess <= 0 || shrinkable <= 0 ? 0 : Math.min(1, excess / shrinkable);
+
+      double used = 0;
+      for (final TableColumn column : columns) {
+        if (column != growColumn) {
+          final double width = desiredWidth(column);
+          final double shrunk = column.isResizable() ? width - shrink * (width
+              - column.getMinWidth()) : width;
+          features.setColumnWidth(column, shrunk);
+          used += column.getWidth();
+        }
+      }
+      features.setColumnWidth((TableColumn) growColumn, contentWidth - used);
+
+      // like the built-in constrained policies: the pseudo class tells the theme whether the
+      // columns fill the table, so it draws the rightmost column border only when they do not
+      used += growColumn.getWidth();
+      features.getTable().pseudoClassStateChanged(PseudoClass.getPseudoClass(toString()),
+          used >= contentWidth - 1);
+    }
+
+    private static double desiredWidth(@NotNull TableColumn<?, ?> column) {
+      return clamp(column.getPrefWidth(), column.getMinWidth(), column.getMaxWidth());
+    }
+
+    private static double clamp(double value, double min, double max) {
+      return Math.max(min, Math.min(max, value));
+    }
   }
 
   public enum ColumnAlignment {

@@ -29,9 +29,10 @@ import io.github.mzmine.parameters.parametertypes.submodules.ModuleOptionsEnum;
 import io.github.mzmine.parameters.parametertypes.submodules.ValueWithParameters;
 import io.github.mzmine.util.scans.similarity.impl.composite.CompositeCosineSpectralSimilarity;
 import io.github.mzmine.util.scans.similarity.impl.cosine.WeightedCosineSpectralSimilarity;
+import io.github.mzmine.util.scans.similarity.impl.mzatlas.MzatlasGcEiSpectralSimilarity;
 
 public enum SpectralSimilarityFunctions implements ModuleOptionsEnum<SpectralSimilarityFunction> {
-  WEIGHTED_COSINE, NIST_COMPOSITE_COSINE;
+  WEIGHTED_COSINE, NIST_COMPOSITE_COSINE, MZATLAS_GC_EI_IDENTITY;
 
   public static SpectralSimilarityFunction createOption(
       final ValueWithParameters<SpectralSimilarityFunctions> simfuncParams) {
@@ -39,6 +40,8 @@ public enum SpectralSimilarityFunctions implements ModuleOptionsEnum<SpectralSim
       case WEIGHTED_COSINE -> new WeightedCosineSpectralSimilarity(simfuncParams.parameters());
       case NIST_COMPOSITE_COSINE ->
           new CompositeCosineSpectralSimilarity(simfuncParams.parameters());
+      case MZATLAS_GC_EI_IDENTITY ->
+          new MzatlasGcEiSpectralSimilarity(simfuncParams.parameters());
     };
   }
 
@@ -52,6 +55,7 @@ public enum SpectralSimilarityFunctions implements ModuleOptionsEnum<SpectralSim
     return switch (this) {
       case NIST_COMPOSITE_COSINE -> CompositeCosineSpectralSimilarity.class;
       case WEIGHTED_COSINE -> WeightedCosineSpectralSimilarity.class;
+      case MZATLAS_GC_EI_IDENTITY -> MzatlasGcEiSpectralSimilarity.class;
     };
   }
 
@@ -61,6 +65,7 @@ public enum SpectralSimilarityFunctions implements ModuleOptionsEnum<SpectralSim
       case NIST_COMPOSITE_COSINE ->
           "Composite cosine identity (e.g., GC-EI-MS; similar to NIST search)";
       case WEIGHTED_COSINE -> "Weighted cosine similarity";
+      case MZATLAS_GC_EI_IDENTITY -> MzatlasGcEiSpectralSimilarity.NAME;
     };
   }
 }

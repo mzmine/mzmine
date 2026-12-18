@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2004-2026 The mzmine Development Team
+ *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
  * files (the "Software"), to deal in the Software without
@@ -27,8 +28,6 @@ package io.github.mzmine.modules.tools.batchwizard.builders;
 
 import com.google.common.collect.Range;
 import io.github.mzmine.main.MZmineCore;
-import io.github.mzmine.modules.MZmineProcessingModule;
-import io.github.mzmine.modules.MZmineProcessingStep;
 import io.github.mzmine.modules.batchmode.BatchQueue;
 import io.github.mzmine.modules.dataprocessing.align_gc.GCAlignerModule;
 import io.github.mzmine.modules.dataprocessing.align_gc.GCAlignerParameters;
@@ -36,12 +35,13 @@ import io.github.mzmine.modules.dataprocessing.featdet_spectraldeconvolutiongc.S
 import io.github.mzmine.modules.dataprocessing.featdet_spectraldeconvolutiongc.SpectralDeconvolutionGCModule;
 import io.github.mzmine.modules.dataprocessing.featdet_spectraldeconvolutiongc.SpectralDeconvolutionGCParameters;
 import io.github.mzmine.modules.dataprocessing.featdet_spectraldeconvolutiongc.rtgroupingandsharecorrelation.RtGroupingAndShapeCorrelationParameters;
+import io.github.mzmine.modules.dataprocessing.filter_duplicatefilter_gc_ei.GcEiDuplicateFilterModule;
+import io.github.mzmine.modules.dataprocessing.filter_duplicatefilter_gc_ei.GcEiDuplicateFilterParameters;
+import io.github.mzmine.modules.dataprocessing.filter_duplicatefilter_gc_ei.GcEiDuplicateHandling;
+import io.github.mzmine.modules.dataprocessing.filter_duplicatefilter_gc_ei.GcEiDuplicateMzCheck;
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.options.SpectraMergeSelectPresets;
-import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.AdvancedSpectralLibrarySearchParameters;
-import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.SpectralLibrarySearchModule;
-import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.SpectralLibrarySearchParameters;
-import io.github.mzmine.modules.dataprocessing.norm_rtcalibration.RTCorrectionModule;
-import io.github.mzmine.modules.dataprocessing.norm_rtcalibration.RTCorrectionParameters;
+import io.github.mzmine.modules.dataprocessing.gapfill_gc_ei.GcEiGapFillingModule;
+import io.github.mzmine.modules.dataprocessing.gapfill_gc_ei.GcEiGapFillingParameters;
 import io.github.mzmine.modules.impl.MZmineProcessingStepImpl;
 import io.github.mzmine.modules.io.export_features_msp.AdapMspExportModule;
 import io.github.mzmine.modules.io.export_features_msp.AdapMspExportParameters;
@@ -53,13 +53,9 @@ import io.github.mzmine.modules.tools.batchwizard.subparameters.WizardStepParame
 import io.github.mzmine.modules.tools.batchwizard.subparameters.WorkflowGcElectronImpactWizardParameters;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.OptionalValue;
-import io.github.mzmine.parameters.parametertypes.OriginalFeatureListHandlingParameter.OriginalFeatureListOption;
 import io.github.mzmine.parameters.parametertypes.absoluterelative.AbsoluteAndRelativeInt;
-import io.github.mzmine.parameters.parametertypes.combowithinput.MsLevelFilter;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelectionType;
-import io.github.mzmine.parameters.parametertypes.selectors.SpectralLibrarySelection;
-import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.parameters.parametertypes.tolerances.RTTolerance;
 import io.github.mzmine.util.files.FileAndPathUtil;
 import io.github.mzmine.util.scans.similarity.HandleUnmatchedSignalOptions;
@@ -69,6 +65,7 @@ import io.github.mzmine.util.scans.similarity.impl.composite.CompositeCosineSpec
 import java.io.File;
 import java.util.Objects;
 import java.util.Optional;
+import org.jetbrains.annotations.NotNull;
 
 public class WizardBatchBuilderGcEiDeconvolution extends BaseWizardBatchBuilder {
 
@@ -87,6 +84,7 @@ public class WizardBatchBuilderGcEiDeconvolution extends BaseWizardBatchBuilder 
   private final int minNumberOfSignalsInDeconSpectra;
   private final Boolean exportAnnotationGraphics;
   private final Boolean applySpectralNetworking;
+  private final boolean applyGapFillingAndDuplicateFilter;
 
   public WizardBatchBuilderGcEiDeconvolution(final WizardSequence steps) {
     // extract default parameters that are used for all workflows
@@ -137,6 +135,8 @@ public class WizardBatchBuilderGcEiDeconvolution extends BaseWizardBatchBuilder 
         WorkflowGcElectronImpactWizardParameters.exportAnnotationGraphics);
     applySpectralNetworking = getValue(params,
         WorkflowGcElectronImpactWizardParameters.applySpectralNetworking);
+    applyGapFillingAndDuplicateFilter = getValue(params,
+        WorkflowGcElectronImpactWizardParameters.applyGapFillingAndDuplicateFilter);
     minNumberOfSignalsInDeconSpectra = getValue(params,
         WorkflowGcElectronImpactWizardParameters.MIN_NUMBER_OF_SIGNALS_IN_DECON_SPECTRA);
 
@@ -155,20 +155,25 @@ public class WizardBatchBuilderGcEiDeconvolution extends BaseWizardBatchBuilder 
     // use 100 isomers to decrease the chromatographic threshold
     // GC-EI generates a lot of the same mz fragments and covers the whole RT range
     makeAndAddRtLocalMinResolver(q, null, minRtDataPoints, cropRtRange, rtFwhm, 100);
+    // decision: scan based RT correction as early as possible, it needs resolved features. Before
+    // deconvolution, so that the pseudo spectra are created with corrected RTs. Correcting scans
+    // keeps detected and gap-filled features on the same RT scale.
+    if (recalibrateRetentionTime) {
+      makeAndAddScanRtCorrectionStep(q, mzTolInterSample, interSampleRtTol);
+    }
     makeSpectralDeconvolutionStep(q);
     makeAndAddFeatureFilterStep(q);
-
-    // RT calibration after deconvolution - otherwise features may be shifted in different directions
-    if (recalibrateRetentionTime) {
-      makeAndAddRetentionTimeCalibration(q, mzTolInterSample, interSampleRtTol,
-          handleOriginalFeatureLists);
-    }
     makeAndAddAlignmentStep(q);
     makeAndAddRowFilterStep(q);
+    if (applyGapFillingAndDuplicateFilter) {
+      makeAndAddGcEiGapFillingStep(q);
+      makeAndAddGcEiDuplicateFilterStep(q);
+    }
     if (applySpectralNetworking) {
       makeAndAddSpectralNetworkingSteps(q, isExportActive, exportPath, true);
     }
-    makeAndAddLibrarySearchMS1Step(q, false);
+    // one merged pseudo-spectrum per row; Auto identity searches it as GC-EI
+    makeAndAddLibrarySearchStep(q, false, SpectraMergeSelectPresets.SINGLE_MERGED_SCAN);
 
     if (isExportActive && exportPath != null) {
       if (exportGnps) {
@@ -220,6 +225,43 @@ public class WizardBatchBuilderGcEiDeconvolution extends BaseWizardBatchBuilder 
         MZmineCore.getModuleInstance(SpectralDeconvolutionGCModule.class), param));
   }
 
+  /**
+   * Adds the GC-EI gap filling, which confirms gaps by the co-elution of the top pseudo spectrum
+   * signals of each row.
+   *
+   * @param q the batch queue to add the step to
+   */
+  private void makeAndAddGcEiGapFillingStep(@NotNull final BatchQueue q) {
+    // m/z tolerance and minimum data points of the chromatogram builder, co-elution tolerance of
+    // the deconvolution
+    final ParameterSet param = GcEiGapFillingParameters.create(
+        new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS), mzTolScans,
+        3, 2, interSampleRtTol, intraSampleRtTol, minRtDataPoints, "gaps",
+        handleOriginalFeatureLists);
+
+    q.add(new MZmineProcessingStepImpl<>(
+        MZmineCore.getModuleInstance(GcEiGapFillingModule.class), param));
+  }
+
+  /**
+   * Adds the GC-EI duplicate row filter, which merges rows of the same compound into the best row.
+   *
+   * @param q the batch queue to add the step to
+   */
+  private void makeAndAddGcEiDuplicateFilterStep(@NotNull final BatchQueue q) {
+    // after gap filling, duplicates of one compound co-elute within the deconvolution tolerance
+    final ParameterSet param = GcEiDuplicateFilterParameters.create(
+        new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS),
+        intraSampleRtTol, mzTolScans, GcEiDuplicateMzCheck.QUANTIFIER_IN_BOTH_SPECTRA,
+        GcEiDuplicateFilterParameters.DEFAULT_MIN_COSINE,
+        GcEiDuplicateFilterParameters.DEFAULT_MIN_MATCHED_SIGNALS, GcEiDuplicateHandling.MERGE,
+        "dup",
+        handleOriginalFeatureLists);
+
+    q.add(new MZmineProcessingStepImpl<>(
+        MZmineCore.getModuleInstance(GcEiDuplicateFilterModule.class), param));
+  }
+
   private void makeAndAddAlignmentStep(final BatchQueue q) {
     final ParameterSet param = MZmineCore.getConfiguration()
         .getModuleParameters(GCAlignerModule.class).cloneParameterSet();
@@ -244,57 +286,6 @@ public class WizardBatchBuilderGcEiDeconvolution extends BaseWizardBatchBuilder 
         new MZmineProcessingStepImpl<>(MZmineCore.getModuleInstance(GCAlignerModule.class), param));
   }
 
-  private void makeAndAddLibrarySearchMS1Step(final BatchQueue q,
-      boolean libraryGenerationWorkflow) {
-    if (!libraryGenerationWorkflow && !checkLibraryFiles()) {
-      return;
-    }
-
-    ParameterSet param = MZmineCore.getConfiguration()
-        .getModuleParameters(SpectralLibrarySearchModule.class).cloneParameterSet();
-
-    param.setParameter(SpectralLibrarySearchParameters.peakLists,
-        new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS));
-    param.setParameter(SpectralLibrarySearchParameters.libraries, new SpectralLibrarySelection());
-
-    // merging and selection to representative scan
-    param.getParameter(SpectralLibrarySearchParameters.spectraMergeSelect)
-        .setSimplePreset(SpectraMergeSelectPresets.SINGLE_MERGED_SCAN, mzTolScans);
-
-    param.setParameter(SpectralLibrarySearchParameters.msLevelFilter, MsLevelFilter.of(1));
-
-    param.setParameter(SpectralLibrarySearchParameters.mzTolerancePrecursor,
-        new MZTolerance(mzTolScans.getMzTolerance(), mzTolScans.getPpmTolerance()));
-    param.setParameter(SpectralLibrarySearchParameters.mzTolerance,
-        new MZTolerance(mzTolScans.getMzTolerance(), mzTolScans.getPpmTolerance()));
-    param.setParameter(SpectralLibrarySearchParameters.removePrecursor, false);
-    param.setParameter(SpectralLibrarySearchParameters.minMatch, 8);
-    // similarity
-    var simFunction = param.getParameter(SpectralLibrarySearchParameters.similarityFunction);
-    simFunction.setValue(SpectralSimilarityFunctions.NIST_COMPOSITE_COSINE);
-    var weightedCosineParam = simFunction.getEmbeddedParameters();
-
-    weightedCosineParam.setParameter(CompositeCosineSpectralSimilarityParameters.weight,
-        Weights.NIST_GC);
-    weightedCosineParam.setParameter(CompositeCosineSpectralSimilarityParameters.minCosine, 0.75);
-    weightedCosineParam.setParameter(CompositeCosineSpectralSimilarityParameters.handleUnmatched,
-        HandleUnmatchedSignalOptions.KEEP_ALL_AND_MATCH_TO_ZERO);
-
-    // advanced off
-    param.setParameter(SpectralLibrarySearchParameters.advanced, false);
-    var advanced = param.getEmbeddedParameterValue(SpectralLibrarySearchParameters.advanced);
-    advanced.setParameter(AdvancedSpectralLibrarySearchParameters.cropSpectraToOverlap, false);
-    advanced.setParameter(AdvancedSpectralLibrarySearchParameters.deisotoping, false);
-    advanced.setParameter(AdvancedSpectralLibrarySearchParameters.needsIsotopePattern, false);
-    advanced.setParameter(AdvancedSpectralLibrarySearchParameters.rtTolerance, false);
-    advanced.setParameter(AdvancedSpectralLibrarySearchParameters.ccsTolerance, false, 0.05);
-
-    MZmineProcessingStep<MZmineProcessingModule> step = new MZmineProcessingStepImpl<>(
-        MZmineCore.getModuleInstance(SpectralLibrarySearchModule.class), param);
-    q.add(step);
-  }
-
-
   protected void makeAndAddGnpsExportStep(final BatchQueue q) {
     makeAndAddIimnGnpsExportStep(q, exportPath, mzTolScans, "_gc_ei_gnps");
   }
@@ -314,23 +305,5 @@ public class WizardBatchBuilderGcEiDeconvolution extends BaseWizardBatchBuilder 
 
     q.add(new MZmineProcessingStepImpl<>(MZmineCore.getModuleInstance(AdapMspExportModule.class),
         param));
-  }
-
-  protected void makeAndAddRetentionTimeCalibration(BatchQueue q, MZTolerance mzTolInterSample,
-      RTTolerance interSampleRtTol, OriginalFeatureListOption handleOriginalFeatureLists) {
-
-    final ParameterSet param = MZmineCore.getConfiguration()
-        .getModuleParameters(RTCorrectionModule.class).cloneParameterSet();
-    param.setParameter(RTCorrectionParameters.featureLists,
-        new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS));
-    param.setParameter(RTCorrectionParameters.MZTolerance, mzTolInterSample);
-    param.setParameter(RTCorrectionParameters.RTTolerance, interSampleRtTol);
-    param.setParameter(RTCorrectionParameters.minHeight, minFeatureHeight);
-    param.setParameter(RTCorrectionParameters.handleOriginal, handleOriginalFeatureLists);
-    param.setParameter(RTCorrectionParameters.suffix, "rt_cal");
-
-    MZmineProcessingStep<MZmineProcessingModule> step = new MZmineProcessingStepImpl<>(
-        MZmineCore.getModuleInstance(RTCorrectionModule.class), param);
-    q.add(step);
   }
 }
