@@ -1,3 +1,28 @@
+/*
+ * Copyright (c) 2004-2026 The mzmine Development Team
+ *
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
+ */
+
 package io.github.mzmine.modules.dataprocessing.align_gc;
 
 import com.google.common.collect.Range;
@@ -125,9 +150,14 @@ public class GCConsensusAlignerPostProcessor implements FeatureAlignmentPostProc
 
   /**
    * Extract a new feature within an mzTolRange and with the same scans as an old feature
+   *
+   * @param flist      the feature list of the new feature, provides the selected scans
+   * @param feature    the old feature, defines the raw data file and retention time range
+   * @param mzTolRange the m/z range to extract
+   * @return the new feature or null if there is no signal in the m/z range
    */
-  public @Nullable ModularFeature extractNewFeature(final ModularFeatureList flist,
-      final ModularFeature feature, final Range<Double> mzTolRange) {
+  public static @Nullable ModularFeature extractNewFeature(@NotNull final ModularFeatureList flist,
+      @NotNull final ModularFeature feature, @NotNull final Range<Double> mzTolRange) {
     // mz mismatch, because GC retains a random m/z as a representative for a feature (deconvoluted pseudo spectrum)
     RawDataFile dataFile = feature.getRawDataFile();
     // there might be missing data points / gaps in feature.getScanNumbers
