@@ -72,6 +72,25 @@ public class BatchModeModule implements MZmineProcessingModule {
    */
   public static @Nullable BatchTask prepareBatchTask(final @NotNull MZmineProject project,
       final @NotNull BatchQueue queue, final @NotNull Instant moduleCallDate) {
+    return prepareBatchTask(project, queue, moduleCallDate, false);
+  }
+
+  /**
+   * Prepares a queue approved for one specific project. A change of active project stops this run.
+   *
+   * @param project the project that the user reviewed
+   * @param queue the steps to copy
+   * @param moduleCallDate invocation time
+   * @return the detached task, or {@code null} if a batch or project load is already running
+   */
+  public static @Nullable BatchTask prepareProjectBoundBatchTask(final @NotNull MZmineProject project,
+      final @NotNull BatchQueue queue, final @NotNull Instant moduleCallDate) {
+    return prepareBatchTask(project, queue, moduleCallDate, true);
+  }
+
+  private static @Nullable BatchTask prepareBatchTask(final @NotNull MZmineProject project,
+      final @NotNull BatchQueue queue, final @NotNull Instant moduleCallDate,
+      final boolean projectBound) {
     if (MZmineCore.getTaskController().isTaskInstanceRunningOrQueued(BatchTask.class)) {
       DialogLoggerUtil.showErrorDialog(MODULE_NAME,
           "Cannot run a second batch while the current batch is not finished.");
@@ -82,7 +101,10 @@ public class BatchModeModule implements MZmineProcessingModule {
           "Currently loading a project, cannot run a batch until project load is finished.");
       return null;
     }
-    final ParameterSet parameters = new BatchModeParameters();
+    final var parameters = (BatchModeParameters) new BatchModeParameters().cloneParameterSet();
+    if (projectBound) {
+      parameters.bindToProject(project);
+    }
     parameters.getParameter(BatchModeParameters.batchQueue).setValue(queue.clone());
     return new BatchTask(project, parameters, moduleCallDate);
   }
