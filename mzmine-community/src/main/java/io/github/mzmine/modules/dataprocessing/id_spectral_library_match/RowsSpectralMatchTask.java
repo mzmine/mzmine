@@ -908,10 +908,10 @@ public class RowsSpectralMatchTask extends AbstractTask {
   }
 
   /**
-   * The query spectra of a row. MS1 matching searches the row's deconvoluted pseudo spectra, e.g.,
-   * from GC-EI deconvolution, as selected and merged by the spectra merge selection; only rows
-   * without pseudo spectra are matched with the MS1 scan of their best feature. MS2 matching
-   * searches the selected fragment scans with at least the minimum matched signals.
+   * The query spectra of a row. MS1 matching searches the row's GC-EI pseudo spectra from
+   * deconvolution, as selected and merged by the spectra merge selection; only rows without them
+   * are matched with the MS1 scan of their best feature. MS2 matching searches the selected
+   * fragment scans with at least the minimum matched signals.
    *
    * @param row the row to match
    * @return the query spectra, empty if the row has none
@@ -921,14 +921,14 @@ public class RowsSpectralMatchTask extends AbstractTask {
       throws MissingMassListException {
     var allFragmentScans = fragmentScanSelection.getAllFragmentSpectra(row);
     if (msLevelFilter.isMs1Only()) {
-      // merging the pseudo spectra of several samples creates merged spectra, not pseudo spectra,
-      // so check the merged spectra's sources. Otherwise the raw MS1 scan would replace them.
-      final List<Scan> pseudoSpectra = allFragmentScans.stream()
-          .filter(ScanUtils::isPseudoOrMergedPseudoSpectrum).toList();
-      if (!pseudoSpectra.isEmpty()) {
-        return pseudoSpectra;
+      // merging the pseudo spectra of several samples creates merged spectra, which isGcEiScan
+      // recognizes by their sources. Otherwise the raw MS1 scan would replace them.
+      final List<Scan> gcEiSpectra = allFragmentScans.stream().filter(ScanUtils::isGcEiScan)
+          .toList();
+      if (!gcEiSpectra.isEmpty()) {
+        return gcEiSpectra;
       } else {
-        // assumption: a row without pseudo spectra comes from MS1 data that was not deconvoluted
+        // assumption: a row without GC-EI spectra comes from MS1 data that was not deconvoluted
         var scan = row.getBestFeature().getRepresentativeScan();
         return scan == null ? List.of() : List.of(scan);
       }

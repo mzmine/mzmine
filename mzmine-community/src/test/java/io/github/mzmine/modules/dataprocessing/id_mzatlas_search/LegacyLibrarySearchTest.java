@@ -281,7 +281,7 @@ class LegacyLibrarySearchTest {
         Instant.now(), gcEi.signalFilter()).getScans(row);
     assertFalse(queries.isEmpty());
     assertFalse(queries.contains(ms1), "the raw MS1 scan is not searched");
-    assertTrue(queries.stream().allMatch(ScanUtils::isPseudoOrMergedPseudoSpectrum));
+    assertTrue(queries.stream().allMatch(ScanUtils::isGcEiScan));
   }
 
   @Test

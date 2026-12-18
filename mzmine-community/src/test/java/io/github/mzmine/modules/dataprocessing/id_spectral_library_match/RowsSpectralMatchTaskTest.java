@@ -32,8 +32,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 /**
- * The query spectra of {@link RowsSpectralMatchTask}: MS1 matching searches the deconvoluted
- * pseudo spectra of a row, also after the spectra merge selection merged them across samples.
+ * The query spectra of {@link RowsSpectralMatchTask}: MS1 matching searches the GC-EI pseudo
+ * spectra of a row, also after the spectra merge selection merged them across samples.
  */
 class RowsSpectralMatchTaskTest {
 
@@ -52,7 +52,7 @@ class RowsSpectralMatchTaskTest {
 
     Assertions.assertFalse(scans.isEmpty());
     Assertions.assertFalse(scans.contains(ms1), "the raw MS1 scan is not searched");
-    Assertions.assertTrue(scans.stream().allMatch(ScanUtils::isPseudoOrMergedPseudoSpectrum));
+    Assertions.assertTrue(scans.stream().allMatch(ScanUtils::isGcEiScan));
     final MergedMassSpectrum merged = scans.stream().filter(MergedMassSpectrum.class::isInstance)
         .map(MergedMassSpectrum.class::cast).findFirst().orElseThrow();
     Assertions.assertEquals(Set.<MassSpectrum>of(pseudoA, pseudoB),
@@ -77,16 +77,27 @@ class RowsSpectralMatchTaskTest {
   }
 
   @Test
-  void mergedSpectraArePseudoSpectraOnlyIfAllSourcesAre() {
+  void ms1MatchingSearchesTheMs1ScanOfRowsWithoutGcEiSpectra() throws MissingMassListException {
+    final Scan ms1 = ms1Scan(fileA);
+    final FeatureListRow row = row(List.of(diaPseudoSpectrum(fileA)), ms1);
+
+    Assertions.assertEquals(List.of(ms1), task(row).getScans(row));
+  }
+
+  @Test
+  void mergedSpectraAreGcEiOnlyIfAllSourcesAre() {
     final Scan pseudoA = gcEiPseudoSpectrum(fileA);
     final Scan pseudoB = gcEiPseudoSpectrum(fileB);
     final Scan ms1 = ms1Scan(fileB);
+    final Scan dia = diaPseudoSpectrum(fileB);
 
-    Assertions.assertTrue(ScanUtils.isPseudoOrMergedPseudoSpectrum(pseudoA));
-    Assertions.assertFalse(ScanUtils.isPseudoOrMergedPseudoSpectrum(ms1));
-    Assertions.assertFalse(ScanUtils.isPseudoOrMergedPseudoSpectrum(null));
-    Assertions.assertTrue(ScanUtils.isPseudoOrMergedPseudoSpectrum(merge(pseudoA, pseudoB)));
-    Assertions.assertFalse(ScanUtils.isPseudoOrMergedPseudoSpectrum(merge(pseudoA, ms1)));
+    Assertions.assertTrue(ScanUtils.isGcEiScan(pseudoA));
+    Assertions.assertFalse(ScanUtils.isGcEiScan(ms1));
+    Assertions.assertFalse(ScanUtils.isGcEiScan(dia));
+    Assertions.assertFalse(ScanUtils.isGcEiScan(null));
+    Assertions.assertTrue(ScanUtils.isGcEiScan(merge(pseudoA, pseudoB)));
+    Assertions.assertFalse(ScanUtils.isGcEiScan(merge(pseudoA, ms1)));
+    Assertions.assertFalse(ScanUtils.isGcEiScan(merge(pseudoA, dia)));
   }
 
   /**
@@ -111,6 +122,14 @@ class RowsSpectralMatchTaskTest {
   private static @NotNull Scan gcEiPseudoSpectrum(@NotNull final RawDataFile file) {
     return new SimplePseudoSpectrum(file, 1, 5f, null, new double[]{57.07, 71.09, 85.10},
         new double[]{100, 60, 30}, PolarityType.POSITIVE, "pseudo", PseudoSpectrumType.GC_EI);
+  }
+
+  /**
+   * A DIA pseudo MS2 spectrum, which is a pseudo spectrum but no GC-EI spectrum.
+   */
+  private static @NotNull Scan diaPseudoSpectrum(@NotNull final RawDataFile file) {
+    return new SimplePseudoSpectrum(file, 2, 5f, null, new double[]{57.07, 71.09, 85.10},
+        new double[]{100, 60, 30}, PolarityType.POSITIVE, "dia", PseudoSpectrumType.LC_DIA);
   }
 
   private static @NotNull Scan ms1Scan(@NotNull final RawDataFile file) {
