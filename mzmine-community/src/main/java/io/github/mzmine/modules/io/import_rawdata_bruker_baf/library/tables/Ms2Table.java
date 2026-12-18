@@ -43,6 +43,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.jetbrains.annotations.NotNull;
 
 public class Ms2Table extends TDFDataTable<Long> {
 
@@ -79,10 +80,14 @@ public class Ms2Table extends TDFDataTable<Long> {
         collisionEnergyColumn, isolationWidthColumn));
   }
 
-  public ActivationMethod getActivationMethod(int index) {
+  /**
+   * @param index the row index
+   * @return the activation method, {@link ActivationMethod#UNKNOWN} for other reaction types
+   */
+  public @NotNull ActivationMethod getActivationMethod(final int index) {
     return switch (reactionTypeCol.get(index).intValue()) {
       case 0x00000001 -> ActivationMethod.CID;
-      default -> null;
+      default -> ActivationMethod.UNKNOWN;
     };
   }
 
