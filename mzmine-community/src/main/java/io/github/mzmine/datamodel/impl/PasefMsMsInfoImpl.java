@@ -180,7 +180,7 @@ public class PasefMsMsInfoImpl implements PasefMsMsInfo {
   }
 
   @Override
-  public @Nullable ActivationMethod getActivationMethod() {
+  public @NotNull ActivationMethod getActivationMethod() {
     return ActivationMethod.CID;
   }
 

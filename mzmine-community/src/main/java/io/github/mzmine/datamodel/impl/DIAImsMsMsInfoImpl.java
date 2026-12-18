@@ -45,6 +45,7 @@ import java.util.logging.Logger;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 import javax.xml.stream.XMLStreamWriter;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class DIAImsMsMsInfoImpl implements IonMobilityMsMsInfo {
@@ -140,7 +141,7 @@ public class DIAImsMsMsInfoImpl implements IonMobilityMsMsInfo {
   }
 
   @Override
-  public @Nullable ActivationMethod getActivationMethod() {
+  public @NotNull ActivationMethod getActivationMethod() {
     return ActivationMethod.CID;
   }
 

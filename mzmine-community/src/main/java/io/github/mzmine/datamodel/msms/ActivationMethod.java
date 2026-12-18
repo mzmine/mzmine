@@ -83,14 +83,18 @@ public enum ActivationMethod {
     };
   }
 
-  public static ActivationMethod fromCvAccession(String accession) {
+  /**
+   * @param accession the mzML CV accession of the dissociation method
+   * @return the activation method, {@link #UNKNOWN} for a missing or unknown accession
+   */
+  public static @NotNull ActivationMethod fromCvAccession(@Nullable final String accession) {
     return switch (accession) {
       case MzMLCV.cvActivationCID -> CID;
       case MzMLCV.cvElectronCaptureDissociation -> ECD;
       case MzMLCV.cvHighEnergyCID -> HCD;
       case MzMLCV.cvLowEnergyCID -> CID;
       case MzMLCV.cvActivationModeEAD -> EAD;
-      case null, default -> null;
+      case null, default -> UNKNOWN;
     };
   }
 }

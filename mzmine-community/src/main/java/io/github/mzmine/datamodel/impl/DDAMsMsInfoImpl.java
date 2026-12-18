@@ -78,7 +78,7 @@ public class DDAMsMsInfoImpl implements DDAMsMsInfo {
   }
 
   public DDAMsMsInfoImpl(double isolationMz, @Nullable Integer charge, final int msLevel) {
-    this(isolationMz, charge, null, null, null, msLevel, null, null);
+    this(isolationMz, charge, null, null, null, msLevel, ActivationMethod.UNKNOWN, null);
   }
 
   /**

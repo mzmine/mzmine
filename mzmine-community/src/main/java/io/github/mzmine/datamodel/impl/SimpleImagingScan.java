@@ -30,6 +30,7 @@ import io.github.mzmine.datamodel.ImagingScan;
 import io.github.mzmine.datamodel.MassSpectrumType;
 import io.github.mzmine.datamodel.PolarityType;
 import io.github.mzmine.datamodel.RawDataFile;
+import io.github.mzmine.datamodel.msms.ActivationMethod;
 import io.github.mzmine.modules.io.import_rawdata_bruker_tdf.datamodel.sql.MaldiSpotInfo;
 import io.github.mzmine.modules.io.import_rawdata_imzml.Coordinates;
 import org.jetbrains.annotations.Nullable;
@@ -48,8 +49,9 @@ public class SimpleImagingScan extends SimpleScan implements ImagingScan {
         null, mzValues, intensityValues, spectrumType, polarity, scanDefinition,
         scanMZRange);
     if(Double.compare(precursorMZ, 0d) != 0) {
+      // TODO see if we can actually define the activation method
       setMsMsInfo(new DDAMsMsInfoImpl(precursorMZ, precursorCharge != 0 ? precursorCharge : null, null, this,
-          null, msLevel, null, null));
+          null, msLevel, ActivationMethod.UNKNOWN, null));
     }
 
     this.setCoordinates(coordinates);

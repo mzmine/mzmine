@@ -100,14 +100,14 @@ public class OtherFeatureUtils {
    *                {@link io.github.mzmine.datamodel.msms.DDAMsMsInfo} in the
    *                {@link MsMsInfoType}.
    * @param q3      the Q3 set mass. Set as {@link MZType} of the {@link OtherFeature}.
-   * @param method  The activation method or null.
+   * @param method  The activation method, {@link ActivationMethod#UNKNOWN} if unknown.
    * @param energy  The activation energy or null.
    * @param feature The other feature.
    *
    * @Note When the {@link OtherFeature} is converted to a
    * {@link io.github.mzmine.datamodel.features.Feature} in the MrmToScansTask, the q1 mz is set as mz of the feature.
    */
-  public static void applyMrmInfo(double q1, double q3, @Nullable ActivationMethod method,
+  public static void applyMrmInfo(double q1, double q3, @NotNull ActivationMethod method,
       @Nullable Float energy, @NotNull OtherFeature feature) {
     feature.set(ChromatogramTypeType.class, ChromatogramType.MRM_SRM);
     feature.set(MZType.class, q3);
