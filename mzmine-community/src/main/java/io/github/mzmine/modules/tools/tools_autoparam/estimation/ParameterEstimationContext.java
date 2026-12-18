@@ -122,6 +122,16 @@ public final class ParameterEstimationContext {
   }
 
   /**
+   * @return true if the MS2 noise level is measured from the MS2 edges instead of derived from the
+   * MS1 noise level, see
+   * {@link io.github.mzmine.modules.tools.tools_autoparam.statistics.RawDataParameterEstimation#estimateMs2NoiseLevel}
+   */
+  public boolean isMs2NoiseMeasured() {
+    // the edges are only measured for absolute noise levels, see WizardParameterEstimationResult
+    return ms2EdgeIntensities.length > 0 && ms2AcquisitionMode == AcquisitionMode.ZTSCAN;
+  }
+
+  /**
    * @return true if the sequence uses the DIA workflow
    */
   public boolean isDiaWorkflow() {

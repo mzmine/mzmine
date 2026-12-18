@@ -83,7 +83,7 @@ public record ParameterEstimationEvidence(@NotNull String basis, @NotNull String
           "Half the median measured isotope-trace scan count, rounded by the estimator.");
     }
     if (definition.equals(OptimizationParameterRegistry.MS1_NOISE)) {
-      return noiseEvidence(parameter, analysis);
+      return noiseEvidence(parameter, context);
     }
     if (definition.equals(OptimizationParameterRegistry.MZ_TOLERANCE)) {
       return mzToleranceEvidence(parameter, analysis);
@@ -185,8 +185,14 @@ public record ParameterEstimationEvidence(@NotNull String basis, @NotNull String
         medians.length, "eligible files", measurements, limitations);
   }
 
+  /**
+   * @param context decides whether the MS2 noise was measured, see
+   *                {@link ParameterEstimationContext#isMs2NoiseMeasured()}
+   * @return the evidence of the MS1 and MS2 noise levels
+   */
   private static @NotNull ParameterEstimationEvidence noiseEvidence(
-      final @NotNull PreparedParameter<?> parameter, final @NotNull RawDataAnalysis analysis) {
+      final @NotNull PreparedParameter<?> parameter,
+      final @NotNull ParameterEstimationContext context) {
     if (parameter.origin() == ValueOrigin.PRESET_DEFAULT) {
       return preset(parameter, "No chromatogram-edge intensity measurements are available.");
     }
@@ -194,13 +200,23 @@ public record ParameterEstimationEvidence(@NotNull String basis, @NotNull String
       return heuristic(parameter,
           "The factor-of-lowest-signal detector starts at the fixed factor 5; MS2 noise is derived as MS1 divided by 2.5 and is not independently measured.");
     }
+    final RawDataAnalysis analysis = context.analysis();
+    final double[] ms2Edges = context.ms2EdgeIntensities();
     final Map<String, Double> measurements = new LinkedHashMap<>();
     add(measurements, "edge_intensity_p07", quantile(analysis.edgeIntensities(), 0.07));
     if (parameter.initialValue() instanceof WizardMassDetectorNoiseLevels levels) {
       add(measurements, "ms1_noise_level", levels.getMs1NoiseLevel());
       add(measurements, "ms2_noise_level", levels.getMsnNoiseLevel());
-      add(measurements, "ms2_to_ms1_divisor", RawDataParameterEstimation.MS1_TO_MS2_NOISE_DIVISOR);
     }
+    if (context.isMs2NoiseMeasured()) {
+      add(measurements, "ms2_edge_intensity_count", (double) ms2Edges.length);
+      add(measurements, "ms2_edge_intensity_p10", quantile(ms2Edges, 0.10));
+      return new ParameterEstimationEvidence("measured_derived_heuristic",
+          "MS1 noise is the seventh percentile of chromatogram-edge intensities. MS2 noise is the higher of the tenth percentile and the third-lowest unique value of the chromatogram-edge intensities in the MS2 scans of the three isolation windows with the highest TIC per file.",
+          analysis.edgeIntensities().length, "chromatogram-edge intensities", measurements,
+          List.of("The MS2 noise level is measured once and is not optimized."));
+    }
+    add(measurements, "ms2_to_ms1_divisor", RawDataParameterEstimation.MS1_TO_MS2_NOISE_DIVISOR);
     return new ParameterEstimationEvidence("measured_derived_heuristic",
         "MS1 noise is the seventh percentile of chromatogram-edge intensities; MS2 noise is MS1 divided by 2.5.",
         analysis.edgeIntensities().length, "chromatogram-edge intensities", measurements,
