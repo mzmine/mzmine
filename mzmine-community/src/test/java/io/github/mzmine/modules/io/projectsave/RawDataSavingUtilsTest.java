@@ -31,6 +31,9 @@ import io.github.mzmine.datamodel.features.SimpleFeatureListAppliedMethod;
 import io.github.mzmine.main.MZmineCore;
 import io.github.mzmine.modules.MZmineProcessingModule;
 import io.github.mzmine.modules.batchmode.BatchQueue;
+import io.github.mzmine.modules.dataprocessing.featdet_masscalibration.MassCalibrationModule;
+import io.github.mzmine.modules.dataprocessing.featdet_masscalibration.MassCalibrationParameters;
+import io.github.mzmine.modules.dataprocessing.featdet_masscalibration.MassCalibrationParameters.BiasEstimationChoice;
 import io.github.mzmine.modules.dataprocessing.featdet_massdetection.MassDetectionModule;
 import io.github.mzmine.modules.dataprocessing.featdet_massdetection.MassDetectionParameters;
 import io.github.mzmine.modules.dataprocessing.featdet_massdetection.MassDetectors;
@@ -38,6 +41,8 @@ import io.github.mzmine.modules.dataprocessing.featdet_massdetection.exactmass.E
 import io.github.mzmine.modules.io.import_rawdata_all.AllSpectralDataImportModule;
 import io.github.mzmine.modules.io.import_rawdata_all.AllSpectralDataImportParameters;
 import io.github.mzmine.parameters.ParameterSet;
+import io.github.mzmine.parameters.ParameterUtils;
+import io.github.mzmine.parameters.parametertypes.combonested.NestedCombo;
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
 import io.github.mzmine.project.ProjectService;
@@ -47,6 +52,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -86,6 +92,47 @@ class RawDataSavingUtilsTest {
     ProjectService.getProject().addFile(raw1);
     ProjectService.getProject().addFile(raw2);
     ProjectService.getProject().addFile(raw3);
+  }
+
+  @Test
+  void savesOneMassCalibrationStepForBothFilesWithoutSharingNestedSettings() {
+    final var parameters = new MassCalibrationParameters().cloneParameterSet();
+    parameters.setParameter(MassCalibrationParameters.dataFiles,
+        new RawDataFilesSelection(new RawDataFile[]{raw1, raw2}));
+    final var model = parameters.getParameter(MassCalibrationParameters.biasEstimationMethod);
+    model.setValue(new NestedCombo(new TreeMap<>(model.getChoices()),
+        BiasEstimationChoice.OLS_REGRESSION.toString()));
+    final var module = new MassCalibrationModule();
+    final var invocation = Instant.now();
+    for (final var file : List.of(raw1, raw2)) {
+      file.getAppliedMethods().add(new SimpleFeatureListAppliedMethod(module, parameters, invocation));
+    }
+
+    final var queue = RawDataSavingUtils.makeBatchQueue(List.of(raw1, raw2));
+    Assertions.assertEquals(1, queue.size());
+    final var saved = queue.getFirst().getParameterSet();
+    Assertions.assertEquals(Set.of(raw1, raw2),
+        Set.of(saved.getValue(MassCalibrationParameters.dataFiles).getMatchingRawDataFiles()));
+    final var copy = saved.getParameter(MassCalibrationParameters.biasEstimationMethod);
+    Assertions.assertNull(ParameterUtils.diff(model, copy));
+
+    // OLS was selected, so the saved KNN settings did not affect this calibration.
+    final var knn = BiasEstimationChoice.KNN_REGRESSION.toString();
+    final var neighbors = MassCalibrationParameters.nearestNeighborsPercentage;
+    final double originalPercentage = model.getChoices().get(knn).getValue(neighbors);
+    copy.getChoices().get(knn).setParameter(neighbors, originalPercentage + 1);
+    Assertions.assertEquals(originalPercentage, model.getChoices().get(knn).getValue(neighbors));
+    Assertions.assertNull(ParameterUtils.diff(model, copy));
+
+    final var degree = MassCalibrationParameters.polynomialDegree;
+    final var originalSettings = model.getValue().getCurrentChoiceParameterSet();
+    final int originalDegree = originalSettings.getValue(degree);
+    copy.getValue().getCurrentChoiceParameterSet().setParameter(degree, originalDegree + 1);
+    Assertions.assertEquals(originalDegree, originalSettings.getValue(degree));
+    Assertions.assertNotNull(ParameterUtils.diff(model, copy));
+    copy.setValue(new NestedCombo(new TreeMap<>(model.getChoices()),
+        BiasEstimationChoice.ARITHMETIC_MEAN.toString()));
+    Assertions.assertNotNull(ParameterUtils.diff(model, copy));
   }
 
   @Test

@@ -37,6 +37,7 @@ import java.util.logging.Logger;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.Node;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.w3c.dom.Element;
 
@@ -93,6 +94,20 @@ public abstract class ComboWithInputParameter<EnumType extends UniqueIdSupplier,
   @Override
   public ComboWithInputComponent createEditingComponent() {
     return new ComboWithInputComponent(embeddedParameter, choices, inputTriggers, value);
+  }
+
+  /**
+   * @return the selectable options for this parameter
+   */
+  public @NotNull List<EnumType> getChoices() {
+    return List.copyOf(choices);
+  }
+
+  /**
+   * @return options for which the embedded input applies
+   */
+  public @NotNull List<EnumType> getInputTriggers() {
+    return inputTriggers;
   }
 
   @Override
