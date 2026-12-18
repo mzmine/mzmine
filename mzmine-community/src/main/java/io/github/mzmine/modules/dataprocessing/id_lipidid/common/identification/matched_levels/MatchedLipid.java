@@ -87,10 +87,10 @@ public class MatchedLipid implements FeatureAnnotation {
       "Rule-based lipid fragmentation", null, "mzmine <4.12");
 
   private final ILipidAnnotation lipidAnnotation;
-  private final Double accurateMz;
+  private final @Nullable Double accurateMz;
   private final IonizationType ionizationType;
   private final Set<LipidFragment> matchedFragments;
-  private final Double msMsScore;
+  private final @Nullable Double msMsScore;
   private final MatchedLipidStatus status;
   private final DatabaseReference databaseReference;
   private String comment;
@@ -110,8 +110,9 @@ public class MatchedLipid implements FeatureAnnotation {
     }
   });
 
-  public MatchedLipid(ILipidAnnotation lipidAnnotation, Double accurateMz,
-      IonizationType ionizationType, Set<LipidFragment> matchedFragments, Double msMsScore) {
+  public MatchedLipid(@NotNull final ILipidAnnotation lipidAnnotation,
+      @Nullable final Double accurateMz, @NotNull final IonizationType ionizationType,
+      @Nullable final Set<LipidFragment> matchedFragments, @Nullable final Double msMsScore) {
     this(lipidAnnotation, accurateMz, ionizationType, matchedFragments, msMsScore,
         MatchedLipidStatus.MATCHED);
   }
@@ -125,8 +126,8 @@ public class MatchedLipid implements FeatureAnnotation {
    * @param status           confidence status
    */
   public MatchedLipid(@NotNull final ILipidAnnotation lipidAnnotation,
-      @NotNull final Double accurateMz, @NotNull final IonizationType ionizationType,
-      @Nullable final Set<LipidFragment> matchedFragments, @NotNull final Double msMsScore,
+      @Nullable final Double accurateMz, @NotNull final IonizationType ionizationType,
+      @Nullable final Set<LipidFragment> matchedFragments, @Nullable final Double msMsScore,
       @NotNull final MatchedLipidStatus status) {
     this(lipidAnnotation, accurateMz, ionizationType, matchedFragments, msMsScore, status,
         DatabaseReference.CURRENT_MZMINE_DATABASE);
@@ -142,9 +143,10 @@ public class MatchedLipid implements FeatureAnnotation {
    * @param databaseReference version of the lipid fragmentation rules, if known
    */
   private MatchedLipid(@NotNull final ILipidAnnotation lipidAnnotation,
-      @NotNull final Double accurateMz, @NotNull final IonizationType ionizationType,
-      @Nullable final Set<LipidFragment> matchedFragments, @NotNull final Double msMsScore,
-      @NotNull final MatchedLipidStatus status, @NotNull final DatabaseReference databaseReference) {
+      @Nullable final Double accurateMz, @NotNull final IonizationType ionizationType,
+      @Nullable final Set<LipidFragment> matchedFragments, @Nullable final Double msMsScore,
+      @NotNull final MatchedLipidStatus status,
+      @NotNull final DatabaseReference databaseReference) {
     this.lipidAnnotation = lipidAnnotation;
     this.accurateMz = accurateMz;
     this.ionizationType = ionizationType;
@@ -280,6 +282,7 @@ public class MatchedLipid implements FeatureAnnotation {
     return lipidAnnotation;
   }
 
+  @Nullable
   public Double getAccurateMz() {
     return accurateMz;
   }
@@ -288,10 +291,12 @@ public class MatchedLipid implements FeatureAnnotation {
     return ionizationType;
   }
 
+  @NotNull
   public Set<LipidFragment> getMatchedFragments() {
     return requireNonNullElse(matchedFragments, Set.of());
   }
 
+  @Nullable
   public Double getMsMsScore() {
     return msMsScore;
   }
