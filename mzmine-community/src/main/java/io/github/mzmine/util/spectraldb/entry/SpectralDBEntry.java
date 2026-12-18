@@ -128,9 +128,10 @@ public class SpectralDBEntry extends SimpleMassList implements SpectralLibraryEn
    * @param intensityValues  spectrum intensities
    * @param fields           spectrum metadata, if provided
    * @param library          source library, if loaded
-   * @param libraryReference saved source metadata used when the library is unavailable
+   * @param libraryReference source metadata used without a library, e.g., from a saved project or
+   *                         a database that is not loaded as a library
    */
-  private SpectralDBEntry(@Nullable final MemoryMapStorage storage, @NotNull final double[] mzValues,
+  SpectralDBEntry(@Nullable final MemoryMapStorage storage, @NotNull final double[] mzValues,
       @NotNull final double[] intensityValues, @Nullable final Map<DBEntryField, Object> fields,
       @Nullable final SpectralLibrary library,
       @Nullable final DatabaseReference libraryReference) {

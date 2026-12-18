@@ -27,6 +27,9 @@ package io.github.mzmine.modules.visualization.spectra.spectralmatchresults;
 
 import static io.github.mzmine.javafx.components.factories.FxTexts.text;
 
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
+import io.github.mzmine.datamodel.features.types.DataTypes;
+import io.github.mzmine.datamodel.features.types.annotations.DatabaseReferenceType;
 import io.github.mzmine.datamodel.structures.MolecularStructure;
 import io.github.mzmine.gui.chartbasics.chartthemes.EStandardChartTheme;
 import io.github.mzmine.gui.chartbasics.gui.javafx.EChartViewer;
@@ -391,8 +394,21 @@ public class SpectralMatchPanelFX extends GridPane {
   }
 
   private BorderPane extractLibraryPanel(SpectralLibraryEntry entry) {
-    final Label library = new Label("Spectral library: " + entry.getLibraryName());
+    final Label library = new Label(libraryLabel(entry));
     return new BorderPane(library);
+  }
+
+  /**
+   * @param entry the library entry of the match
+   * @return the label of the source library or database with its version, if known
+   */
+  static @NotNull String libraryLabel(@NotNull final SpectralLibraryEntry entry) {
+    final DatabaseReference reference = entry.getLibraryReference();
+    // decision: entries without a source, e.g., from older projects, say so instead of "null"
+    // the export format adds the version to the name
+    final String source = reference == null ? "unknown"
+        : DataTypes.get(DatabaseReferenceType.class).getFormattedString(reference, true);
+    return "Spectral library: " + source;
   }
 
   private void coupleZoomYListener() {
