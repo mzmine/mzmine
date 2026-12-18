@@ -29,31 +29,42 @@ import io.github.mzmine.modules.dataprocessing.group_spectral_networking.Spectra
 import io.github.mzmine.parameters.impl.IonMobilitySupport;
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsParameter;
+import io.github.mzmine.parameters.parametertypes.selectors.SpectralLibrarySelection;
 import io.github.mzmine.parameters.parametertypes.selectors.SpectralLibrarySelectionParameter;
 import io.github.mzmine.parameters.parametertypes.submodules.ModuleOptionsEnumComboParameter;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Parameters for the analog spectral library search. Reuses the four
- * {@link SpectralNetworkingOptions} algorithms (and their nested parameter sets) so the thresholds,
- * tolerances and scan-merge selection stay consistent with networking.
+ * Parameters for the analog spectral library search. Offers the four spectral networking
+ * similarities ({@link SpectralNetworkingOptions}) as {@link AnalogSearchAlgorithm}s, under the
+ * same names, stable ids and nested parameters, so the thresholds, tolerances and scan-merge
+ * selection stay consistent with networking and batches saved before load unchanged. Modified
+ * cosine and the cosine without precursor add the mzatlas databases (mzmine pro) to their
+ * parameters.
  */
 public class AnalogSpectralLibrarySearchParameters extends SimpleParameterSet {
 
+  static final String ONLINE_HELP_URL = "https://mzmine.github.io/mzmine_documentation/module_docs/id_spectral_library_analog_search/analog-spectral-library-search.html";
+
   public static final FeatureListsParameter featureLists = new FeatureListsParameter();
 
-  public static final SpectralLibrarySelectionParameter libraries = new SpectralLibrarySelectionParameter();
+  /**
+   * The spectral libraries imported into mzmine. Not required: the task fails only if neither
+   * libraries nor mzatlas databases can be searched.
+   */
+  public static final SpectralLibrarySelectionParameter libraries = new SpectralLibrarySelectionParameter(
+      false, new SpectralLibrarySelection());
 
-  public static final ModuleOptionsEnumComboParameter<SpectralNetworkingOptions> algorithm = new ModuleOptionsEnumComboParameter<>(
-      "Algorithm",
-      "Similarity algorithm. PyTorch models (MS2Deepscore, DREAMS) score embedding similarity; the cosine fallback is also computed for visualization when an ML score passes the threshold.",
-      SpectralNetworkingOptions.getSpectralSimAlgorithms(),
-      SpectralNetworkingOptions.MODIFIED_COSINE);
+  public static final ModuleOptionsEnumComboParameter<AnalogSearchAlgorithm> algorithm = new ModuleOptionsEnumComboParameter<>(
+      "Algorithm", """
+      Similarity algorithm. PyTorch models (MS2Deepscore, DREAMS) score embedding similarity; the \
+      cosine fallback is also computed for visualization when an ML score passes the threshold. \
+      With mzatlas databases selected (mzmine pro), modified cosine also runs the mzatlas MS2 \
+      analog search and the cosine without precursor the mzatlas GC-EI similarity search, with \
+      the same thresholds.""", AnalogSearchAlgorithm.MODIFIED_COSINE);
 
   public AnalogSpectralLibrarySearchParameters() {
-    super(
-        "https://mzmine.github.io/mzmine_documentation/module_docs/id_spectral_library_analog_search/analog-spectral-library-search.html",
-        featureLists, libraries, algorithm);
+    super(ONLINE_HELP_URL, featureLists, libraries, algorithm);
   }
 
   @NotNull

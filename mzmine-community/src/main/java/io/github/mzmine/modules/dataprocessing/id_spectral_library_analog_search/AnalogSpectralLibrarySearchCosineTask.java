@@ -71,6 +71,12 @@ public class AnalogSpectralLibrarySearchCosineTask extends AbstractFeatureListTa
   private static final Logger logger = Logger.getLogger(
       AnalogSpectralLibrarySearchCosineTask.class.getName());
 
+  /**
+   * The precursor m/z window (±, Da) without a max precursor m/z delta: wide enough to test every
+   * library spectrum. The mzatlas analog search uses the same.
+   */
+  public static final double NO_MAX_MZ_DELTA = 1E4;
+
   private static final String FN_MODIFIED_COSINE = "Modified cosine";
   private static final String FN_COSINE_NO_PRECURSOR = "Cosine (no precursor)";
 
@@ -90,15 +96,24 @@ public class AnalogSpectralLibrarySearchCosineTask extends AbstractFeatureListTa
   private String description;
   private ModularFeatureList currentFeatureList;
 
+  /**
+   * @param project        the project of the feature lists
+   * @param mainParameters the {@link AnalogSpectralLibrarySearchParameters}
+   * @param algorithm      the cosine similarity of the selected {@link AnalogSearchAlgorithm}
+   * @param featureLists   the feature lists to search
+   * @param moduleCallDate the module call date
+   * @param moduleClass    the module class
+   */
   public AnalogSpectralLibrarySearchCosineTask(@NotNull final MZmineProject project,
-      @NotNull final ParameterSet mainParameters, @NotNull final ModularFeatureList[] featureLists,
-      @NotNull final Instant moduleCallDate,
+      @NotNull final ParameterSet mainParameters,
+      @NotNull final SpectralNetworkingOptions algorithm,
+      @NotNull final ModularFeatureList[] featureLists, @NotNull final Instant moduleCallDate,
       @NotNull final Class<? extends MZmineModule> moduleClass) {
     super(featureLists.length > 0 ? featureLists[0].getMemoryMapStorage() : null, moduleCallDate,
         mainParameters, moduleClass);
     this.project = project;
     this.featureLists = featureLists;
-    this.algorithm = mainParameters.getValue(AnalogSpectralLibrarySearchParameters.algorithm);
+    this.algorithm = algorithm;
     this.description = "Analog spectral library search";
 
     final ParameterSet algoParams = mainParameters.getEmbeddedParameterValue(
@@ -108,7 +123,7 @@ public class AnalogSpectralLibrarySearchCosineTask extends AbstractFeatureListTa
         mzTolerance = algoParams.getValue(ModifiedCosineSpectralNetworkingParameters.MZ_TOLERANCE);
         minMatch = algoParams.getValue(ModifiedCosineSpectralNetworkingParameters.MIN_MATCH);
         maxMzDelta = algoParams.getEmbeddedParameterValueIfSelectedOrElse(
-            ModifiedCosineSpectralNetworkingParameters.MAX_MZ_DELTA, 1E4);
+            ModifiedCosineSpectralNetworkingParameters.MAX_MZ_DELTA, NO_MAX_MZ_DELTA);
         minCosine = algoParams.getValue(
             ModifiedCosineSpectralNetworkingParameters.MIN_COSINE_SIMILARITY);
         final SignalFiltersParameters sf = algoParams.getValue(
@@ -129,7 +144,7 @@ public class AnalogSpectralLibrarySearchCosineTask extends AbstractFeatureListTa
             NoPrecursorCosineSpectralNetworkingParameters.signalFilters).createFilter();
         scanSelect = null; // uses most intense fragment scan per row
         removePrecursor = false;
-        maxMzDelta = 1E4;
+        maxMzDelta = NO_MAX_MZ_DELTA;
       }
       default -> throw new AssertionError(
           "AnalogSpectralLibrarySearchCosineTask called with non-cosine algorithm: " + algorithm);
@@ -140,7 +155,8 @@ public class AnalogSpectralLibrarySearchCosineTask extends AbstractFeatureListTa
 
   @Override
   protected @NotNull List<FeatureList> getProcessedFeatureLists() {
-    return List.of(featureLists);
+    // AnalogSpectralLibrarySearchTask runs this as a step and records the applied method
+    return List.of();
   }
 
   @Override

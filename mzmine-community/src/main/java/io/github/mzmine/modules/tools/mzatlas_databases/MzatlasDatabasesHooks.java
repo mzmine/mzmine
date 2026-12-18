@@ -3,6 +3,8 @@ package io.github.mzmine.modules.tools.mzatlas_databases;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchParameters;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchTask;
+import io.github.mzmine.modules.dataprocessing.id_spectral_library_analog_search.AnalogSpectralLibrarySearchParameters;
+import io.github.mzmine.modules.dataprocessing.id_spectral_library_analog_search.AnalogSpectralLibrarySearchTask;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.taskcontrol.Task;
 import io.github.mzmine.util.MemoryMapStorage;
@@ -15,9 +17,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Hooks for the mzatlas databases: the database manager, installing database files, and searching
- * the databases in the spectral library search. mzmine pro sets its implementation in
- * {@link #HOOKS} at startup. Without it, database files are still installed and the spectral
- * library search uses only the imported libraries.
+ * the databases in the spectral library search and the analog spectral library search. mzmine pro
+ * sets its implementation in {@link #HOOKS} at startup. Without it, database files are still
+ * installed and both searches use only the imported libraries.
  */
 public interface MzatlasDatabasesHooks {
 
@@ -81,6 +83,28 @@ public interface MzatlasDatabasesHooks {
    * is registered
    */
   default @Nullable Task createSearchTask(@NotNull ParameterSet parameters,
+      @NotNull ModularFeatureList[] featureLists, boolean librariesSearched,
+      @Nullable MemoryMapStorage storage, @NotNull Instant moduleCallDate) {
+    return null;
+  }
+
+  /**
+   * Creates the task that searches the selected mzatlas databases in an analog spectral library
+   * search: the engine's analog search for modified cosine, its GC-EI similarity search for the
+   * cosine without precursor. {@link AnalogSpectralLibrarySearchTask} calls this and runs the task
+   * on its own thread, after the imported libraries. The task adds its matches to the rows' analog
+   * spectral library matches.
+   *
+   * @param parameters        the {@link AnalogSpectralLibrarySearchParameters}, with an algorithm
+   *                          that searches mzatlas and its databases selected
+   * @param featureLists      the feature lists to search
+   * @param librariesSearched whether imported libraries are searched too
+   * @param storage           storage of the matched library spectra
+   * @param moduleCallDate    the module call date
+   * @return the task, or {@code null} if no mzatlas database can be searched or no implementation
+   * is registered
+   */
+  default @Nullable Task createAnalogSearchTask(@NotNull ParameterSet parameters,
       @NotNull ModularFeatureList[] featureLists, boolean librariesSearched,
       @Nullable MemoryMapStorage storage, @NotNull Instant moduleCallDate) {
     return null;

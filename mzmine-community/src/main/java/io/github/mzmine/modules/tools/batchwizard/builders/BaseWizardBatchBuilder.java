@@ -129,6 +129,7 @@ import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.ChargeFilterTyp
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.HandleExtraColumnsOptions;
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.LocalCSVDatabaseSearchModule;
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.LocalCSVDatabaseSearchParameters;
+import io.github.mzmine.modules.dataprocessing.id_spectral_library_analog_search.AnalogSearchAlgorithm;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_analog_search.AnalogSpectralLibrarySearchModule;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_analog_search.AnalogSpectralLibrarySearchParameters;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.AdvancedSpectralLibrarySearchParameters;
@@ -1633,7 +1634,7 @@ public abstract class BaseWizardBatchBuilder extends WizardBatchBuilder {
     param.setParameter(AnalogSpectralLibrarySearchParameters.libraries,
         new SpectralLibrarySelection());
 
-    SpectralNetworkingOptions cosine = SpectralNetworkingOptions.MODIFIED_COSINE;
+    AnalogSearchAlgorithm cosine = AnalogSearchAlgorithm.MODIFIED_COSINE;
     ParameterSet cosineParam = cosine.getModuleParameters();
     cosineParam.setParameter(ModifiedCosineSpectralNetworkingParameters.MAX_MZ_DELTA, true, 600d);
     cosineParam.setParameter(ModifiedCosineSpectralNetworkingParameters.MIN_COSINE_SIMILARITY, 0.8);
