@@ -33,8 +33,12 @@ import org.jetbrains.annotations.NotNull;
  * @param mode rendering mode
  * @param zoom the zoom factor (only applied when mode uses zoom)
  * @param bondLength the bond length in pixel
+ * @param substructureHighlight how substructures are highlighted, see {@link StructureHighlights}
+ * @param cutBondHighlight how cut bonds of substructures are highlighted
  */
-public record Structure2DRenderConfig(Sizing mode, double zoom, double bondLength) {
+public record Structure2DRenderConfig(Sizing mode, double zoom, double bondLength,
+                                      @NotNull SubstructureHighlight substructureHighlight,
+                                      @NotNull CutBondHighlight cutBondHighlight) {
 
   public static final double DEFAULT_BOND_LENGTH = 19d;
   public static final double DEFAUlT_ZOOM = 1;
@@ -45,7 +49,8 @@ public record Structure2DRenderConfig(Sizing mode, double zoom, double bondLengt
     this(zoom, DEFAULT_BOND_LENGTH);
   }
   public Structure2DRenderConfig(double zoom, double bondLength) {
-    this(Sizing.getDefault(), zoom, bondLength);
+    this(Sizing.getDefault(), zoom, bondLength, SubstructureHighlight.getDefault(),
+        CutBondHighlight.getDefault());
   }
 
   public Structure2DRenderConfig multiplyZoom(double zoom) {
@@ -53,11 +58,25 @@ public record Structure2DRenderConfig(Sizing mode, double zoom, double bondLengt
   }
 
   private Structure2DRenderConfig withZoom(double zoom) {
-    return new Structure2DRenderConfig(this.mode, zoom, this.bondLength);
+    return new Structure2DRenderConfig(this.mode, zoom, this.bondLength, this.substructureHighlight,
+        this.cutBondHighlight);
   }
 
   public Structure2DRenderConfig withMode(Sizing mode) {
-    return new Structure2DRenderConfig(mode, this.zoom, this.bondLength);
+    return new Structure2DRenderConfig(mode, this.zoom, this.bondLength, this.substructureHighlight,
+        this.cutBondHighlight);
+  }
+
+  /**
+   * @param substructureHighlight how substructures are highlighted
+   * @param cutBondHighlight      how cut bonds of substructures are highlighted
+   * @return a copy with the new highlights
+   */
+  public @NotNull Structure2DRenderConfig withHighlights(
+      final @NotNull SubstructureHighlight substructureHighlight,
+      final @NotNull CutBondHighlight cutBondHighlight) {
+    return new Structure2DRenderConfig(this.mode, this.zoom, this.bondLength, substructureHighlight,
+        cutBondHighlight);
   }
 
   public enum Sizing implements UniqueIdSupplier {

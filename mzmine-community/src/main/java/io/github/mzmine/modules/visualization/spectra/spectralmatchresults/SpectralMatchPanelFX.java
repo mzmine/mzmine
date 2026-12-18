@@ -292,7 +292,7 @@ public class SpectralMatchPanelFX extends GridPane {
     if (molecule != null) {
       try {
         final Structure2DComponent structureViewer = new Structure2DComponent(molecule.structure(),
-            StructureHighlights.createGlowRenderer());
+            StructureHighlights.createFragmentRenderer());
         // larger structures here because more space and single structure
         structureViewer.setRenderConfig(ConfigService.getStructureRenderConfig().multiplyZoom(2));
         if (hit.isAnalogMatch()) {

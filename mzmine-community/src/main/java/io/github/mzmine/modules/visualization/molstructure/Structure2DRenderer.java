@@ -43,6 +43,7 @@ import javafx.scene.canvas.Canvas;
 import javax.vecmath.Point2d;
 import org.apache.batik.anim.dom.SVGDOMImplementation;
 import org.apache.batik.svggen.SVGGraphics2D;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.openscience.cdk.exception.CDKException;
 import org.openscience.cdk.interfaces.IAtom;
@@ -51,6 +52,7 @@ import org.openscience.cdk.layout.StructureDiagramGenerator;
 import org.openscience.cdk.renderer.AtomContainerRenderer;
 import org.openscience.cdk.renderer.BoundsCalculator;
 import org.openscience.cdk.renderer.RendererModel;
+import org.openscience.cdk.renderer.elements.ElementGroup;
 import org.openscience.cdk.renderer.elements.IRenderingElement;
 import org.openscience.cdk.renderer.font.AWTFontManager;
 import org.openscience.cdk.renderer.generators.BasicSceneGenerator;
@@ -69,11 +71,29 @@ public class Structure2DRenderer extends AtomContainerRenderer {
 
   private static final Logger logger = Logger.getLogger(Structure2DRenderer.class.getName());
 
+  private final @NotNull List<IGenerator<IAtomContainer>> underlays;
+
   public Structure2DRenderer(final Font font) {
+    this(font, List.of(), List.of());
+  }
+
+  /**
+   * @param font      atom label font
+   * @param underlays generators drawn behind the structure. They run after the
+   *                  {@link StandardGenerator} and may use the label bounds it stores in the
+   *                  atoms.
+   * @param overlays  generators drawn on top of the structure
+   */
+  public Structure2DRenderer(final @NotNull Font font,
+      final @NotNull List<IGenerator<IAtomContainer>> underlays,
+      final @NotNull List<IGenerator<IAtomContainer>> overlays) {
     // Generators make the image elements
     List<IGenerator<IAtomContainer>> generators = new ArrayList<>();
     generators.add(new BasicSceneGenerator());
     generators.add(new StandardGenerator(font));
+    generators.addAll(underlays);
+    generators.addAll(overlays);
+    this.underlays = List.copyOf(underlays);
 
     // Renderer needs to have a toolkit-specific font manager
     super(generators, new AWTFontManager());
@@ -93,6 +113,27 @@ public class Structure2DRenderer extends AtomContainerRenderer {
     // bond width usually similar to | pipe symbol thickness
     // bold font makes bonds to thick so use a smaller ratio
     rendererModel.set(StandardGenerator.StrokeRatio.class, 0.95d);
+  }
+
+  /**
+   * @param container structure to draw
+   * @return the elements of all generators, underlays first so that they are painted behind the
+   * structure
+   */
+  @Override
+  public @NotNull IRenderingElement generateDiagram(final @NotNull IAtomContainer container) {
+    final ElementGroup back = new ElementGroup();
+    final ElementGroup front = new ElementGroup();
+    // decision: generate in list order so that underlays can use the label bounds of the
+    // StandardGenerator
+    for (final IGenerator<IAtomContainer> generator : generators) {
+      (underlays.contains(generator) ? back : front).add(
+          generator.generate(container, rendererModel));
+    }
+    final ElementGroup diagram = new ElementGroup();
+    diagram.add(back);
+    diagram.add(front);
+    return diagram;
   }
 
   /**
@@ -234,6 +275,9 @@ public class Structure2DRenderer extends AtomContainerRenderer {
 //      final AWTDrawVisitor visitor = AWTDrawVisitor.forVectorGraphics(g2);
 
       rendererModel.set(BasicSceneGenerator.BondLength.class, config.bondLength());
+      // only affects atoms and bonds with a highlight color, see StructureHighlights
+      rendererModel.set(StandardGenerator.Highlighting.class,
+          config.substructureHighlight().highlightStyle());
       setup(molecule, drawArea);
 
       // zoom important to see structure

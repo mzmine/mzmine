@@ -37,6 +37,9 @@ import io.github.mzmine.main.KeepInMemory;
 import io.github.mzmine.main.MZmineCore;
 import io.github.mzmine.modules.io.download.AssetGroup;
 import io.github.mzmine.modules.io.import_rawdata_bruker_tdf.datamodel.TdfPressureCompensation;
+import io.github.mzmine.modules.visualization.molstructure.Structure2DRenderConfig;
+import io.github.mzmine.modules.visualization.molstructure.StructureRenderModule;
+import io.github.mzmine.modules.visualization.molstructure.StructureRenderParameters;
 import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.UserParameter;
 import io.github.mzmine.parameters.dialogs.GroupedParameterSetupDialog;
@@ -167,16 +170,14 @@ public class MZminePreferences extends SimpleParameterSet {
       new ChartThemeParameters());
 
   /*
-   * ParameterSet for structure visualization preferences. Could add more parameters in the future
-   * like specific sizes and distances of objects, colors of element labels, line color, line
+   * ParameterSet for structure visualization preferences, e.g., sizes and substructure highlights.
+   * Could add more parameters in the future like colors of element labels, line color, line
    * thickness...
-   * <p>
-   * For now not added to preferences as it should not be needed for users to modify defaults
    */
-//  public static final ParameterSetParameter<StructureRenderParameters> structureRendering = new ParameterSetParameter<>(
-//      "Molecular structure rendering",
-//      "Options to control the default rendering of molecular structures. Some views may add a separate zoom factor on top of the base zoom.",
-//      new StructureRenderParameters());
+  public static final ParameterSetParameter<StructureRenderParameters> structureRendering = new ParameterSetParameter<>(
+      "Molecular structure rendering",
+      "Options to control the default rendering of molecular structures. Some views may add a separate zoom factor on top of the base zoom.",
+      new StructureRenderParameters(), StructureRenderModule.class);
 
   public static final ComboParameter<ThemeStyle> themeStyle = new ComboParameter<>("Theme style",
       "Select the structural UI style for controls, tabs, and layout.", ThemeStyle.values(),
@@ -313,8 +314,9 @@ public class MZminePreferences extends SimpleParameterSet {
             // how to format unit strings
             unitFormat,
             // other preferences
-            defaultColorPalette, defaultPaintScale, chartParam, themeStyle, themeColors,
-            presentationMode, imageNormalization, imageTransformation, showPrecursorWindow,
+            defaultColorPalette, defaultPaintScale, chartParam, structureRendering, themeStyle,
+            themeColors, presentationMode, imageNormalization, imageTransformation,
+            showPrecursorWindow,
             imsModuleWarnings, windowSettings, useTabSubtitles,
             // silent parameters without controls
             showTempFolderAlert, username, showQuickStart, siriusCountWarningOptOut,
@@ -354,8 +356,8 @@ public class MZminePreferences extends SimpleParameterSet {
         new ParameterGroup("Formats", mzFormat, rtFormat, mobilityFormat, ccsFormat,
             intensityFormat, ppmFormat, scoreFormat, percentFormat, unitFormat), //
         new ParameterGroup("Visuals", useTabSubtitles, defaultColorPalette, defaultPaintScale,
-            chartParam, themeStyle, themeColors, presentationMode, showPrecursorWindow,
-            imageTransformation, imageNormalization, windowSettings), //
+            chartParam, structureRendering, themeStyle, themeColors, presentationMode,
+            showPrecursorWindow, imageTransformation, imageNormalization, windowSettings), //
         new ParameterGroup("MS data import", applyVendorCentroiding, massLynxImportChoice,
             agilentImportChoice, watersLockmass, msConvertPath, keepConvertedFile,
             thermoRawFileParserPath, excludeThermoExceptionMasses, brukerPressureComp) //
@@ -599,6 +601,11 @@ public class MZminePreferences extends SimpleParameterSet {
     if (!loadedParams.containsKey(brukerPressureComp.getName())) {
       getParameter(brukerPressureComp).setValue(
           VendorImportParameters.DEFAULT_PRESSURE_COMPENSATION);
+    }
+
+    // structure rendering was added later, keep the former fixed render config
+    if (!loadedParams.containsKey(structureRendering.getName())) {
+      getValue(structureRendering).setAll(Structure2DRenderConfig.DEFAULT_CONFIG, false);
     }
   }
 

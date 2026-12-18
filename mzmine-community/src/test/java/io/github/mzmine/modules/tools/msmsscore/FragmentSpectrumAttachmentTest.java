@@ -71,15 +71,20 @@ class FragmentSpectrumAttachmentTest {
         final var source = new XYSeriesCollection(series);
         plot.addDataset(source, null);
         final int before = plot.getNonNullDatasetCount();
-        final var view = new Structure2DComponent(null, StructureHighlights.createGlowRenderer());
+        final var view = new Structure2DComponent(null,
+            StructureHighlights.createFragmentRenderer());
         try (final var attachment = new FragmentSpectrumAttachment(plot, source, view, result,
             Color.BLUE, Color.ORANGE)) {
           Assertions.assertEquals(before + 2, plot.getNonNullDatasetCount());
           plot.cursorPositionProperty().set(new PlotCursorPosition(15, 10, 0, source));
-          final var highlighted = view.getContainer().getAtom(match.atoms().getFirst());
-          Assertions.assertNotNull(highlighted.getProperty(StandardGenerator.HIGHLIGHT_COLOR));
-          Assertions.assertNull(index.molecule().getAtom(match.atoms().getFirst())
+          Assertions.assertNull(view.getContainer().getAtom(match.atoms().getFirst())
               .getProperty(StandardGenerator.HIGHLIGHT_COLOR));
+          // the O of CCO is never part of the CH3 fragment
+          final int lost = 2;
+          Assertions.assertEquals(StructureHighlights.LOST_COLOR,
+              view.getContainer().getAtom(lost).getProperty(StandardGenerator.HIGHLIGHT_COLOR));
+          Assertions.assertNull(
+              index.molecule().getAtom(lost).getProperty(StandardGenerator.HIGHLIGHT_COLOR));
           plot.cursorPositionProperty().set(new PlotCursorPosition(18, 5, 1, source));
           Assertions.assertSame(index.molecule(), view.getContainer());
         }
