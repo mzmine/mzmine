@@ -2,10 +2,10 @@ package io.github.mzmine.modules.tools.output_compare_csv;
 
 import static java.util.Objects.requireNonNullElse;
 
+import com.opencsv.exceptions.CsvException;
 import io.github.mzmine.datamodel.features.types.numbers.abstr.NumberType;
 import io.github.mzmine.modules.tools.output_compare_csv.CheckResult.Severity;
 import io.github.mzmine.modules.tools.output_compare_csv.MZmineModularCsv.Column;
-import io.github.mzmine.util.StringUtils;
 import io.github.mzmine.util.maths.Precision;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,14 +32,42 @@ sealed interface ColumnData<T> {
     }
   }
 
-  // creation
-
-  static ColumnData create(Column col, List<String> data) {
-    if (col.type() instanceof NumberType<?>) {
-      return new NumberColumnData(col,
-          data.stream().map(s -> StringUtils.parseDoubleOrElse(s, null)).toList());
+  /**
+   * Builds a typed data column from the text in a modular CSV.
+   *
+   * @param col the column definition
+   * @param data the cells below the header
+   * @return the typed column
+   * @throws CsvException if a numeric cell is malformed or overflows a double
+   */
+  static @NotNull ColumnData<?> create(final @NotNull Column col,
+      final @NotNull List<String> data) throws CsvException {
+    if (!(col.type() instanceof NumberType<?>)) {
+      return new StringColumnData(col, data);
     }
-    return new StringColumnData(col, data);
+    final List<Double> numbers = new ArrayList<>(data.size());
+    for (int row = 0; row < data.size(); row++) {
+      final String cell = data.get(row);
+      // The modular exporter uses empty cells for absent optional values.
+      if (cell == null || cell.isBlank()) {
+        numbers.add(null);
+        continue;
+      }
+      try {
+        final double value = Double.parseDouble(cell);
+        // decision: Keep explicit infinity sentinels. An infinite result from numeric syntax is overflow.
+        if (Double.isInfinite(value) && !cell.trim().endsWith("Infinity")) {
+          throw new NumberFormatException("Value exceeds the finite double range");
+        }
+        numbers.add(value);
+      } catch (NumberFormatException e) {
+        final CsvException invalid = new CsvException(
+            "Invalid number in column '%s', data row %d: %s".formatted(col.header(), row + 1, cell));
+        invalid.initCause(e);
+        throw invalid;
+      }
+    }
+    return new NumberColumnData(col, numbers);
   }
 
   /**
