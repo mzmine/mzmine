@@ -60,6 +60,7 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
@@ -133,9 +134,7 @@ public class MassLynxImportTest {
   public void testProfileNonIms() throws Exception {
     final File ddaNonIms = new File(
         "D:\\OneDrive - mzio GmbH\\Example data - Documents\\Waters\\LC-MS DDA\\pos\\050325_029.raw");
-    if (!ddaNonIms.exists()) {
-      return;
-    }
+    Assumptions.assumeTrue(ddaNonIms.isDirectory(), "Requires a local Waters raw fixture");
 
     final AllSpectralDataImportParameters mzmineProfileParam = generateProfileImportParamMzmine(
         ddaNonIms);
@@ -176,9 +175,7 @@ public class MassLynxImportTest {
   public void testCentroidNonIms() throws Exception {
     final File ddaNonIms = new File(
         "D:\\OneDrive - mzio GmbH\\Example data - Documents\\Waters\\LC-MS DDA\\pos\\050325_029.raw");
-    if (!ddaNonIms.exists()) {
-      return;
-    }
+    Assumptions.assumeTrue(ddaNonIms.isDirectory(), "Requires a local Waters raw fixture");
 
     final AllSpectralDataImportParameters mzmineCentroidParam = generateMzmineCentroidingParam(
         ddaNonIms);
@@ -219,9 +216,7 @@ public class MassLynxImportTest {
   public void testProfileIms() throws Exception {
     final File mseIms = new File(
         "D:\\OneDrive - mzio GmbH\\Example data - Documents\\Waters\\LC-IMS-MS MSe\\20250303_FuncTest2_SST_POS_006R.raw");
-    if (!mseIms.exists()) {
-      return;
-    }
+    Assumptions.assumeTrue(mseIms.isDirectory(), "Requires a local Waters raw fixture");
 
     final AllSpectralDataImportParameters mzmineProfileParam = generateProfileImportParamMzmine(
         mseIms);
@@ -273,9 +268,7 @@ public class MassLynxImportTest {
   public void testCentroidIms() throws Exception {
     final File mseIms = new File(
         "D:\\OneDrive - mzio GmbH\\Example data - Documents\\Waters\\LC-IMS-MS MSe\\20250303_FuncTest2_SST_POS_006R.raw");
-    if (!mseIms.exists()) {
-      return;
-    }
+    Assumptions.assumeTrue(mseIms.isDirectory(), "Requires a local Waters raw fixture");
 
     final AllSpectralDataImportParameters mzmineCentroidParam = generateMzmineCentroidingParam(
         mseIms);
@@ -327,9 +320,7 @@ public class MassLynxImportTest {
   public void testAdvancedCentroiding() throws Exception {
     final File mseIms = new File(
         "D:\\OneDrive - mzio GmbH\\Example data - Documents\\Waters\\LC-IMS-MS MSe\\20250303_FuncTest2_SST_POS_006R.raw");
-    if (!mseIms.exists()) {
-      return;
-    }
+    Assumptions.assumeTrue(mseIms.isDirectory(), "Requires a local Waters raw fixture");
 
     IMSRawDataFileImpl file = new IMSRawDataFileImpl(mseIms.getName(), mseIms.getAbsolutePath(),
         null);
@@ -361,9 +352,7 @@ public class MassLynxImportTest {
   public void testAlreadyCentroided() throws Exception {
     final File alreadyCentroided = new File(
         "D:\\OneDrive - mzio GmbH\\Example data - Documents\\Waters\\mse_20180205_0125.raw");
-    if (!alreadyCentroided.exists()) {
-      return;
-    }
+    Assumptions.assumeTrue(alreadyCentroided.isDirectory(), "Requires a local Waters raw fixture");
 
     final AllSpectralDataImportParameters mzmineCentroidParam = generateMzmineCentroidingParam(
         alreadyCentroided);
@@ -445,9 +434,8 @@ public class MassLynxImportTest {
         "D:\\OneDrive - mzio GmbH\\Example data - Documents\\Waters\\LC-IMS-MS MSe\\20250303_FuncTest2_SST_POS_006R.raw");
     final File ddaNonIms = new File(
         "D:\\OneDrive - mzio GmbH\\Example data - Documents\\Waters\\LC-MS DDA\\pos\\050325_029.raw");
-    if (!mseIms.exists() || !ddaNonIms.exists()) {
-      return;
-    }
+    Assumptions.assumeTrue(mseIms.isDirectory() && ddaNonIms.isDirectory(),
+        "Requires both local IMS and non-IMS Waters raw fixtures");
 
     // frames and mobility scans
     final IMSRawDataFileImpl imsFile = new IMSRawDataFileImpl(mseIms.getName(),
@@ -483,9 +471,7 @@ public class MassLynxImportTest {
   public void testFileMetadata() throws Exception {
     final File raw = new File(
         "D:\\OneDrive - mzio GmbH\\Example data - Documents\\Waters\\LC-MS DDA\\pos\\050325_029.raw");
-    if (!raw.exists()) {
-      return;
-    }
+    Assumptions.assumeTrue(raw.isDirectory(), "Requires a local Waters raw fixture");
     final AllSpectralDataImportParameters param = generateProfileImportParamMzmine(raw);
     final ScanImportProcessorConfig processor = AllSpectralDataImportModule.createSpectralProcessors(
         param.getEmbeddedParametersIfSelectedOrElse(AllSpectralDataImportParameters.advancedImport,
