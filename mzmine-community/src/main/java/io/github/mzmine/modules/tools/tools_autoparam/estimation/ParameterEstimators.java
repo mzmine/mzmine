@@ -324,13 +324,15 @@ public final class ParameterEstimators {
   }
 
   /**
-   * Search coordinates are minutes; values retain their unit. Estimates are rounded to 0.001 min
-   * (0.06 s).
+   * Search coordinates are minutes; values retain their unit. Estimates and candidates are rounded
+   * to 0.001 min (0.06 s).
    */
   private static @NotNull MappedSearchDomain<RTTolerance> rtDomain(double lower, double upper) {
+    // the float's shortest decimal, widening it directly rounds 0.0255f (0.025499...) down
     return new MappedSearchDomain<>(
         new DoubleSearchDomain(lower, upper, SearchScale.LINEAR, "0.000"),
-        RTTolerance::getToleranceInMinutes, ParameterEstimators::minutes, RTTolerance::toString);
+        value -> Double.parseDouble(Float.toString(value.getToleranceInMinutes())),
+        ParameterEstimators::minutes, RTTolerance::toString);
   }
 
   public static @Nullable MZTolerance estimateSampleToSampleMzTolerance(

@@ -20,9 +20,9 @@ class PreparedParameterRoundingTest {
   }
 
   @Test
-  void domainFormatsAndRoundsToItsPattern() {
+  void domainRoundsToItsPatternAndShowsTheExactValue() {
     Assertions.assertEquals(2300d, HEIGHTS.round(2345.67891));
-    Assertions.assertEquals("2.3E3", HEIGHTS.format(2345.67891));
+    Assertions.assertEquals("2345.67891", HEIGHTS.format(2345.67891), "shown exactly");
     Assertions.assertEquals(HEIGHTS.round(2345.67891), HEIGHTS.round(HEIGHTS.round(2345.67891)),
         "rounding is stable");
   }
@@ -54,6 +54,16 @@ class PreparedParameterRoundingTest {
             minutes()));
     Assertions.assertEquals(0.025f, fwhm.initialValue().getTolerance());
     Assertions.assertEquals(Unit.MINUTES, fwhm.initialValue().getUnit());
+  }
+
+  @Test
+  void roundingPastABoundIsClampedBackIntoTheDomain() {
+    final DoubleSearchDomain noise = new DoubleSearchDomain(2320d, 1E6d, SearchScale.LOGARITHMIC,
+        DoubleSearchDomain.INTENSITY_PATTERN);
+    final PreparedParameter<Double> height = new PreparedParameter<>(
+        OptimizationParameterRegistry.MINIMUM_FEATURE_HEIGHT,
+        new ParameterEstimate<>(2340d, ValueOrigin.RAW_DATA, noise));
+    Assertions.assertEquals(2320d, height.initialValue());
   }
 
   @Test

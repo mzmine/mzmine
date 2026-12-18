@@ -62,9 +62,9 @@ public interface SearchDomain<T> {
   }
 
   /**
-   * @param value an estimated value
-   * @return the value rounded to the meaningful precision of this domain, as {@link #format(Object)}
-   * shows it. The value itself by default
+   * @param value an estimated value or optimizer candidate
+   * @return the value rounded to the meaningful precision of this domain, the value itself by
+   * default
    */
   default @NotNull T round(@NotNull T value) {
     return value;

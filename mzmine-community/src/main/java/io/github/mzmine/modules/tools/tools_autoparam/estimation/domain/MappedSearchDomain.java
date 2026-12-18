@@ -43,8 +43,7 @@ public record MappedSearchDomain<T>(@NotNull DoubleSearchDomain coordinate,
 
   public MappedSearchDomain(@NotNull DoubleSearchDomain coordinate,
       @NotNull ToDoubleFunction<T> encoder, @NotNull DoubleFunction<T> decoder) {
-    this(coordinate, encoder, decoder,
-        value -> coordinate.format(encoder.applyAsDouble(value)));
+    this(coordinate, encoder, decoder, value -> Double.toString(encoder.applyAsDouble(value)));
   }
 
   /**
