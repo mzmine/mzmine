@@ -32,6 +32,7 @@ import io.github.mzmine.parameters.parametertypes.IntegerParameter;
 import io.github.mzmine.parameters.parametertypes.combowithinput.AutoOrCustomOption;
 import io.github.mzmine.parameters.parametertypes.combowithinput.MZToleranceOrAutoParameter;
 import io.github.mzmine.parameters.parametertypes.submodules.ParameterSetParameter;
+import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZToleranceParameter;
 
 /**
@@ -79,6 +80,9 @@ public class MzatlasCosineParameters extends SimpleParameterSet {
           RI", the RI penalty lowers only the rank of a GC-EI match, not its similarity.""",
       SIMILARITY_STRICT, SIMILARITY_DEFAULT, SIMILARITY_OPEN);
 
+  /** Default custom m/z tolerance, used when Custom is selected instead of Auto. */
+  static final MZTolerance DEFAULT_CUSTOM_MZ_TOLERANCE = new MZTolerance(0.01, 25);
+
   /**
    * m/z tolerance of the MS2 precursor and the fragment signals, shared by all algorithms. Auto
    * uses default tolerances that depend on the data kind, the resolution and the library.
@@ -89,8 +93,9 @@ public class MzatlasCosineParameters extends SimpleParameterSet {
           the tolerances of the data: with imported libraries 0.01 Da or 20 ppm for the MS2 \
           precursor and fragments, and for GC-EI fragments 0.5 Da with nominal-mass data or \
           libraries and 0.01 Da otherwise; each mzatlas database uses its own. Custom uses this \
-          tolerance for all of them. GC-EI queries have no precursor m/z.""", 0.01, 25),
-      AutoOrCustomOption.AUTO);
+          tolerance for all of them. GC-EI queries have no precursor m/z.""",
+          DEFAULT_CUSTOM_MZ_TOLERANCE.getMzTolerance(),
+          DEFAULT_CUSTOM_MZ_TOLERANCE.getPpmTolerance()), AutoOrCustomOption.AUTO);
 
   public MzatlasCosineParameters() {
     super(signalFilters, minMatchedSignals, minSimilarity, mzTolerance);

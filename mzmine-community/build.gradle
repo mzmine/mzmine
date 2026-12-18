@@ -190,10 +190,10 @@ ext {
     // sciex.win.url=...
     sciexLinuxUrl = providers.gradleProperty("sciex.linux.url").orNull
             ?: System.getenv("SCIEX_LINUX_URL")
-            ?: "https://github.com/mzio-public/raw-data-apis/releases/download/sciex_v1.0/Server-linux-x64.zip"
+            ?: "https://github.com/mzio-public/raw-data-apis/releases/download/sciex_v1.7.0.35/Server-linux-x64.zip"
     sciexWinUrl = providers.gradleProperty("sciex.win.url").orNull
             ?: System.getenv("SCIEX_WIN_URL")
-            ?: "https://github.com/mzio-public/raw-data-apis/releases/download/sciex_v1.0/Server-win10-x64.zip"
+            ?: "https://github.com/mzio-public/raw-data-apis/releases/download/sciex_v1.7.0.35/Server-win10-x64.zip"
 
     // Agilent MassHunter reader (AgilentReader.exe + MHDAC/MIDAC). Windows only.
     // Configure in gradle.properties or via env vars to override the default below if needed:
@@ -847,6 +847,8 @@ tasks.register('fetchThermoRawFileParser') {
 // Linux and Windows only: fetch SCIEX Clearcore/Wiff2 server binaries and overlay
 // into external_tools/sciex_wiff2 - runs before processing resources. No macOS build.
 tasks.register('fetchSciexWiff2Server') {
+    // re-download when the release URL changes
+    inputs.property("sciexUrl", (OperatingSystem.current().isWindows() ? sciexWinUrl : sciexLinuxUrl) ?: "")
     // decision: scope up-to-date check to the OS-specific Server-* subdir, not the
     // parent dir, because external_tools/sciex_wiff2 also holds committed launcher
     // files (Wiff2Launcher.dll, libWiff2Launcher.so) that must not be touched.

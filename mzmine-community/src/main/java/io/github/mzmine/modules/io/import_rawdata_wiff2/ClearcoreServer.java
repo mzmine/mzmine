@@ -27,7 +27,6 @@ package io.github.mzmine.modules.io.import_rawdata_wiff2;
 
 import com.sun.jna.Platform;
 import io.github.mzmine.util.DotNetUtils;
-import io.github.mzmine.util.ShellUtils;
 import io.github.mzmine.util.concurrent.CloseableReentrantReadWriteLock;
 import io.github.mzmine.util.concurrent.CloseableResourceLock;
 import io.github.mzmine.util.files.FileAndPathUtil;
@@ -48,8 +47,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -64,7 +61,7 @@ public class ClearcoreServer {
    * write the license and appsettings next to the executable. Bump this whenever the bundled server
    * changes to copy it into a fresh, version-named directory on the next launch.
    */
-  private static final String SERVER_VERSION = "v1.6.1.766";
+  private static final String SERVER_VERSION = "v1.7.0.35";
   /**
    * Directory of the bundled server in the (read-only) installation / external tools dir.
    */

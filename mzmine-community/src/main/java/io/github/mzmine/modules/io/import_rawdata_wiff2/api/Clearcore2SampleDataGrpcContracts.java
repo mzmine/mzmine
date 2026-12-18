@@ -12,6 +12,7 @@
  *
  * The above copyright notice and this permission notice shall be
  * included in all copies or substantial portions of the Software.
+ *
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
  * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
  * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
@@ -313,7 +314,7 @@ public final class Clearcore2SampleDataGrpcContracts extends com.google.protobuf
   private static  com.google.protobuf.Descriptors.FileDescriptor
       descriptor;
   static {
-    String[] descriptorData = {
+    java.lang.String[] descriptorData = {
       "\n*Clearcore2.SampleData.Grpc.Contracts.p" +
       "roto\022(Clearcore2.SampleData.DataAccessAp" +
       "i.V002\032\036google/protobuf/wrappers.proto\032\034" +
@@ -435,152 +436,155 @@ public final class Clearcore2SampleDataGrpcContracts extends com.google.protobuf
       "quest\022\024\n\014ExperimentId\030\001 \001(\t\022\020\n\010SampleId\030" +
       "\002 \001(\t\"^\n\022ListSamplesRequest\022\036\n\026AbsoluteP" +
       "athToWiffFile\030\001 \001(\t\022\025\n\rSkipCorrupted\030\002 \001" +
-      "(\010\022\021\n\tSampleIDs\030\003 \003(\t\"(\n\024GetSampleInfoRe" +
-      "quest\022\020\n\010SampleId\030\001 \001(\t\"I\n\025GetExperiment" +
-      "sRequest\022\020\n\010SampleId\030\001 \001(\t\022\036\n\026ReadDetail" +
-      "edParameters\030\002 \001(\010\"\226\002\n\021GetScanXicRequest" +
-      "\022\020\n\010SampleId\030\001 \001(\t\022\024\n\014ExperimentId\030\002 \001(\t" +
-      "\022G\n\nMassRanges\030\003 \003(\01323.Clearcore2.Sample" +
-      "Data.DataAccessApi.V002.MassRange\022H\n\nCyc" +
-      "leRange\030\004 \001(\01324.Clearcore2.SampleData.Da" +
-      "taAccessApi.V002.CycleRange\022F\n\tTimeRange" +
-      "\030\005 \001(\01323.Clearcore2.SampleData.DataAcces" +
-      "sApi.V002.TimeRange\"\341\001\n\020GetMrmXicRequest" +
-      "\022\020\n\010SampleId\030\001 \001(\t\022\024\n\014ExperimentId\030\002 \001(\t" +
-      "\022\023\n\013MassIndexes\030\003 \003(\005\022H\n\nCycleRange\030\004 \001(" +
-      "\01324.Clearcore2.SampleData.DataAccessApi." +
-      "V002.CycleRange\022F\n\tTimeRange\030\005 \001(\01323.Cle" +
-      "arcore2.SampleData.DataAccessApi.V002.Ti" +
-      "meRange\"\'\n\tTimeRange\022\r\n\005Start\030\001 \001(\001\022\013\n\003E" +
-      "nd\030\002 \001(\001\"(\n\nCycleRange\022\r\n\005Start\030\001 \001(\005\022\013\n" +
-      "\003End\030\002 \001(\005\"\'\n\tMassRange\022\r\n\005Start\030\001 \001(\001\022\013" + "\n\003End\030\002 \001(\001\"\205\004\n\021GetSpectraRequest\022B\n\005Ran"
+      "(\010\022\021\n\tSampleIDs\030\003 \003(\t\"(\n\024GetSampleInfoRe" + "quest\022\020\n\010SampleId\030\001 \001(\t\"d\n\025GetExperiment"
           +
-      "ge\030\001 \001(\01323.Clearcore2.SampleData.DataAcc" +
-      "essApi.V002.TimeRange\022\020\n\010SampleId\030\002 \001(\t\022" +
-      "\024\n\014ExperimentId\030\003 \001(\t\022\031\n\021ConvertToCentro" +
-      "id\030\004 \001(\010\022\027\n\017AddFramingZeros\030\005 \001(\005\022+\n#Ove" +
-      "rrideAddFramingZerosDefaultValue\030\006 \001(\010\022V" +
-      "\n\016CentroidOption\030\007 \001(\01629.Clearcore2.Samp" +
-      "leData.DataAccessApi.V002.CentroidOption" + "sH\000\210\001\001\022)\n\034IncludeIsolatedPointsAsPeaks\030\010"
-          + " \001(\010H\001\210\001\001\022X\n\017SmoothingOption\030\t \001(\0162:.Cle"
-          + "arcore2.SampleData.DataAccessApi.V002.Sm"
-          + "oothingOptionsH\002\210\001\001B\021\n\017_CentroidOptionB\037"
-          + "\n\035_IncludeIsolatedPointsAsPeaksB\022\n\020_Smoo"
-          + "thingOption\"\256\001\n\033GetWavelengthSpectraRequ"
-          + "est\022B\n\005Range\030\001 \001(\01323.Clearcore2.SampleDa"
-          + "ta.DataAccessApi.V002.TimeRange\022\020\n\010Sampl"
-          + "eId\030\002 \001(\t\022#\n\033IsRequestingChannelModeData"
-          + "\030\003 \001(\010\022\024\n\014ExperimentId\030\004 \001(\005\"a\n\037GetExper"
-          + "imentScanRecordsRequest\022\020\n\010SampleId\030\001 \001("
-          + "\t\022\024\n\014ExperimentId\030\002 \001(\t\022\026\n\016RawScanOffset"
-          + "s\030\003 \001(\010\"4\n GetAdcChannelDescriptionsRequ"
-          + "est\022\020\n\010SampleId\030\001 \001(\t\"+\n\027GetChannelTrace"
-          + "sRequest\022\020\n\010SampleId\030\001 \001(\t\"\364\001\n\035Experimen"
-          + "tScanRecordsResponse\022\020\n\010SampleId\030\001 \001(\t\022\024"
-          + "\n\014ExperimentId\030\002 \001(\t\022b\n\027TofInstrumentPar"
-          + "ameters\030\003 \001(\0132A.Clearcore2.SampleData.Da"
-          + "taAccessApi.V002.TofInstrumentParameters"
-          + "\022G\n\005Scans\030\004 \003(\01328.Clearcore2.SampleData."
-          + "DataAccessApi.V002.ScanRecordInfo\"G\n\027Tof"
-          + "InstrumentParameters\022\025\n\rTimeBinsToSum\030\001 "
-          + "\001(\005\022\025\n\rTdcResolution\030\002 \001(\001\"8\n\030TofCalibra"
-          + "tionParameters\022\r\n\005Slope\030\001 \001(\001\022\r\n\005Delay\030\002"
-          + " \001(\001\"\272\001\n\016ScanRecordInfo\022\016\n\006Offset\030\001 \001(\003\022"
-          + "\016\n\006Length\030\002 \001(\005\022Z\n\016TofCalibration\030\003 \001(\0132"
-          + "B.Clearcore2.SampleData.DataAccessApi.V0"
-          + "02.TofCalibrationParameters\022\025\n\rPrecursor"
-          + "Mass\030\004 \001(\001\022\025\n\rRetentionTime\030\005 \001(\001\"U\n\020Ins"
-          + "trumentDetail\022\022\n\nDeviceType\030\001 \001(\005\022\027\n\017Dev"
-          + "iceModelName\030\002 \001(\t\022\024\n\014SerialNumber\030\003 \001(\t"
-          + "\"o\n\014ChannelTrace\022\n\n\002Id\030\001 \001(\t\022\014\n\004Name\030\002 \001"
-          + "(\t\022\021\n\tTraceType\030\003 \001(\t\022\020\n\010SampleId\030\004 \001(\t\022"
-          + "\017\n\007XValues\030\005 \003(\001\022\017\n\007YValues\030\006 \003(\001\"\254\001\n\010Ms"
-          + "Method\022M\n\020SourceParameters\030\001 \003(\01323.Clear"
-          + "core2.SampleData.DataAccessApi.V002.Para"
-          + "meter\022Q\n\013Experiments\030\002 \003(\0132<.Clearcore2."
-          + "SampleData.DataAccessApi.V002.MsMethodEx"
-          + "periment\"\243\001\n\tParameter\022\014\n\004Name\030\001 \001(\t\022\014\n\004"
-          + "Unit\030\002 \001(\t\022&\n\006Values\030\003 \003(\0132\026.google.prot"
-          + "obuf.Value\022E\n\004Type\030\004 \001(\01627.Clearcore2.Sa"
-          + "mpleData.DataAccessApi.V002.ParameterTyp"
-          + "e\022\013\n\003Key\030\005 \001(\t\"\312\001\n\022MsMethodExperiment\022\014\n"
-          + "\004Name\030\001 \001(\t\022\n\n\002Id\030\002 \001(\005\022G\n\nParameters\030\003 "
-          + "\003(\01323.Clearcore2.SampleData.DataAccessAp"
-          + "i.V002.Parameter\022Q\n\013Experiments\030\004 \003(\0132<." +
-      "Clearcore2.SampleData.DataAccessApi.V002" + ".MsMethodExperiment\"0\n\034GetMsMethodParame"
-          + "tersRequest\022\020\n\010SampleId\030\001 \001(\t\"0\n\034GetLcMe"
-          + "thodParametersRequest\022\020\n\010SampleId\030\001 \001(\t\""
-          + "\330\001\n\rGetBpcRequest\022\020\n\010SampleId\030\001 \001(\t\022\016\n\006P"
-          + "eriod\030\002 \001(\005\022\024\n\014ExperimentId\030\003 \001(\t\022G\n\nMas"
-          + "sRanges\030\004 \001(\01323.Clearcore2.SampleData.Da"
-          + "taAccessApi.V002.MassRange\022F\n\tTimeRange\030"
-          + "\005 \001(\01323.Clearcore2.SampleData.DataAccess"
-          + "Api.V002.TimeRange*)\n\020SmoothingOptions\022\007"
-          + "\n\003Low\020\000\022\014\n\010Moderate\020\001*m\n\017CentroidOptions"
-          + "\022\036\n\032IntensitySumAbove50Percent\020\000\022\010\n\004Area"
-          + "\020\001\022\n\n\006Height\020\002\022\r\n\tIntensity\020\003\022\025\n\021TotalIn"
-          + "tensitySum\020\004*Z\n\rParameterType\022\013\n\007Unknown"
-          + "\020\000\022\n\n\006Double\020\001\022\t\n\005Int32\020\002\022\013\n\007Boolean\020\003\022\n"
-          + "\n\006String\020\004\022\014\n\010DateTime\020\0052\243\022\n\014DataProvide"
-          + "r\022\214\001\n\026GetSamplesDescriptions\022<.Clearcore"
-          + "2.SampleData.DataAccessApi.V002.ListSamp"
-          + "lesRequest\0320.Clearcore2.SampleData.DataA"
-          + "ccessApi.V002.Sample\"\0000\001\022\211\001\n\016GetExperime"
-          + "nts\022?.Clearcore2.SampleData.DataAccessAp"
-          + "i.V002.GetExperimentsRequest\0324.Clearcore"
-          + "2.SampleData.DataAccessApi.V002.Experime"
-          + "nt0\001\022\177\n\nGetSpectra\022;.Clearcore2.SampleDa"
-          + "ta.DataAccessApi.V002.GetSpectraRequest\032"
-          + "2.Clearcore2.SampleData.DataAccessApi.V0"
-          + "02.Spectrum0\001\022\235\001\n\024GetWavelengthSpectra\022E" +
-      ".Clearcore2.SampleData.DataAccessApi.V00" + "2.GetWavelengthSpectraRequest\032<.Clearcor"
-          + "e2.SampleData.DataAccessApi.V002.Wavelen"
-          + "gthSpectrum0\001\022\252\001\n\031GetAdcChannelDescripti"
-          + "ons\022J.Clearcore2.SampleData.DataAccessAp"
-          + "i.V002.GetAdcChannelDescriptionsRequest\032"
-          + "A.Clearcore2.SampleData.DataAccessApi.V0"
-          + "02.AdcChannelsDescriptions\022r\n\tCloseFile\022"
-          + "4.Clearcore2.SampleData.DataAccessApi.V0"
-          + "02.SourceFile\032/.Clearcore2.SampleData.Da"
-          + "taAccessApi.V002.Empty\022\216\001\n\020GetExperiment"
-          + "Tic\022A.Clearcore2.SampleData.DataAccessAp"
-          + "i.V002.GetExperimentTicRequest\0327.Clearco"
-          + "re2.SampleData.DataAccessApi.V002.Experi"
-          + "mentTic\022\227\001\n\023GetExperimentCycles\022D.Clearc"
-          + "ore2.SampleData.DataAccessApi.V002.GetEx"
-          + "perimentCyclesRequest\032:.Clearcore2.Sampl"
-          + "eData.DataAccessApi.V002.ExperimentCycle"
-          + "s\022\260\001\n\030GetExperimentScanRecords\022I.Clearco" +
-      "re2.SampleData.DataAccessApi.V002.GetExp" + "erimentScanRecordsRequest\032G.Clearcore2.S"
-          + "ampleData.DataAccessApi.V002.ExperimentS"
-          + "canRecordsResponse0\001\022\177\n\013GetScanXics\022;.Cl"
-          + "earcore2.SampleData.DataAccessApi.V002.G"
-          + "etScanXicRequest\0321.Clearcore2.SampleData"
-          + ".DataAccessApi.V002.ScanXic0\001\022|\n\nGetMrmX"
-          + "ics\022:.Clearcore2.SampleData.DataAccessAp"
-          + "i.V002.GetMrmXicRequest\0320.Clearcore2.Sam"
-          + "pleData.DataAccessApi.V002.MrmXic0\001\022\217\001\n\020"
-          + "GetChannelTraces\022A.Clearcore2.SampleData"
-          + ".DataAccessApi.V002.GetChannelTracesRequ"
-          + "est\0326.Clearcore2.SampleData.DataAccessAp"
-          + "i.V002.ChannelTrace0\001\022\225\001\n\025GetMsMethodPar"
-          + "ameters\022F.Clearcore2.SampleData.DataAcce"
-          + "ssApi.V002.GetMsMethodParametersRequest\032"
-          + "2.Clearcore2.SampleData.DataAccessApi.V0"
-          + "02.MsMethod0\001\022\230\001\n\027GetSampleInfoParameter"
-          + "s\022>.Clearcore2.SampleData.DataAccessApi."
-          + "V002.GetSampleInfoRequest\032;.Clearcore2.S"
-          + "ampleData.DataAccessApi.V002.SampleInfoS"
-          + "ection0\001\022s\n\007GetBpcs\0227.Clearcore2.SampleD"
-          + "ata.DataAccessApi.V002.GetBpcRequest\032-.C"
-          + "learcore2.SampleData.DataAccessApi.V002."
-          + "Bpc0\001\022\236\001\n\025GetLcMethodParameters\022F.Clearc"
-          + "ore2.SampleData.DataAccessApi.V002.GetLc"
-          + "MethodParametersRequest\032;.Clearcore2.Sam"
-          + "pleData.DataAccessApi.V002.SampleInfoSec"
-          + "tion0\001Bc\n4io.github.mzmine.modules.io.im"
-          + "port_rawdata_wiff2.apiP\001\252\002(Clearcore2.Sa"
-          + "mpleData.DataAccessApi.V002b\006proto3"
+      "sRequest\022\020\n\010SampleId\030\001 \001(\t\022\036\n\026ReadDetail" + "edParameters\030\002 \001(\010\022\031\n\021EnableBulkLoading\030"
+          + "\003 \001(\010\"\226\002\n\021GetScanXicRequest\022\020\n\010SampleId\030"
+          + "\001 \001(\t\022\024\n\014ExperimentId\030\002 \001(\t\022G\n\nMassRange"
+          + "s\030\003 \003(\01323.Clearcore2.SampleData.DataAcce"
+          + "ssApi.V002.MassRange\022H\n\nCycleRange\030\004 \001(\013"
+          + "24.Clearcore2.SampleData.DataAccessApi.V"
+          + "002.CycleRange\022F\n\tTimeRange\030\005 \001(\01323.Clea"
+          + "rcore2.SampleData.DataAccessApi.V002.Tim"
+          + "eRange\"\341\001\n\020GetMrmXicRequest\022\020\n\010SampleId\030"
+          + "\001 \001(\t\022\024\n\014ExperimentId\030\002 \001(\t\022\023\n\013MassIndex"
+          + "es\030\003 \003(\005\022H\n\nCycleRange\030\004 \001(\01324.Clearcore"
+          + "2.SampleData.DataAccessApi.V002.CycleRan"
+          + "ge\022F\n\tTimeRange\030\005 \001(\01323.Clearcore2.Sampl"
+          + "eData.DataAccessApi.V002.TimeRange\"\'\n\tTi"
+          + "meRange\022\r\n\005Start\030\001 \001(\001\022\013\n\003End\030\002 \001(\001\"(\n\nC"
+          + "ycleRange\022\r\n\005Start\030\001 \001(\005\022\013\n\003End\030\002 \001(\005\"\'\n"
+          + "\tMassRange\022\r\n\005Start\030\001 \001(\001\022\013\n\003End\030\002 \001(\001\"\205"
+          + "\004\n\021GetSpectraRequest\022B\n\005Range\030\001 \001(\01323.Cl"
+          + "earcore2.SampleData.DataAccessApi.V002.T"
+          + "imeRange\022\020\n\010SampleId\030\002 \001(\t\022\024\n\014Experiment"
+          + "Id\030\003 \001(\t\022\031\n\021ConvertToCentroid\030\004 \001(\010\022\027\n\017A"
+          + "ddFramingZeros\030\005 \001(\005\022+\n#OverrideAddFrami"
+          + "ngZerosDefaultValue\030\006 \001(\010\022V\n\016CentroidOpt"
+          + "ion\030\007 \001(\01629.Clearcore2.SampleData.DataAc"
+          + "cessApi.V002.CentroidOptionsH\000\210\001\001\022)\n\034Inc"
+          + "ludeIsolatedPointsAsPeaks\030\010 \001(\010H\001\210\001\001\022X\n\017"
+          + "SmoothingOption\030\t \001(\0162:.Clearcore2.Sampl"
+          + "eData.DataAccessApi.V002.SmoothingOption"
+          + "sH\002\210\001\001B\021\n\017_CentroidOptionB\037\n\035_IncludeIso"
+          + "latedPointsAsPeaksB\022\n\020_SmoothingOption\"\256"
+          + "\001\n\033GetWavelengthSpectraRequest\022B\n\005Range\030"
+          + "\001 \001(\01323.Clearcore2.SampleData.DataAccess"
+          + "Api.V002.TimeRange\022\020\n\010SampleId\030\002 \001(\t\022#\n\033"
+          + "IsRequestingChannelModeData\030\003 \001(\010\022\024\n\014Exp"
+          + "erimentId\030\004 \001(\005\"a\n\037GetExperimentScanReco"
+          + "rdsRequest\022\020\n\010SampleId\030\001 \001(\t\022\024\n\014Experime"
+          + "ntId\030\002 \001(\t\022\026\n\016RawScanOffsets\030\003 \001(\010\"4\n Ge"
+          + "tAdcChannelDescriptionsRequest\022\020\n\010Sample"
+          + "Id\030\001 \001(\t\"+\n\027GetChannelTracesRequest\022\020\n\010S"
+          + "ampleId\030\001 \001(\t\"\364\001\n\035ExperimentScanRecordsR"
+          + "esponse\022\020\n\010SampleId\030\001 \001(\t\022\024\n\014ExperimentI"
+          + "d\030\002 \001(\t\022b\n\027TofInstrumentParameters\030\003 \001(\013"
+          + "2A.Clearcore2.SampleData.DataAccessApi.V"
+          + "002.TofInstrumentParameters\022G\n\005Scans\030\004 \003"
+          + "(\01328.Clearcore2.SampleData.DataAccessApi"
+          + ".V002.ScanRecordInfo\"G\n\027TofInstrumentPar"
+          + "ameters\022\025\n\rTimeBinsToSum\030\001 \001(\005\022\025\n\rTdcRes"
+          + "olution\030\002 \001(\001\"8\n\030TofCalibrationParameter"
+          + "s\022\r\n\005Slope\030\001 \001(\001\022\r\n\005Delay\030\002 \001(\001\"\272\001\n\016Scan"
+          + "RecordInfo\022\016\n\006Offset\030\001 \001(\003\022\016\n\006Length\030\002 \001"
+          + "(\005\022Z\n\016TofCalibration\030\003 \001(\0132B.Clearcore2."
+          + "SampleData.DataAccessApi.V002.TofCalibra"
+          + "tionParameters\022\025\n\rPrecursorMass\030\004 \001(\001\022\025\n"
+          + "\rRetentionTime\030\005 \001(\001\"U\n\020InstrumentDetail"
+          + "\022\022\n\nDeviceType\030\001 \001(\005\022\027\n\017DeviceModelName\030"
+          + "\002 \001(\t\022\024\n\014SerialNumber\030\003 \001(\t\"o\n\014ChannelTr"
+          + "ace\022\n\n\002Id\030\001 \001(\t\022\014\n\004Name\030\002 \001(\t\022\021\n\tTraceTy"
+          + "pe\030\003 \001(\t\022\020\n\010SampleId\030\004 \001(\t\022\017\n\007XValues\030\005 "
+          + "\003(\001\022\017\n\007YValues\030\006 \003(\001\"\254\001\n\010MsMethod\022M\n\020Sou"
+          + "rceParameters\030\001 \003(\01323.Clearcore2.SampleD"
+          + "ata.DataAccessApi.V002.Parameter\022Q\n\013Expe"
+          + "riments\030\002 \003(\0132<.Clearcore2.SampleData.Da"
+          + "taAccessApi.V002.MsMethodExperiment\"\243\001\n\t"
+          + "Parameter\022\014\n\004Name\030\001 \001(\t\022\014\n\004Unit\030\002 \001(\t\022&\n"
+          + "\006Values\030\003 \003(\0132\026.google.protobuf.Value\022E\n"
+          + "\004Type\030\004 \001(\01627.Clearcore2.SampleData.Data"
+          + "AccessApi.V002.ParameterType\022\013\n\003Key\030\005 \001("
+          + "\t\"\312\001\n\022MsMethodExperiment\022\014\n\004Name\030\001 \001(\t\022\n"
+          + "\n\002Id\030\002 \001(\005\022G\n\nParameters\030\003 \003(\01323.Clearco"
+          + "re2.SampleData.DataAccessApi.V002.Parame"
+          + "ter\022Q\n\013Experiments\030\004 \003(\0132<.Clearcore2.Sa"
+          + "mpleData.DataAccessApi.V002.MsMethodExpe"
+          + "riment\"0\n\034GetMsMethodParametersRequest\022\020"
+          + "\n\010SampleId\030\001 \001(\t\"0\n\034GetLcMethodParameter"
+          + "sRequest\022\020\n\010SampleId\030\001 \001(\t\"\330\001\n\rGetBpcReq"
+          + "uest\022\020\n\010SampleId\030\001 \001(\t\022\016\n\006Period\030\002 \001(\005\022\024"
+          + "\n\014ExperimentId\030\003 \001(\t\022G\n\nMassRanges\030\004 \001(\013"
+          + "23.Clearcore2.SampleData.DataAccessApi.V"
+          + "002.MassRange\022F\n\tTimeRange\030\005 \001(\01323.Clear"
+          + "core2.SampleData.DataAccessApi.V002.Time"
+          + "Range*)\n\020SmoothingOptions\022\007\n\003Low\020\000\022\014\n\010Mo"
+          + "derate\020\001*m\n\017CentroidOptions\022\036\n\032Intensity"
+          + "SumAbove50Percent\020\000\022\010\n\004Area\020\001\022\n\n\006Height\020"
+          + "\002\022\r\n\tIntensity\020\003\022\025\n\021TotalIntensitySum\020\004*"
+          + "Z\n\rParameterType\022\013\n\007Unknown\020\000\022\n\n\006Double\020"
+          + "\001\022\t\n\005Int32\020\002\022\013\n\007Boolean\020\003\022\n\n\006String\020\004\022\014\n"
+          + "\010DateTime\020\0052\243\022\n\014DataProvider\022\214\001\n\026GetSamp"
+          + "lesDescriptions\022<.Clearcore2.SampleData."
+          + "DataAccessApi.V002.ListSamplesRequest\0320."
+          + "Clearcore2.SampleData.DataAccessApi.V002"
+          + ".Sample\"\0000\001\022\211\001\n\016GetExperiments\022?.Clearco"
+          + "re2.SampleData.DataAccessApi.V002.GetExp"
+          + "erimentsRequest\0324.Clearcore2.SampleData."
+          + "DataAccessApi.V002.Experiment0\001\022\177\n\nGetSp"
+          + "ectra\022;.Clearcore2.SampleData.DataAccess"
+          + "Api.V002.GetSpectraRequest\0322.Clearcore2."
+          + "SampleData.DataAccessApi.V002.Spectrum0\001"
+          + "\022\235\001\n\024GetWavelengthSpectra\022E.Clearcore2.S"
+          + "ampleData.DataAccessApi.V002.GetWaveleng"
+          + "thSpectraRequest\032<.Clearcore2.SampleData"
+          + ".DataAccessApi.V002.WavelengthSpectrum0\001"
+          + "\022\252\001\n\031GetAdcChannelDescriptions\022J.Clearco"
+          + "re2.SampleData.DataAccessApi.V002.GetAdc"
+          + "ChannelDescriptionsRequest\032A.Clearcore2."
+          + "SampleData.DataAccessApi.V002.AdcChannel"
+          + "sDescriptions\022r\n\tCloseFile\0224.Clearcore2."
+          + "SampleData.DataAccessApi.V002.SourceFile"
+          + "\032/.Clearcore2.SampleData.DataAccessApi.V"
+          + "002.Empty\022\216\001\n\020GetExperimentTic\022A.Clearco"
+          + "re2.SampleData.DataAccessApi.V002.GetExp"
+          + "erimentTicRequest\0327.Clearcore2.SampleDat"
+          + "a.DataAccessApi.V002.ExperimentTic\022\227\001\n\023G"
+          + "etExperimentCycles\022D.Clearcore2.SampleDa"
+          + "ta.DataAccessApi.V002.GetExperimentCycle"
+          + "sRequest\032:.Clearcore2.SampleData.DataAcc"
+          + "essApi.V002.ExperimentCycles\022\260\001\n\030GetExpe"
+          + "rimentScanRecords\022I.Clearcore2.SampleDat"
+          + "a.DataAccessApi.V002.GetExperimentScanRe"
+          + "cordsRequest\032G.Clearcore2.SampleData.Dat"
+          + "aAccessApi.V002.ExperimentScanRecordsRes"
+          + "ponse0\001\022\177\n\013GetScanXics\022;.Clearcore2.Samp"
+          + "leData.DataAccessApi.V002.GetScanXicRequ"
+          + "est\0321.Clearcore2.SampleData.DataAccessAp"
+          + "i.V002.ScanXic0\001\022|\n\nGetMrmXics\022:.Clearco"
+          + "re2.SampleData.DataAccessApi.V002.GetMrm"
+          + "XicRequest\0320.Clearcore2.SampleData.DataA"
+          + "ccessApi.V002.MrmXic0\001\022\217\001\n\020GetChannelTra"
+          + "ces\022A.Clearcore2.SampleData.DataAccessAp"
+          + "i.V002.GetChannelTracesRequest\0326.Clearco"
+          + "re2.SampleData.DataAccessApi.V002.Channe"
+          + "lTrace0\001\022\225\001\n\025GetMsMethodParameters\022F.Cle"
+          + "arcore2.SampleData.DataAccessApi.V002.Ge"
+          + "tMsMethodParametersRequest\0322.Clearcore2."
+          + "SampleData.DataAccessApi.V002.MsMethod0\001"
+          + "\022\230\001\n\027GetSampleInfoParameters\022>.Clearcore"
+          + "2.SampleData.DataAccessApi.V002.GetSampl"
+          + "eInfoRequest\032;.Clearcore2.SampleData.Dat"
+          + "aAccessApi.V002.SampleInfoSection0\001\022s\n\007G"
+          + "etBpcs\0227.Clearcore2.SampleData.DataAcces"
+          + "sApi.V002.GetBpcRequest\032-.Clearcore2.Sam"
+          + "pleData.DataAccessApi.V002.Bpc0\001\022\236\001\n\025Get"
+          + "LcMethodParameters\022F.Clearcore2.SampleDa"
+          + "ta.DataAccessApi.V002.GetLcMethodParamet"
+          + "ersRequest\032;.Clearcore2.SampleData.DataA"
+          + "ccessApi.V002.SampleInfoSection0\001Bc\n4io."
+          + "github.mzmine.modules.io.import_rawdata_"
+          + "wiff2.apiP\001\252\002(Clearcore2.SampleData.Data" + "AccessApi.V002b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -593,309 +597,324 @@ public final class Clearcore2SampleDataGrpcContracts extends com.google.protobuf
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Empty_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_Empty_descriptor,
-        new String[] { });
+        new java.lang.String[]{});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_SourceFile_descriptor =
       getDescriptor().getMessageType(1);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_SourceFile_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_SourceFile_descriptor,
-        new String[] { "Name", "Id", "Location", });
+        new java.lang.String[]{"Name", "Id", "Location",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_AdcChannelsDescriptions_descriptor =
       getDescriptor().getMessageType(2);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_AdcChannelsDescriptions_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_AdcChannelsDescriptions_descriptor,
-        new String[] { "Names", "Attributes", });
+        new java.lang.String[]{"Names", "Attributes",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_AdcChannelsDescriptions_NamesEntry_descriptor =
       internal_static_Clearcore2_SampleData_DataAccessApi_V002_AdcChannelsDescriptions_descriptor.getNestedType(0);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_AdcChannelsDescriptions_NamesEntry_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_AdcChannelsDescriptions_NamesEntry_descriptor,
-        new String[] { "Key", "Value", });
+        new java.lang.String[]{"Key", "Value",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ExperimentTic_descriptor =
       getDescriptor().getMessageType(3);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ExperimentTic_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_ExperimentTic_descriptor,
-        new String[] { "ExperimentId", "SampleId", "Data", });
+        new java.lang.String[]{"ExperimentId", "SampleId", "Data",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ExperimentCycles_descriptor =
       getDescriptor().getMessageType(4);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ExperimentCycles_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_ExperimentCycles_descriptor,
-        new String[] { "ExperimentId", "SampleId", "Data", });
+        new java.lang.String[]{"ExperimentId", "SampleId", "Data",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_AutosamplerInfo_descriptor =
       getDescriptor().getMessageType(5);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_AutosamplerInfo_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_AutosamplerInfo_descriptor,
-        new String[] { "Rack", "Plate", "Vial", "InjectionVolume", });
+        new java.lang.String[]{"Rack", "Plate", "Vial", "InjectionVolume",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ControlledVocabularyParameter_descriptor =
       getDescriptor().getMessageType(6);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ControlledVocabularyParameter_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_ControlledVocabularyParameter_descriptor,
-        new String[] { "Accession", "Name", "Value", });
+        new java.lang.String[]{"Accession", "Name", "Value",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ScanWindow_descriptor =
       getDescriptor().getMessageType(7);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ScanWindow_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_ScanWindow_descriptor,
-        new String[] { "Start", "End", "UnitAccession", });
+        new java.lang.String[]{"Start", "End", "UnitAccession",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_IsolationWindow_descriptor =
       getDescriptor().getMessageType(8);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_IsolationWindow_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_IsolationWindow_descriptor,
-        new String[] { "LowerOffset", "UpperOffset", "IsolationWindowTarget", "UnitAccession", });
+        new java.lang.String[]{"LowerOffset", "UpperOffset", "IsolationWindowTarget",
+            "UnitAccession",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_CollisionEnergy_descriptor =
       getDescriptor().getMessageType(9);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_CollisionEnergy_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_CollisionEnergy_descriptor,
-        new String[] { "CollisionEnergyRampStart", "CollisionEnergyRampEnd", });
+        new java.lang.String[]{"CollisionEnergyRampStart", "CollisionEnergyRampEnd",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Precursor_descriptor =
       getDescriptor().getMessageType(10);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Precursor_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_Precursor_descriptor,
-        new String[] { "IsolationWindow", "DissociationMethod", "CollisionEnergy", "PrecursorChargeState", });
+        new java.lang.String[]{"IsolationWindow", "DissociationMethod", "CollisionEnergy",
+            "PrecursorChargeState",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_MassRangeConfiguration_descriptor =
       getDescriptor().getMessageType(11);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_MassRangeConfiguration_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_MassRangeConfiguration_descriptor,
-        new String[] { "SelectionWindow", "IsolationWindow", });
+        new java.lang.String[]{"SelectionWindow", "IsolationWindow",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Experiment_descriptor =
       getDescriptor().getMessageType(12);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Experiment_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_Experiment_descriptor,
-        new String[] { "Id", "SampleId", "MsLevel", "IsPositivePolarityScan", "MassRanges", "IsDataInCentroidFormat", "ScanType", "FragmentationMode", "ElectronKe", "ZenoMode", });
+        new java.lang.String[]{"Id", "SampleId", "MsLevel", "IsPositivePolarityScan", "MassRanges",
+            "IsDataInCentroidFormat", "ScanType", "FragmentationMode", "ElectronKe", "ZenoMode",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Sample_descriptor =
       getDescriptor().getMessageType(13);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Sample_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_Sample_descriptor,
-        new String[] { "Id", "Sources", "StartTimestamp", "IsCorrupted", "UserSampleId", "SampleComment", "UserName", "AcquisitionMethodName", "SupportsSpectrumModeWavelengthChromatogram", "SupportsChannelModeWavelengthChromatogram", "SampleName", "AutoSamplerInformation", "QuantSampleType", "InstrumentDetails", });
+        new java.lang.String[]{"Id", "Sources", "StartTimestamp", "IsCorrupted", "UserSampleId",
+            "SampleComment", "UserName", "AcquisitionMethodName",
+            "SupportsSpectrumModeWavelengthChromatogram",
+            "SupportsChannelModeWavelengthChromatogram", "SampleName", "AutoSamplerInformation",
+            "QuantSampleType", "InstrumentDetails",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_SampleInfoSection_descriptor =
       getDescriptor().getMessageType(14);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_SampleInfoSection_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_SampleInfoSection_descriptor,
-        new String[] { "Name", "Paragraphs", });
+        new java.lang.String[]{"Name", "Paragraphs",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Paragraph_descriptor =
       getDescriptor().getMessageType(15);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Paragraph_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_Paragraph_descriptor,
-        new String[] { "Name", "Parameters", "Tables", });
+        new java.lang.String[]{"Name", "Parameters", "Tables",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Table_descriptor =
       getDescriptor().getMessageType(16);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Table_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_Table_descriptor,
-        new String[] { "Parameters", "Columns", });
+        new java.lang.String[]{"Parameters", "Columns",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ScanXic_descriptor =
       getDescriptor().getMessageType(17);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ScanXic_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_ScanXic_descriptor,
-        new String[] { "ExperimentId", "SampleId", "XValues", "YValues", "MassRange", "CycleRange", "TimeRange", });
+        new java.lang.String[]{"ExperimentId", "SampleId", "XValues", "YValues", "MassRange",
+            "CycleRange", "TimeRange",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_MrmXic_descriptor =
       getDescriptor().getMessageType(18);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_MrmXic_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_MrmXic_descriptor,
-        new String[] { "ExperimentId", "SampleId", "XValues", "YValues", "MassIndex", "CycleRange", "TimeRange", });
+        new java.lang.String[]{"ExperimentId", "SampleId", "XValues", "YValues", "MassIndex",
+            "CycleRange", "TimeRange",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Bpc_descriptor =
       getDescriptor().getMessageType(19);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Bpc_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_Bpc_descriptor,
-        new String[] { "ExperimentId", "SampleId", "XValues", "YValues", "MassRange", "TimeRange", });
+        new java.lang.String[]{"ExperimentId", "SampleId", "XValues", "YValues", "MassRange",
+            "TimeRange",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_BinaryData_descriptor =
       getDescriptor().getMessageType(20);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_BinaryData_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_BinaryData_descriptor,
-        new String[] { "Attributes", "Values", });
+        new java.lang.String[]{"Attributes", "Values",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Spectrum_descriptor =
       getDescriptor().getMessageType(21);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Spectrum_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_Spectrum_descriptor,
-        new String[] { "Id", "ExperimentId", "SampleId", "ScanStartTime", "Data", "Precursor", });
+        new java.lang.String[]{"Id", "ExperimentId", "SampleId", "ScanStartTime", "Data",
+            "Precursor",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_WavelengthSpectrum_descriptor =
       getDescriptor().getMessageType(22);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_WavelengthSpectrum_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_WavelengthSpectrum_descriptor,
-        new String[] { "Id", "SampleId", "ScanStartTime", "Data", "Name", });
+        new java.lang.String[]{"Id", "SampleId", "ScanStartTime", "Data", "Name",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentTicRequest_descriptor =
       getDescriptor().getMessageType(23);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentTicRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentTicRequest_descriptor,
-        new String[] { "SampleId", "ExperimentId", });
+        new java.lang.String[]{"SampleId", "ExperimentId",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentCyclesRequest_descriptor =
       getDescriptor().getMessageType(24);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentCyclesRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentCyclesRequest_descriptor,
-        new String[] { "ExperimentId", "SampleId", });
+        new java.lang.String[]{"ExperimentId", "SampleId",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ListSamplesRequest_descriptor =
       getDescriptor().getMessageType(25);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ListSamplesRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_ListSamplesRequest_descriptor,
-        new String[] { "AbsolutePathToWiffFile", "SkipCorrupted", "SampleIDs", });
+        new java.lang.String[]{"AbsolutePathToWiffFile", "SkipCorrupted", "SampleIDs",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetSampleInfoRequest_descriptor =
       getDescriptor().getMessageType(26);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetSampleInfoRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetSampleInfoRequest_descriptor,
-        new String[] { "SampleId", });
+        new java.lang.String[]{"SampleId",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentsRequest_descriptor =
       getDescriptor().getMessageType(27);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentsRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentsRequest_descriptor,
-        new String[] { "SampleId", "ReadDetailedParameters", });
+        new java.lang.String[]{"SampleId", "ReadDetailedParameters", "EnableBulkLoading",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetScanXicRequest_descriptor =
       getDescriptor().getMessageType(28);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetScanXicRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetScanXicRequest_descriptor,
-        new String[] { "SampleId", "ExperimentId", "MassRanges", "CycleRange", "TimeRange", });
+        new java.lang.String[]{"SampleId", "ExperimentId", "MassRanges", "CycleRange",
+            "TimeRange",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetMrmXicRequest_descriptor =
       getDescriptor().getMessageType(29);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetMrmXicRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetMrmXicRequest_descriptor,
-        new String[] { "SampleId", "ExperimentId", "MassIndexes", "CycleRange", "TimeRange", });
+        new java.lang.String[]{"SampleId", "ExperimentId", "MassIndexes", "CycleRange",
+            "TimeRange",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_TimeRange_descriptor =
       getDescriptor().getMessageType(30);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_TimeRange_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_TimeRange_descriptor,
-        new String[] { "Start", "End", });
+        new java.lang.String[]{"Start", "End",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_CycleRange_descriptor =
       getDescriptor().getMessageType(31);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_CycleRange_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_CycleRange_descriptor,
-        new String[] { "Start", "End", });
+        new java.lang.String[]{"Start", "End",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_MassRange_descriptor =
       getDescriptor().getMessageType(32);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_MassRange_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_MassRange_descriptor,
-        new String[] { "Start", "End", });
+        new java.lang.String[]{"Start", "End",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetSpectraRequest_descriptor =
       getDescriptor().getMessageType(33);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetSpectraRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetSpectraRequest_descriptor,
-        new String[]{"Range", "SampleId", "ExperimentId", "ConvertToCentroid", "AddFramingZeros",
-            "OverrideAddFramingZerosDefaultValue", "CentroidOption", "IncludeIsolatedPointsAsPeaks",
-            "SmoothingOption",});
+        new java.lang.String[]{"Range", "SampleId", "ExperimentId", "ConvertToCentroid",
+            "AddFramingZeros", "OverrideAddFramingZerosDefaultValue", "CentroidOption",
+            "IncludeIsolatedPointsAsPeaks", "SmoothingOption",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetWavelengthSpectraRequest_descriptor =
       getDescriptor().getMessageType(34);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetWavelengthSpectraRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetWavelengthSpectraRequest_descriptor,
-        new String[] { "Range", "SampleId", "IsRequestingChannelModeData", "ExperimentId", });
+        new java.lang.String[]{"Range", "SampleId", "IsRequestingChannelModeData",
+            "ExperimentId",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentScanRecordsRequest_descriptor =
       getDescriptor().getMessageType(35);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentScanRecordsRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentScanRecordsRequest_descriptor,
-        new String[] { "SampleId", "ExperimentId", "RawScanOffsets", });
+        new java.lang.String[]{"SampleId", "ExperimentId", "RawScanOffsets",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetAdcChannelDescriptionsRequest_descriptor =
       getDescriptor().getMessageType(36);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetAdcChannelDescriptionsRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetAdcChannelDescriptionsRequest_descriptor,
-        new String[] { "SampleId", });
+        new java.lang.String[]{"SampleId",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetChannelTracesRequest_descriptor =
       getDescriptor().getMessageType(37);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetChannelTracesRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetChannelTracesRequest_descriptor,
-        new String[] { "SampleId", });
+        new java.lang.String[]{"SampleId",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ExperimentScanRecordsResponse_descriptor =
       getDescriptor().getMessageType(38);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ExperimentScanRecordsResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_ExperimentScanRecordsResponse_descriptor,
-        new String[] { "SampleId", "ExperimentId", "TofInstrumentParameters", "Scans", });
+        new java.lang.String[]{"SampleId", "ExperimentId", "TofInstrumentParameters", "Scans",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_TofInstrumentParameters_descriptor =
       getDescriptor().getMessageType(39);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_TofInstrumentParameters_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_TofInstrumentParameters_descriptor,
-        new String[] { "TimeBinsToSum", "TdcResolution", });
+        new java.lang.String[]{"TimeBinsToSum", "TdcResolution",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_TofCalibrationParameters_descriptor =
       getDescriptor().getMessageType(40);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_TofCalibrationParameters_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_TofCalibrationParameters_descriptor,
-        new String[] { "Slope", "Delay", });
+        new java.lang.String[]{"Slope", "Delay",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ScanRecordInfo_descriptor =
       getDescriptor().getMessageType(41);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ScanRecordInfo_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_ScanRecordInfo_descriptor,
-        new String[] { "Offset", "Length", "TofCalibration", "PrecursorMass", "RetentionTime", });
+        new java.lang.String[]{"Offset", "Length", "TofCalibration", "PrecursorMass",
+            "RetentionTime",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_InstrumentDetail_descriptor =
       getDescriptor().getMessageType(42);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_InstrumentDetail_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_InstrumentDetail_descriptor,
-        new String[] { "DeviceType", "DeviceModelName", "SerialNumber", });
+        new java.lang.String[]{"DeviceType", "DeviceModelName", "SerialNumber",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ChannelTrace_descriptor =
       getDescriptor().getMessageType(43);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_ChannelTrace_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_ChannelTrace_descriptor,
-        new String[] { "Id", "Name", "TraceType", "SampleId", "XValues", "YValues", });
+        new java.lang.String[]{"Id", "Name", "TraceType", "SampleId", "XValues", "YValues",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_MsMethod_descriptor =
       getDescriptor().getMessageType(44);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_MsMethod_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_MsMethod_descriptor,
-        new String[] { "SourceParameters", "Experiments", });
+        new java.lang.String[]{"SourceParameters", "Experiments",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Parameter_descriptor =
       getDescriptor().getMessageType(45);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_Parameter_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_Parameter_descriptor,
-        new String[] { "Name", "Unit", "Values", "Type", "Key", });
+        new java.lang.String[]{"Name", "Unit", "Values", "Type", "Key",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_MsMethodExperiment_descriptor =
       getDescriptor().getMessageType(46);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_MsMethodExperiment_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_MsMethodExperiment_descriptor,
-        new String[]{"Name", "Id", "Parameters", "Experiments",});
+        new java.lang.String[]{"Name", "Id", "Parameters", "Experiments",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetMsMethodParametersRequest_descriptor =
       getDescriptor().getMessageType(47);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetMsMethodParametersRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetMsMethodParametersRequest_descriptor,
-        new String[] { "SampleId", });
+        new java.lang.String[]{"SampleId",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetLcMethodParametersRequest_descriptor =
       getDescriptor().getMessageType(48);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetLcMethodParametersRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetLcMethodParametersRequest_descriptor,
-        new String[] { "SampleId", });
+        new java.lang.String[]{"SampleId",});
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetBpcRequest_descriptor =
       getDescriptor().getMessageType(49);
     internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetBpcRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetBpcRequest_descriptor,
-        new String[] { "SampleId", "Period", "ExperimentId", "MassRanges", "TimeRange", });
+        new java.lang.String[]{"SampleId", "Period", "ExperimentId", "MassRanges", "TimeRange",});
     descriptor.resolveAllFeaturesImmutable();
     com.google.protobuf.WrappersProto.getDescriptor();
     com.google.protobuf.StructProto.getDescriptor();

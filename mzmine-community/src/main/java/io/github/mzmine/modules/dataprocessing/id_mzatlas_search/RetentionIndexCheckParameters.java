@@ -33,6 +33,9 @@ import io.github.mzmine.parameters.parametertypes.OptionalParameter;
 import io.github.mzmine.util.RIColumn;
 import java.text.DecimalFormat;
 import java.util.List;
+import java.util.Objects;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Retention index (RI) checks of GC-EI searches. Ranks library compounds by how well their RI fits
@@ -89,5 +92,43 @@ public class RetentionIndexCheckParameters extends SimpleParameterSet {
 
   public RetentionIndexCheckParameters() {
     super(column, rankByRi, penaltyWeight, window, usePredictedRi, requireLibraryRi);
+  }
+
+  /**
+   * Creates the parameters with every value set. A new parameter must be added here, so that all
+   * callers set it.
+   *
+   * @param column           the GC column class of the library RI values
+   * @param rankByRi         rank library compounds by their RI difference
+   * @param penaltyWeight    the RI penalty weight of the ranking
+   * @param window           the RI window (±) outside which matches are removed, or {@code null}
+   *                         to remove no match by RI ({@value #DEFAULT_WINDOW} is kept as value)
+   * @param usePredictedRi   rank compounds without a measured RI by their predicted RI
+   * @param requireLibraryRi remove library compounds without a measured RI
+   * @return the parameters
+   */
+  public static @NotNull RetentionIndexCheckParameters create(final @NotNull RIColumn column,
+      final boolean rankByRi, final double penaltyWeight, final @Nullable Double window,
+      final boolean usePredictedRi, final boolean requireLibraryRi) {
+    final RetentionIndexCheckParameters param = (RetentionIndexCheckParameters) new RetentionIndexCheckParameters().cloneParameterSet();
+    param.setParameter(RetentionIndexCheckParameters.column, column);
+    param.setParameter(RetentionIndexCheckParameters.rankByRi, rankByRi);
+    param.setParameter(RetentionIndexCheckParameters.penaltyWeight, penaltyWeight);
+    param.setParameter(RetentionIndexCheckParameters.window, window != null,
+        Objects.requireNonNullElse(window, DEFAULT_WINDOW));
+    param.setParameter(RetentionIndexCheckParameters.usePredictedRi, usePredictedRi);
+    param.setParameter(RetentionIndexCheckParameters.requireLibraryRi, requireLibraryRi);
+    return param;
+  }
+
+  /**
+   * Creates the parameters with the default values: rank by RI on the semi-standard non-polar
+   * column class with predicted values, and remove no match. This is the same RI use as
+   * {@link MzatlasRiSettings#DEFAULT}.
+   *
+   * @return the default parameters
+   */
+  public static @NotNull RetentionIndexCheckParameters createDefault() {
+    return create(RIColumn.SEMIPOLAR, true, DEFAULT_PENALTY_WEIGHT, null, true, false);
   }
 }
