@@ -134,7 +134,9 @@ public final class ParameterEstimators {
         bounds, WizardMassDetectorNoiseLevels::getMs1NoiseLevel, value -> {
       final double ms2Noise = RawDataParameterEstimation.estimateMs2NoiseLevel(value, type,
           ms2Edges, context.ms2AcquisitionMode());
-      return new WizardMassDetectorNoiseLevels(type, value, ms2Noise);
+      // decision: the MS2 level gets the precision of the MS1 level, a measured ZT Scan level
+      // would otherwise carry every digit of its quantile
+      return new WizardMassDetectorNoiseLevels(type, value, bounds.round(ms2Noise));
     });
 
     if (!factor && edges.length == 0) {
