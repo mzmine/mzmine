@@ -12,6 +12,7 @@
  *
  * The above copyright notice and this permission notice shall be
  * included in all copies or substantial portions of the Software.
+ *
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
  * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
  * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
@@ -61,20 +62,21 @@ private static final long serialVersionUID = 0L;
 
   public static final com.google.protobuf.Descriptors.Descriptor
       getDescriptor() {
-    return Clearcore2SampleDataGrpcContracts.internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentsRequest_descriptor;
+    return io.github.mzmine.modules.io.import_rawdata_wiff2.api.Clearcore2SampleDataGrpcContracts.internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentsRequest_descriptor;
   }
 
-  @Override
-  protected FieldAccessorTable
+  @java.lang.Override
+  protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internalGetFieldAccessorTable() {
-    return Clearcore2SampleDataGrpcContracts.internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentsRequest_fieldAccessorTable
+    return io.github.mzmine.modules.io.import_rawdata_wiff2.api.Clearcore2SampleDataGrpcContracts.internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentsRequest_fieldAccessorTable
         .ensureFieldAccessorsInitialized(
-            GetExperimentsRequest.class, Builder.class);
+            io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest.class,
+            io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest.Builder.class);
   }
 
   public static final int SAMPLEID_FIELD_NUMBER = 1;
   @SuppressWarnings("serial")
-  private volatile Object sampleId_ = "";
+  private volatile java.lang.Object sampleId_ = "";
   /**
    * <pre>
    * the id of the sample 
@@ -83,15 +85,15 @@ private static final long serialVersionUID = 0L;
    * <code>string SampleId = 1;</code>
    * @return The sampleId.
    */
-  @Override
-  public String getSampleId() {
-    Object ref = sampleId_;
-    if (ref instanceof String) {
-      return (String) ref;
+  @java.lang.Override
+  public java.lang.String getSampleId() {
+    java.lang.Object ref = sampleId_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
     } else {
       com.google.protobuf.ByteString bs = 
           (com.google.protobuf.ByteString) ref;
-      String s = bs.toStringUtf8();
+      java.lang.String s = bs.toStringUtf8();
       sampleId_ = s;
       return s;
     }
@@ -104,14 +106,13 @@ private static final long serialVersionUID = 0L;
    * <code>string SampleId = 1;</code>
    * @return The bytes for sampleId.
    */
-  @Override
+  @java.lang.Override
   public com.google.protobuf.ByteString
       getSampleIdBytes() {
-    Object ref = sampleId_;
-    if (ref instanceof String) {
+    java.lang.Object ref = sampleId_;
+    if (ref instanceof java.lang.String) {
       com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (String) ref);
+          com.google.protobuf.ByteString.copyFromUtf8((java.lang.String) ref);
       sampleId_ = b;
       return b;
     } else {
@@ -129,13 +130,31 @@ private static final long serialVersionUID = 0L;
    * <code>bool ReadDetailedParameters = 2;</code>
    * @return The readDetailedParameters.
    */
-  @Override
+  @java.lang.Override
   public boolean getReadDetailedParameters() {
     return readDetailedParameters_;
   }
 
+  public static final int ENABLEBULKLOADING_FIELD_NUMBER = 3;
+  private boolean enableBulkLoading_ = false;
+
+  /**
+   * <pre>
+   * indicates whether to enable bulk loading for all experiments in the sample.
+   * </pre>
+   *
+   * <code>bool EnableBulkLoading = 3;</code>
+   *
+   * @return The enableBulkLoading.
+   */
+  @java.lang.Override
+  public boolean getEnableBulkLoading() {
+    return enableBulkLoading_;
+  }
+
   private byte memoizedIsInitialized = -1;
-  @Override
+
+  @java.lang.Override
   public final boolean isInitialized() {
     byte isInitialized = memoizedIsInitialized;
     if (isInitialized == 1) return true;
@@ -145,7 +164,7 @@ private static final long serialVersionUID = 0L;
     return true;
   }
 
-  @Override
+  @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(sampleId_)) {
@@ -154,10 +173,13 @@ private static final long serialVersionUID = 0L;
     if (readDetailedParameters_ != false) {
       output.writeBool(2, readDetailedParameters_);
     }
+    if (enableBulkLoading_ != false) {
+      output.writeBool(3, enableBulkLoading_);
+    }
     getUnknownFields().writeTo(output);
   }
 
-  @Override
+  @java.lang.Override
   public int getSerializedSize() {
     int size = memoizedSize;
     if (size != -1) return size;
@@ -170,30 +192,36 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(2, readDetailedParameters_);
     }
+    if (enableBulkLoading_ != false) {
+      size += com.google.protobuf.CodedOutputStream.computeBoolSize(3, enableBulkLoading_);
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
   }
 
-  @Override
-  public boolean equals(final Object obj) {
+  @java.lang.Override
+  public boolean equals(final java.lang.Object obj) {
     if (obj == this) {
      return true;
     }
-    if (!(obj instanceof GetExperimentsRequest)) {
+    if (!(obj instanceof io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest)) {
       return super.equals(obj);
     }
-    GetExperimentsRequest other = (GetExperimentsRequest) obj;
+    io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest other = (io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest) obj;
 
     if (!getSampleId()
         .equals(other.getSampleId())) return false;
     if (getReadDetailedParameters()
         != other.getReadDetailedParameters()) return false;
+    if (getEnableBulkLoading() != other.getEnableBulkLoading()) {
+      return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
 
-  @Override
+  @java.lang.Override
   public int hashCode() {
     if (memoizedHashCode != 0) {
       return memoizedHashCode;
@@ -205,49 +233,60 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + READDETAILEDPARAMETERS_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getReadDetailedParameters());
+    hash = (37 * hash) + ENABLEBULKLOADING_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(getEnableBulkLoading());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
   }
 
-  public static GetExperimentsRequest parseFrom(
+  public static io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return PARSER.parseFrom(data);
   }
-  public static GetExperimentsRequest parseFrom(
+
+  public static io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest parseFrom(
       java.nio.ByteBuffer data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return PARSER.parseFrom(data, extensionRegistry);
   }
-  public static GetExperimentsRequest parseFrom(
+
+  public static io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest parseFrom(
       com.google.protobuf.ByteString data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return PARSER.parseFrom(data);
   }
-  public static GetExperimentsRequest parseFrom(
+
+  public static io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest parseFrom(
       com.google.protobuf.ByteString data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return PARSER.parseFrom(data, extensionRegistry);
   }
-  public static GetExperimentsRequest parseFrom(byte[] data)
+
+  public static io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest parseFrom(
+      byte[] data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return PARSER.parseFrom(data);
   }
-  public static GetExperimentsRequest parseFrom(
+
+  public static io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest parseFrom(
       byte[] data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return PARSER.parseFrom(data, extensionRegistry);
   }
-  public static GetExperimentsRequest parseFrom(java.io.InputStream input)
+
+  public static io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest parseFrom(
+      java.io.InputStream input)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessage
         .parseWithIOException(PARSER, input);
   }
-  public static GetExperimentsRequest parseFrom(
+
+  public static io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest parseFrom(
       java.io.InputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
@@ -255,26 +294,29 @@ private static final long serialVersionUID = 0L;
         .parseWithIOException(PARSER, input, extensionRegistry);
   }
 
-  public static GetExperimentsRequest parseDelimitedFrom(java.io.InputStream input)
+  public static io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest parseDelimitedFrom(
+      java.io.InputStream input)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessage
         .parseDelimitedWithIOException(PARSER, input);
   }
 
-  public static GetExperimentsRequest parseDelimitedFrom(
+  public static io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest parseDelimitedFrom(
       java.io.InputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessage
         .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
   }
-  public static GetExperimentsRequest parseFrom(
+
+  public static io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest parseFrom(
       com.google.protobuf.CodedInputStream input)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessage
         .parseWithIOException(PARSER, input);
   }
-  public static GetExperimentsRequest parseFrom(
+
+  public static io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest parseFrom(
       com.google.protobuf.CodedInputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
@@ -282,23 +324,25 @@ private static final long serialVersionUID = 0L;
         .parseWithIOException(PARSER, input, extensionRegistry);
   }
 
-  @Override
+  @java.lang.Override
   public Builder newBuilderForType() { return newBuilder(); }
   public static Builder newBuilder() {
     return DEFAULT_INSTANCE.toBuilder();
   }
-  public static Builder newBuilder(GetExperimentsRequest prototype) {
+
+  public static Builder newBuilder(
+      io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest prototype) {
     return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
   }
-  @Override
+
+  @java.lang.Override
   public Builder toBuilder() {
     return this == DEFAULT_INSTANCE
         ? new Builder() : new Builder().mergeFrom(this);
   }
 
-  @Override
-  protected Builder newBuilderForType(
-      BuilderParent parent) {
+  @java.lang.Override
+  protected Builder newBuilderForType(com.google.protobuf.GeneratedMessage.BuilderParent parent) {
     Builder builder = new Builder(parent);
     return builder;
   }
@@ -312,18 +356,19 @@ private static final long serialVersionUID = 0L;
   public static final class Builder extends
       com.google.protobuf.GeneratedMessage.Builder<Builder> implements
       // @@protoc_insertion_point(builder_implements:Clearcore2.SampleData.DataAccessApi.V002.GetExperimentsRequest)
-      GetExperimentsRequestOrBuilder {
+      io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequestOrBuilder {
     public static final com.google.protobuf.Descriptors.Descriptor
         getDescriptor() {
-      return Clearcore2SampleDataGrpcContracts.internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentsRequest_descriptor;
+      return io.github.mzmine.modules.io.import_rawdata_wiff2.api.Clearcore2SampleDataGrpcContracts.internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentsRequest_descriptor;
     }
 
-    @Override
-    protected FieldAccessorTable
+    @java.lang.Override
+    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
         internalGetFieldAccessorTable() {
-      return Clearcore2SampleDataGrpcContracts.internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentsRequest_fieldAccessorTable
+      return io.github.mzmine.modules.io.import_rawdata_wiff2.api.Clearcore2SampleDataGrpcContracts.internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentsRequest_fieldAccessorTable
           .ensureFieldAccessorsInitialized(
-              GetExperimentsRequest.class, Builder.class);
+              io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest.class,
+              io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest.Builder.class);
     }
 
     // Construct using io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest.newBuilder()
@@ -331,49 +376,52 @@ private static final long serialVersionUID = 0L;
 
     }
 
-    private Builder(
-        BuilderParent parent) {
+    private Builder(com.google.protobuf.GeneratedMessage.BuilderParent parent) {
       super(parent);
 
     }
-    @Override
+
+    @java.lang.Override
     public Builder clear() {
       super.clear();
       bitField0_ = 0;
       sampleId_ = "";
       readDetailedParameters_ = false;
+      enableBulkLoading_ = false;
       return this;
     }
 
-    @Override
+    @java.lang.Override
     public com.google.protobuf.Descriptors.Descriptor
         getDescriptorForType() {
-      return Clearcore2SampleDataGrpcContracts.internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentsRequest_descriptor;
+      return io.github.mzmine.modules.io.import_rawdata_wiff2.api.Clearcore2SampleDataGrpcContracts.internal_static_Clearcore2_SampleData_DataAccessApi_V002_GetExperimentsRequest_descriptor;
     }
 
-    @Override
-    public GetExperimentsRequest getDefaultInstanceForType() {
-      return GetExperimentsRequest.getDefaultInstance();
+    @java.lang.Override
+    public io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest getDefaultInstanceForType() {
+      return io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest.getDefaultInstance();
     }
 
-    @Override
-    public GetExperimentsRequest build() {
-      GetExperimentsRequest result = buildPartial();
+    @java.lang.Override
+    public io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest build() {
+      io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest result = buildPartial();
       if (!result.isInitialized()) {
         throw newUninitializedMessageException(result);
       }
       return result;
     }
 
-    @Override
-    public GetExperimentsRequest buildPartial() {
-      GetExperimentsRequest result = new GetExperimentsRequest(this);
+    @java.lang.Override
+    public io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest buildPartial() {
+      io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest result = new io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest(
+          this);
       if (bitField0_ != 0) { buildPartial0(result); }
       onBuilt();
       return result;
     }
 
-    private void buildPartial0(GetExperimentsRequest result) {
+    private void buildPartial0(
+        io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest result) {
       int from_bitField0_ = bitField0_;
       if (((from_bitField0_ & 0x00000001) != 0)) {
         result.sampleId_ = sampleId_;
@@ -381,20 +429,28 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000002) != 0)) {
         result.readDetailedParameters_ = readDetailedParameters_;
       }
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.enableBulkLoading_ = enableBulkLoading_;
+      }
     }
 
-    @Override
+    @java.lang.Override
     public Builder mergeFrom(com.google.protobuf.Message other) {
-      if (other instanceof GetExperimentsRequest) {
-        return mergeFrom((GetExperimentsRequest)other);
+      if (other instanceof io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest) {
+        return mergeFrom(
+            (io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest) other);
       } else {
         super.mergeFrom(other);
         return this;
       }
     }
 
-    public Builder mergeFrom(GetExperimentsRequest other) {
-      if (other == GetExperimentsRequest.getDefaultInstance()) return this;
+    public Builder mergeFrom(
+        io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest other) {
+      if (other
+          == io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest.getDefaultInstance()) {
+        return this;
+      }
       if (!other.getSampleId().isEmpty()) {
         sampleId_ = other.sampleId_;
         bitField0_ |= 0x00000001;
@@ -403,23 +459,26 @@ private static final long serialVersionUID = 0L;
       if (other.getReadDetailedParameters() != false) {
         setReadDetailedParameters(other.getReadDetailedParameters());
       }
+      if (other.getEnableBulkLoading() != false) {
+        setEnableBulkLoading(other.getEnableBulkLoading());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
     }
 
-    @Override
+    @java.lang.Override
     public final boolean isInitialized() {
       return true;
     }
 
-    @Override
+    @java.lang.Override
     public Builder mergeFrom(
         com.google.protobuf.CodedInputStream input,
         com.google.protobuf.ExtensionRegistryLite extensionRegistry)
         throws java.io.IOException {
       if (extensionRegistry == null) {
-        throw new NullPointerException();
+        throw new java.lang.NullPointerException();
       }
       try {
         boolean done = false;
@@ -439,6 +498,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 16
+            case 24: {
+              enableBulkLoading_ = input.readBool();
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 24
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -456,7 +520,7 @@ private static final long serialVersionUID = 0L;
     }
     private int bitField0_;
 
-    private Object sampleId_ = "";
+    private java.lang.Object sampleId_ = "";
     /**
      * <pre>
      * the id of the sample 
@@ -465,16 +529,16 @@ private static final long serialVersionUID = 0L;
      * <code>string SampleId = 1;</code>
      * @return The sampleId.
      */
-    public String getSampleId() {
-      Object ref = sampleId_;
-      if (!(ref instanceof String)) {
+    public java.lang.String getSampleId() {
+      java.lang.Object ref = sampleId_;
+      if (!(ref instanceof java.lang.String)) {
         com.google.protobuf.ByteString bs =
             (com.google.protobuf.ByteString) ref;
-        String s = bs.toStringUtf8();
+        java.lang.String s = bs.toStringUtf8();
         sampleId_ = s;
         return s;
       } else {
-        return (String) ref;
+        return (java.lang.String) ref;
       }
     }
     /**
@@ -487,11 +551,10 @@ private static final long serialVersionUID = 0L;
      */
     public com.google.protobuf.ByteString
         getSampleIdBytes() {
-      Object ref = sampleId_;
+      java.lang.Object ref = sampleId_;
       if (ref instanceof String) {
         com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (String) ref);
+            com.google.protobuf.ByteString.copyFromUtf8((java.lang.String) ref);
         sampleId_ = b;
         return b;
       } else {
@@ -507,8 +570,7 @@ private static final long serialVersionUID = 0L;
      * @param value The sampleId to set.
      * @return This builder for chaining.
      */
-    public Builder setSampleId(
-        String value) {
+    public Builder setSampleId(java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       sampleId_ = value;
       bitField0_ |= 0x00000001;
@@ -557,7 +619,7 @@ private static final long serialVersionUID = 0L;
      * <code>bool ReadDetailedParameters = 2;</code>
      * @return The readDetailedParameters.
      */
-    @Override
+    @java.lang.Override
     public boolean getReadDetailedParameters() {
       return readDetailedParameters_;
     }
@@ -592,22 +654,73 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
+    private boolean enableBulkLoading_;
+
+    /**
+     * <pre>
+     * indicates whether to enable bulk loading for all experiments in the sample.
+     * </pre>
+     *
+     * <code>bool EnableBulkLoading = 3;</code>
+     *
+     * @return The enableBulkLoading.
+     */
+    @java.lang.Override
+    public boolean getEnableBulkLoading() {
+      return enableBulkLoading_;
+    }
+
+    /**
+     * <pre>
+     * indicates whether to enable bulk loading for all experiments in the sample.
+     * </pre>
+     *
+     * <code>bool EnableBulkLoading = 3;</code>
+     *
+     * @param value The enableBulkLoading to set.
+     * @return This builder for chaining.
+     */
+    public Builder setEnableBulkLoading(boolean value) {
+
+      enableBulkLoading_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * indicates whether to enable bulk loading for all experiments in the sample.
+     * </pre>
+     *
+     * <code>bool EnableBulkLoading = 3;</code>
+     *
+     * @return This builder for chaining.
+     */
+    public Builder clearEnableBulkLoading() {
+      bitField0_ = (bitField0_ & ~0x00000004);
+      enableBulkLoading_ = false;
+      onChanged();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:Clearcore2.SampleData.DataAccessApi.V002.GetExperimentsRequest)
   }
 
   // @@protoc_insertion_point(class_scope:Clearcore2.SampleData.DataAccessApi.V002.GetExperimentsRequest)
-  private static final GetExperimentsRequest DEFAULT_INSTANCE;
+  private static final io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest DEFAULT_INSTANCE;
+
   static {
-    DEFAULT_INSTANCE = new GetExperimentsRequest();
+    DEFAULT_INSTANCE = new io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest();
   }
 
-  public static GetExperimentsRequest getDefaultInstance() {
+  public static io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest getDefaultInstance() {
     return DEFAULT_INSTANCE;
   }
 
   private static final com.google.protobuf.Parser<GetExperimentsRequest>
       PARSER = new com.google.protobuf.AbstractParser<GetExperimentsRequest>() {
-    @Override
+    @java.lang.Override
     public GetExperimentsRequest parsePartialFrom(
         com.google.protobuf.CodedInputStream input,
         com.google.protobuf.ExtensionRegistryLite extensionRegistry)
@@ -631,13 +744,13 @@ private static final long serialVersionUID = 0L;
     return PARSER;
   }
 
-  @Override
+  @java.lang.Override
   public com.google.protobuf.Parser<GetExperimentsRequest> getParserForType() {
     return PARSER;
   }
 
-  @Override
-  public GetExperimentsRequest getDefaultInstanceForType() {
+  @java.lang.Override
+  public io.github.mzmine.modules.io.import_rawdata_wiff2.api.GetExperimentsRequest getDefaultInstanceForType() {
     return DEFAULT_INSTANCE;
   }
 
