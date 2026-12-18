@@ -49,8 +49,8 @@ import io.github.mzmine.datamodel.features.types.modifiers.GraphicalColumType;
 import io.github.mzmine.datamodel.features.types.numbers.IDType;
 import io.github.mzmine.datamodel.features.types.tasks.NodeGenerationThread;
 import io.github.mzmine.main.MZmineCore;
-import io.github.mzmine.modules.io.projectload.CachedIMSFrame;
 import io.github.mzmine.modules.dataprocessing.norm_intensity.NormalizationRowIdentity;
+import io.github.mzmine.modules.io.projectload.CachedIMSFrame;
 import io.github.mzmine.modules.io.projectload.CachedIMSRawDataFile;
 import io.github.mzmine.project.impl.ProjectChangeEvent;
 import io.github.mzmine.util.DataTypeUtils;
@@ -323,7 +323,7 @@ public class ModularFeatureList implements FeatureList {
     this.nameProperty = name;
 
     final MZmineProject project = getProject();
-    if (project != null) {
+    if (project != null && project.getCurrentFeatureLists().contains(this)) {
       project.fireFeatureListsChangeEvent(List.of(this), ProjectChangeEvent.Type.RENAMED);
     }
     return nameProperty;

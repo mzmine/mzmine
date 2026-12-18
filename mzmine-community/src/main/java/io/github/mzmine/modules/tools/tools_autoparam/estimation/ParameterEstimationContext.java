@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.tools.tools_autoparam.estimation;
 
+import io.github.mzmine.datamodel.AcquisitionMode;
 import io.github.mzmine.modules.tools.batchwizard.WizardPart;
 import io.github.mzmine.modules.tools.batchwizard.WizardSequence;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.MassDetectorWizardOptions;
@@ -32,10 +33,13 @@ import io.github.mzmine.modules.tools.batchwizard.subparameters.MassSpectrometer
 import io.github.mzmine.modules.tools.batchwizard.subparameters.WizardStepParameters;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.custom_parameters.WizardMassDetectorNoiseLevels;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.MassSpectrometerWizardParameterFactory;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.workflows.WorkflowDIA;
 import io.github.mzmine.modules.tools.tools_autoparam.preclassification.PreclassificationParameters;
 import io.github.mzmine.modules.tools.tools_autoparam.statistics.RawDataParameterEstimation;
+import io.github.mzmine.modules.tools.tools_autoparam.statistics.RawDataPreparation;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.UserParameter;
+import java.util.Arrays;
 import java.util.function.Predicate;
 import java.util.logging.Logger;
 import org.jetbrains.annotations.NotNull;
@@ -56,14 +60,83 @@ public final class ParameterEstimationContext {
    * {@link PreclassificationParameters}.
    */
   private final @NotNull ParameterSet preclassification;
+  /**
+   * Edge intensities of the isotope traces in the MS2 scans of the DIA isolation windows with the
+   * highest TIC, see {@link RawDataPreparation#computeMs2WindowStatistics}. Empty if not measured.
+   */
+  private final double @NotNull [] ms2EdgeIntensities;
+  /**
+   * The DIA acquisition mode the MS2 edges were measured in, decides how the MS2 noise level is
+   * derived from them. {@link AcquisitionMode#DDA_OR_MS1_ONLY} if not measured.
+   */
+  private final @NotNull AcquisitionMode ms2AcquisitionMode;
 
   private ParameterEstimationContext(@NotNull RawDataAnalysis analysis,
       @NotNull WizardSequence sequence, @NotNull PresetSelection presetSelection,
       @NotNull ParameterSet preclassification) {
-    this.analysis = analysis.forSequence(sequence);
+    this(analysis.forSequence(sequence), sequence, presetSelection, preclassification,
+        new double[0], AcquisitionMode.DDA_OR_MS1_ONLY);
+  }
+
+  /**
+   * @param analysis already adapted to the sequence, see {@link RawDataAnalysis#forSequence}
+   */
+  private ParameterEstimationContext(@NotNull RawDataAnalysis analysis,
+      @NotNull WizardSequence sequence, @NotNull PresetSelection presetSelection,
+      @NotNull ParameterSet preclassification, double @NotNull [] ms2EdgeIntensities,
+      @NotNull AcquisitionMode ms2AcquisitionMode) {
+    this.analysis = analysis;
     this.sequence = sequence;
     this.presetSelection = presetSelection;
     this.preclassification = preclassification;
+    this.ms2EdgeIntensities = Arrays.stream(ms2EdgeIntensities).filter(Double::isFinite)
+        .filter(value -> value > 0d).sorted().toArray();
+    this.ms2AcquisitionMode = ms2AcquisitionMode;
+  }
+
+  /**
+   * @param ms2EdgeIntensities edge intensities of the isotope traces in the MS2 scans of the DIA
+   *                           isolation windows with the highest TIC per file
+   * @param ms2AcquisitionMode the DIA acquisition mode of the measured files
+   * @return a copy of this context with the MS2 measurements
+   */
+  public @NotNull ParameterEstimationContext withMs2EdgeIntensities(
+      double @NotNull [] ms2EdgeIntensities, @NotNull AcquisitionMode ms2AcquisitionMode) {
+    return new ParameterEstimationContext(analysis, sequence, presetSelection, preclassification,
+        ms2EdgeIntensities, ms2AcquisitionMode);
+  }
+
+  /**
+   * @return the sorted positive MS2 edge intensities, empty if the MS2 noise was not measured
+   */
+  public double @NotNull [] ms2EdgeIntensities() {
+    return ms2EdgeIntensities.clone();
+  }
+
+  /**
+   * @return the DIA acquisition mode the MS2 edges were measured in,
+   * {@link AcquisitionMode#DDA_OR_MS1_ONLY} if not measured
+   */
+  public @NotNull AcquisitionMode ms2AcquisitionMode() {
+    return ms2AcquisitionMode;
+  }
+
+  /**
+   * @return true if the MS2 noise level is measured from the MS2 edges instead of derived from the
+   * MS1 noise level, see
+   * {@link io.github.mzmine.modules.tools.tools_autoparam.statistics.RawDataParameterEstimation#estimateMs2NoiseLevel}
+   */
+  public boolean isMs2NoiseMeasured() {
+    // the edges are only measured for absolute noise levels, see WizardParameterEstimationResult
+    return ms2EdgeIntensities.length > 0 && ms2AcquisitionMode == AcquisitionMode.ZTSCAN;
+  }
+
+  /**
+   * @return true if the sequence uses the DIA workflow
+   */
+  public boolean isDiaWorkflow() {
+    return sequence.get(WizardPart.WORKFLOW).map(WizardStepParameters::getFactory)
+        .filter(WorkflowDIA.class::isInstance).isPresent();
   }
 
   /**

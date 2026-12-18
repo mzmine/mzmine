@@ -31,15 +31,15 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-class DiaSlidingMzParametersTest {
+class ZtScanDiaParametersTest {
 
   @Test
   void parameterCheckRequiresRegisteredLogic() {
-    DiaSlidingMzModule.registerLogic(null);
+    ZtScanDiaModule.registerLogic(null);
     final List<String> errors = new ArrayList<>();
-    final boolean ok = new DiaSlidingMzParameters().cloneParameterSet()
+    final boolean ok = new ZtScanDiaParameters().cloneParameterSet()
         .checkParameterValues(ProjectService.getProject(), errors, true);
     Assertions.assertFalse(ok);
-    Assertions.assertTrue(errors.contains(DiaSlidingMzModule.PRO_REQUIRED), errors.toString());
+    Assertions.assertTrue(errors.contains(ZtScanDiaModule.PRO_REQUIRED), errors.toString());
   }
 }

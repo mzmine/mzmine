@@ -397,8 +397,14 @@ public class ProjectOpeningTask extends AbstractTask implements ProjectResultTas
       try {
         Thread.sleep(50);
       } catch (InterruptedException e) {
-        e.printStackTrace();
+        // interrupted exception not worth logging
       }
+    }
+    // isCanceled() is also true for ERROR, so the loop above does not report the error
+    if (task.getStatus() == TaskStatus.ERROR) {
+      logger.log(Level.SEVERE, "Error while importing feature lists from project.",
+          task.getErrorMessage());
+      throw new IllegalStateException(task.getErrorMessage());
     }
   }
 

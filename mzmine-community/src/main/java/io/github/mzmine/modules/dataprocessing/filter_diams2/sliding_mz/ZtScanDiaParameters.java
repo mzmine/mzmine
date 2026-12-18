@@ -26,53 +26,88 @@
 package io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz;
 
 import io.github.mzmine.datamodel.MZmineProject;
+import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaCorrelationOptions;
 import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.ParameterUtils;
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
+import io.github.mzmine.parameters.parametertypes.DoubleParameter;
 import io.github.mzmine.parameters.parametertypes.submodules.ModuleOptionsEnumComboParameter;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 
-public class DiaSlidingMzParameters extends SimpleParameterSet {
+public class ZtScanDiaParameters extends SimpleParameterSet {
 
-  public static final ModuleOptionsEnumComboParameter<DiaCorrelationOptions> pregrouping =
-      createPregroupingParameter();
+  public static final DoubleParameter minFragmentIntensity = new DoubleParameter(
+      "Minimum fragment intensity",
+      "Minimum intensity of fragment ions to be considered. Also applied to the selected pre-grouping.",
+      ConfigService.getGuiFormats().intensityFormat(), 1E3, 0d, Double.POSITIVE_INFINITY);
 
-  /** @return the pre-grouping options and their mode-specific editor parameters */
+  public static final ModuleOptionsEnumComboParameter<DiaCorrelationOptions> pregrouping = createPregroupingParameter();
+
+  /**
+   * @return the pre-grouping options and their mode-specific editor parameters
+   */
   private static @NotNull ModuleOptionsEnumComboParameter<DiaCorrelationOptions> createPregroupingParameter() {
-    final var options = new EnumMap<DiaCorrelationOptions, ParameterSet>(DiaCorrelationOptions.class);
-    final var rt = new SlidingRtPregroupingParameters().cloneParameterSet();
+    final var options = new EnumMap<DiaCorrelationOptions, ParameterSet>(
+        DiaCorrelationOptions.class);
+    final var rt = new ZtScanDiaRtPregroupingParameters().cloneParameterSet();
     ParameterUtils.copyParameters(DiaCorrelationOptions.RT_CORRELATION.getModuleParameters(), rt);
     options.put(DiaCorrelationOptions.RT_CORRELATION, rt);
-    options.put(DiaCorrelationOptions.NO_CORRELATION, DiaCorrelationOptions.NO_CORRELATION.getModuleParameters());
+    options.put(DiaCorrelationOptions.NO_CORRELATION,
+        DiaCorrelationOptions.NO_CORRELATION.getModuleParameters());
     return new ModuleOptionsEnumComboParameter<>("Pre-grouping",
         "Select the algorithm you want to use to pair pseudo-MS2 spectra.\n%s".formatted(
-            DiaCorrelationOptions.getDescriptions()), DiaCorrelationOptions.RT_CORRELATION, options, true);
+            DiaCorrelationOptions.getDescriptions()), DiaCorrelationOptions.RT_CORRELATION, options,
+        true);
   }
 
-  public DiaSlidingMzParameters() {
-    super(pregrouping);
+  public ZtScanDiaParameters() {
+    super(
+        "https://mzmine.github.io/mzmine_documentation/latest/module_docs/filter_diams2/dia_pseudo_ms2_builder.html#zt-scan-dia-deconvolution",
+        minFragmentIntensity, pregrouping);
   }
 
-  /** {@inheritDoc} */
+  /**
+   * Sets every parameter with RT correlation pre-grouping, add new parameters here so all callers
+   * set them.
+   *
+   * @param minFragmentIntensity minimum intensity of fragment candidates, also used by the
+   *                             pre-grouping
+   * @param rtPregrouping        the RT correlation pre-grouping
+   * @return parameters with all values set
+   */
+  public static @NotNull ZtScanDiaParameters create(final double minFragmentIntensity,
+      @NotNull final ZtScanDiaRtPregroupingParameters rtPregrouping) {
+    final ZtScanDiaParameters params = (ZtScanDiaParameters) new ZtScanDiaParameters().cloneParameterSet();
+    params.setParameter(ZtScanDiaParameters.minFragmentIntensity, minFragmentIntensity);
+    params.getParameter(ZtScanDiaParameters.pregrouping)
+        .setValue(DiaCorrelationOptions.RT_CORRELATION, rtPregrouping);
+    return params;
+  }
+
+  /**
+   * {@inheritDoc}
+   */
   @Override
   public boolean checkParameterValues(final @NotNull MZmineProject project,
       final @NotNull Collection<String> errorMessages,
       final boolean skipRawDataAndFeatureListParameters) {
     final boolean ok = super.checkParameterValues(project, errorMessages,
         skipRawDataAndFeatureListParameters);
-    if (!DiaSlidingMzModule.isLogicAvailable()) {
-      errorMessages.add(DiaSlidingMzModule.PRO_REQUIRED);
+    if (!ZtScanDiaModule.isLogicAvailable()) {
+      errorMessages.add(ZtScanDiaModule.PRO_REQUIRED);
       return false;
     }
     return ok;
   }
 
-  /** {@inheritDoc} */
+  /**
+   * {@inheritDoc}
+   */
   @Override
   public @NotNull Map<String, Parameter<?>> getNameParameterMap() {
     final var names = super.getNameParameterMap();
@@ -82,13 +117,16 @@ public class DiaSlidingMzParameters extends SimpleParameterSet {
     return names;
   }
 
-  /** {@inheritDoc} */
+  /**
+   * {@inheritDoc}
+   */
   @Override
   public void handleLoadedParameters(final @NotNull Map<String, Parameter<?>> loadedParams,
       final int version) {
     super.handleLoadedParameters(loadedParams, version);
-    final var rescue = SlidingRtPregroupingParameters.fragmentRescue;
-    final var rt = getParameter(pregrouping).getEmbeddedParameters(DiaCorrelationOptions.RT_CORRELATION);
+    final var rescue = ZtScanDiaRtPregroupingParameters.fragmentRescue;
+    final var rt = getParameter(pregrouping).getEmbeddedParameters(
+        DiaCorrelationOptions.RT_CORRELATION);
     if (loadedParams.get(rescue.getName()) instanceof FragmentRescueParameter legacy) {
       rt.setParameter(rescue, legacy.getValue());
     } else if (!loadedParams.containsKey(pregrouping.getName())) {

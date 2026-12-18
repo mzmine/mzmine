@@ -79,13 +79,14 @@ public final class ParameterEstimators {
     if (heights.length == 0) {
       return new ParameterEstimate<>(
           context.preset(WizardPart.MS, MassSpectrometerWizardParameters.minimumFeatureHeight),
-          ValueOrigin.PRESET_DEFAULT, new DoubleSearchDomain(100d, 1E8d, SearchScale.LOGARITHMIC),
+          ValueOrigin.PRESET_DEFAULT, new DoubleSearchDomain(100d, 1E8d, SearchScale.LOGARITHMIC,
+              DoubleSearchDomain.INTENSITY_PATTERN),
           NO_ISOTOPES);
     }
     return new ParameterEstimate<>(RawDataParameterEstimation.estimateMinHeight(heights),
         ValueOrigin.RAW_DATA,
         new DoubleSearchDomain(quantile(heights, 0.05), quantile(heights, 0.95),
-            SearchScale.LOGARITHMIC));
+            SearchScale.LOGARITHMIC, DoubleSearchDomain.INTENSITY_PATTERN));
   }
 
   public static @NotNull ParameterEstimate<RTTolerance> chromatographicFwhm(
@@ -120,12 +121,24 @@ public final class ParameterEstimators {
     final MassDetectorWizardOptions type = context.massDetectorType();
     final double[] edges = context.analysis().edgeIntensities();
     final boolean factor = type == MassDetectorWizardOptions.FACTOR_OF_LOWEST_SIGNAL;
-    final DoubleSearchDomain bounds = factor ? new DoubleSearchDomain(3d, 15d, SearchScale.LINEAR)
+    final DoubleSearchDomain bounds = factor
+        ? new DoubleSearchDomain(3d, 15d, SearchScale.LINEAR, "0.0")
         : new DoubleSearchDomain(edges.length == 0 ? 10d : quantile(edges, 0.05),
-            edges.length == 0 ? 1E6d : quantile(edges, 0.95), SearchScale.LOGARITHMIC);
+            edges.length == 0 ? 1E6d : quantile(edges, 0.95), SearchScale.LOGARITHMIC,
+            DoubleSearchDomain.INTENSITY_PATTERN);
+
+    // a measured MS2 noise level stays fixed while the MS1 noise level is optimized, as
+    // no metric scores MS2 spectra
+    final double[] ms2Edges = context.ms2EdgeIntensities();
     final MappedSearchDomain<WizardMassDetectorNoiseLevels> domain = new MappedSearchDomain<>(
-        bounds, WizardMassDetectorNoiseLevels::getMs1NoiseLevel,
-        value -> new WizardMassDetectorNoiseLevels(type, value, value / 2.5));
+        bounds, WizardMassDetectorNoiseLevels::getMs1NoiseLevel, value -> {
+      final double ms2Noise = RawDataParameterEstimation.estimateMs2NoiseLevel(value, type,
+          ms2Edges, context.ms2AcquisitionMode());
+      // decision: the MS2 level gets the precision of the MS1 level, a measured ZT Scan level
+      // would otherwise carry every digit of its quantile
+      return new WizardMassDetectorNoiseLevels(type, value, bounds.round(ms2Noise));
+    });
+
     if (!factor && edges.length == 0) {
       return new ParameterEstimate<>(
           context.preset(WizardPart.MS, MassSpectrometerWizardParameters.massDetectorOption),
@@ -199,8 +212,14 @@ public final class ParameterEstimators {
       return new InterSampleRtStatistics(deviations, Double.NaN, Double.NaN, Double.NaN);
     }
     // decision: retain the 98th-percentile estimate and twice-maximum search headroom.
-    return new InterSampleRtStatistics(deviations, (float) quantile(deviations, 0.98),
-        (float) quantile(deviations, 0d), (float) quantile(deviations, 1d) * 2d);
+    final double lower = (float) quantile(deviations, 0d);
+    final double upper = (float) quantile(deviations, 1d) * 2d;
+    // the estimate as the wizard applies it, so the chart marks the applied tolerance
+    final MappedSearchDomain<RTTolerance> domain = rtDomain(lower, upper);
+    final RTTolerance estimate = domain.constrain(
+        domain.round(minutes((float) quantile(deviations, 0.98))));
+    return new InterSampleRtStatistics(deviations,
+        Double.parseDouble(Float.toString(estimate.getToleranceInMinutes())), lower, upper);
   }
 
   public static @NotNull ParameterEstimate<Boolean> rtCorrection(
@@ -301,10 +320,10 @@ public final class ParameterEstimators {
     final IonMobilityWizardParameterFactory factory = (IonMobilityWizardParameterFactory) context.sequence()
         .get(WizardPart.IMS).orElseThrow().getFactory();
     final DoubleSearchDomain domain = switch (factory) {
-      case TIMS -> new DoubleSearchDomain(0.003, 0.02, SearchScale.LINEAR);
-      case IMS -> new DoubleSearchDomain(0.01, 5, SearchScale.LINEAR);
-      case DTIMS, TWIMS -> new DoubleSearchDomain(0.1, 5, SearchScale.LINEAR);
-      case SLIM -> new DoubleSearchDomain(1, 20, SearchScale.LINEAR);
+      case TIMS -> new DoubleSearchDomain(0.003, 0.02, SearchScale.LINEAR, "0.0000");
+      case IMS -> new DoubleSearchDomain(0.01, 5, SearchScale.LINEAR, "0.000");
+      case DTIMS, TWIMS -> new DoubleSearchDomain(0.1, 5, SearchScale.LINEAR, "0.00");
+      case SLIM -> new DoubleSearchDomain(1, 20, SearchScale.LINEAR, "0.0");
       case NO_IMS -> throw new IllegalArgumentException("Mobility requires an IMS preset");
     };
     return new ParameterEstimate<>(
@@ -321,11 +340,16 @@ public final class ParameterEstimators {
   }
 
   /**
-   * Search coordinates are minutes; values retain their unit.
+   * Search coordinates are minutes; values retain their unit. Estimates and candidates are rounded
+   * to 0.001 min (0.06 s).
    */
   private static @NotNull MappedSearchDomain<RTTolerance> rtDomain(double lower, double upper) {
-    return new MappedSearchDomain<>(new DoubleSearchDomain(lower, upper, SearchScale.LINEAR),
-        RTTolerance::getToleranceInMinutes, ParameterEstimators::minutes, RTTolerance::toString);
+    // the float's shortest decimal, widening it directly rounds 0.0255f (0.025499...) down
+    return new MappedSearchDomain<>(
+        new DoubleSearchDomain(lower, upper, SearchScale.LINEAR,
+            DoubleSearchDomain.RT_MINUTES_PATTERN),
+        value -> Double.parseDouble(Float.toString(value.getToleranceInMinutes())),
+        ParameterEstimators::minutes, RTTolerance::toString);
   }
 
   public static @Nullable MZTolerance estimateSampleToSampleMzTolerance(

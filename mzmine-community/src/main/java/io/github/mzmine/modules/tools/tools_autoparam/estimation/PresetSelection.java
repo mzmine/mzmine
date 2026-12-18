@@ -25,11 +25,15 @@
 
 package io.github.mzmine.modules.tools.tools_autoparam.estimation;
 
+import io.github.mzmine.datamodel.AcquisitionMode;
 import io.github.mzmine.datamodel.IMSRawDataFile;
 import io.github.mzmine.datamodel.MobilityType;
 import io.github.mzmine.datamodel.RawDataFile;
+import io.github.mzmine.datamodel.features.rawfiletypes.AcquisitionModeType;
 import io.github.mzmine.main.ConfigService;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.auto.AcquisitionModeClassifier;
 import io.github.mzmine.modules.tools.batchwizard.WizardPart;
+import io.github.mzmine.modules.tools.batchwizard.WizardPartFilter;
 import io.github.mzmine.modules.tools.batchwizard.WizardSequence;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.IonInterfaceHplcWizardParameters;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.WizardStepParameters;
@@ -38,6 +42,9 @@ import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.IonIte
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.IonMobilityWizardParameterFactory;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.MassSpectrometerWizardParameterFactory;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.WizardParameterFactory;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.WorkflowWizardParameterFactory;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.workflows.WorkflowDDA;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.workflows.WorkflowDIA;
 import io.github.mzmine.modules.tools.tools_autoparam.statistics.AutoParamTask;
 import io.github.mzmine.modules.tools.tools_autoparam.statistics.DataFileStatistics;
 import io.github.mzmine.modules.tools.tools_autoparam.statistics.MzToleranceSearchOptions;
@@ -55,7 +62,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Ion interface, ion mobility and mass spectrometer presets that fit the raw data better than the
+ * Ion interface, ion mobility, mass spectrometer and workflow presets that fit the raw data better than the
  * presets selected in the wizard. Applied before the parameters are estimated, so the estimates and
  * the optimizer start from the defaults of the fitting presets.
  *
@@ -99,7 +106,7 @@ public record PresetSelection(@NotNull List<PresetChange> changes) {
    */
   public static @NotNull PresetSelection select(@NotNull RawDataAnalysis analysis,
       @NotNull WizardSequence sequence) {
-    final List<PresetChange> changes = new ArrayList<>(3);
+    final List<PresetChange> changes = new ArrayList<>(4);
     // each part is selected for the presets the previous parts switch to, as they limit each other
     final PresetChange ionInterface = selectIonInterface(analysis, sequence);
     if (ionInterface != null) {
@@ -129,7 +136,80 @@ public record PresetSelection(@NotNull List<PresetChange> changes) {
     if (massSpectrometer != null) {
       changes.add(massSpectrometer);
     }
+    final PresetChange workflow = selectWorkflow(analysis, sequence, newIonInterface);
+    if (workflow != null) {
+      changes.add(workflow);
+    }
     return changes.isEmpty() ? NONE : new PresetSelection(changes);
+  }
+
+  /**
+   * Switches between the DDA and the DIA workflow by the acquisition mode of the files, see
+   * {@link AcquisitionModeType}.
+   *
+   * @param ionInterface the ion interface preset after its own switch, limits the workflows
+   * @return the workflow change, null if the workflow fits or is neither DDA nor DIA
+   */
+  static @Nullable PresetChange selectWorkflow(@NotNull RawDataAnalysis analysis,
+      @NotNull WizardSequence sequence, @Nullable IonInterfaceWizardParameterFactory ionInterface) {
+    final List<@NotNull AcquisitionMode> fileModes = analysis.files().stream()
+        .map(DataFileStatistics::file).filter(Objects::nonNull)
+        .map(PresetSelection::acquisitionMode).toList();
+    return selectWorkflow(fileModes, sequence, ionInterface);
+  }
+
+  /**
+   * @param fileModes the acquisition mode of each file
+   */
+  static @Nullable PresetChange selectWorkflow(@NotNull List<@NotNull AcquisitionMode> fileModes,
+      @NotNull WizardSequence sequence, @Nullable IonInterfaceWizardParameterFactory ionInterface) {
+    final WorkflowWizardParameterFactory current = currentFactory(sequence, WizardPart.WORKFLOW,
+        WorkflowWizardParameterFactory.class);
+    // only DDA and DIA are told apart by the raw data for now, other workflows are kept
+    if (fileModes.isEmpty() || !(current instanceof WorkflowDDA
+        || current instanceof WorkflowDIA)) {
+      return null;
+    }
+    final long diaFiles = fileModes.stream().filter(PresetSelection::isDia).count();
+    if (diaFiles > 0 && diaFiles < fileModes.size()) {
+      // the DIA modules skip DDA files and vice versa, so mixed files may be intended
+      return new PresetChange(WizardPart.WORKFLOW, current, current,
+          "%d of %d files are DIA files. It is recommended to process DDA and DIA files separately".formatted(
+              diaFiles, fileModes.size()));
+    }
+    final boolean dia = diaFiles > 0;
+    if (dia == (current instanceof WorkflowDIA)) {
+      return null;
+    }
+    final WorkflowWizardParameterFactory target = dia ? new WorkflowDIA() : new WorkflowDDA();
+    final WizardPartFilter ionInterfaceFilter = target.getStepFilters()
+        .get(WizardPart.ION_INTERFACE);
+    if (ionInterface != null && ionInterfaceFilter != null && !ionInterfaceFilter.accept(
+        ionInterface)) {
+      return new PresetChange(WizardPart.WORKFLOW, current, current,
+          "files are %s data, but the %s workflow does not support %s".formatted(
+              dia ? "DIA" : "DDA", target, ionInterface));
+    }
+    return new PresetChange(WizardPart.WORKFLOW, current, target,
+        dia ? "files are DIA data" : "files are DDA or MS1 only data");
+  }
+
+  /**
+   * @return the acquisition mode classified on import, classifies the file if it is missing
+   */
+  static @NotNull AcquisitionMode acquisitionMode(@NotNull RawDataFile file) {
+    final AcquisitionMode mode = file.getFileMetadata().get(AcquisitionModeType.class);
+    return mode != null ? mode : AcquisitionModeClassifier.classify(file, null);
+  }
+
+  /**
+   * @return true for all modes processed by the DIA workflow
+   */
+  public static boolean isDia(@NotNull AcquisitionMode mode) {
+    return switch (mode) {
+      case DDA_OR_MS1_ONLY, PRM -> false;
+      case DIA, ZTSCAN, NARROW_WINDOW_DIA -> true;
+    };
   }
 
   /**

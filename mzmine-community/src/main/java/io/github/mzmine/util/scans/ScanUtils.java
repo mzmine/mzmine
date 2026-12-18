@@ -2591,13 +2591,28 @@ public class ScanUtils {
   }
 
   /**
-   * @return true if scan is a pseudo scan from GC-EI
+   * A GC-EI spectrum is a pseudo spectrum from GC-EI deconvolution. Merging keeps that: spectra
+   * merged from GC-EI pseudo spectra only, e.g., the pseudo spectra of a row merged across samples,
+   * are GC-EI spectra too.
+   *
+   * @param scan the scan to check
+   * @return true for a GC-EI {@link PseudoSpectrum} or a {@link MergedMassSpectrum} merged from
+   * GC-EI pseudo spectra only
    */
-  public static boolean isGcEiScan(@Nullable Scan scan) {
-    if (scan == null) {
-      return false;
+  public static boolean isGcEiScan(@Nullable final Scan scan) {
+    if (scan instanceof MergedMassSpectrum merged) {
+      final List<MassSpectrum> sources = merged.getSourceSpectra();
+      return !sources.isEmpty() && sources.stream().allMatch(ScanUtils::isGcEiPseudoSpectrum);
     }
-    return scan instanceof PseudoSpectrum pseudo
+    return isGcEiPseudoSpectrum(scan);
+  }
+
+  /**
+   * @param spectrum the spectrum to check
+   * @return true for a {@link PseudoSpectrum} of type {@link PseudoSpectrumType#GC_EI}
+   */
+  private static boolean isGcEiPseudoSpectrum(@Nullable final MassSpectrum spectrum) {
+    return spectrum instanceof PseudoSpectrum pseudo
         && pseudo.getPseudoSpectrumType() == PseudoSpectrumType.GC_EI;
   }
 

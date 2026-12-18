@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2022 The MZmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -30,6 +30,7 @@ import io.github.mzmine.datamodel.ImagingScan;
 import io.github.mzmine.datamodel.MassSpectrumType;
 import io.github.mzmine.datamodel.PolarityType;
 import io.github.mzmine.datamodel.RawDataFile;
+import io.github.mzmine.datamodel.msms.ActivationMethod;
 import io.github.mzmine.modules.io.import_rawdata_bruker_tdf.datamodel.sql.MaldiSpotInfo;
 import io.github.mzmine.modules.io.import_rawdata_imzml.Coordinates;
 import org.jetbrains.annotations.Nullable;
@@ -49,7 +50,7 @@ public class SimpleImagingScan extends SimpleScan implements ImagingScan {
         scanMZRange);
     if(Double.compare(precursorMZ, 0d) != 0) {
       setMsMsInfo(new DDAMsMsInfoImpl(precursorMZ, precursorCharge != 0 ? precursorCharge : null, null, this,
-          null, msLevel, null, null));
+          null, msLevel, ActivationMethod.UNKNOWN, null));
     }
 
     this.setCoordinates(coordinates);

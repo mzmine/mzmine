@@ -60,6 +60,7 @@ import io.github.mzmine.util.ParsingUtils;
 import io.github.mzmine.util.XMLUtils;
 import io.github.mzmine.util.ZipUtils;
 import io.github.mzmine.util.files.FileAndPathUtil;
+import io.github.mzmine.util.files.TempFileCreationException;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -138,6 +139,9 @@ public class FeatureListLoadTask extends AbstractTask {
       try {
         return type.requiresFeatureListContext() ? type.loadFromXML(reader, project, flist, row,
             feature, file) : type.loadFromXML(reader);
+      } catch (TempFileCreationException e) {
+        // decision: unreadable data types are skipped, but full temp storage fails the load
+        throw e;
       } catch (Exception e) {
         logger.log(Level.WARNING, e,
             () -> "Error loading data type " + type.getHeaderString() + " in row (id=" + row.getID()
@@ -224,6 +228,7 @@ public class FeatureListLoadTask extends AbstractTask {
     } catch (Exception e) {
       e.printStackTrace();
       logger.log(Level.SEVERE, e.getMessage(), e);
+      setErrorMessage("Failed loading feature lists: " + e.getMessage());
       setStatus(TaskStatus.ERROR);
       project.setProjectLoadImsImportCaching(false);
       MZmineCore.getDesktop().displayErrorMessage(e.getMessage());

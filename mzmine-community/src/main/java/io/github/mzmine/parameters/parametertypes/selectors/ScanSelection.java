@@ -47,13 +47,26 @@ import org.jetbrains.annotations.NotNull;
 public record ScanSelection(Range<Integer> scanNumberRange, Integer baseFilteringInteger,
                             Range<Double> scanRTRange, Range<Double> scanMobilityRange,
                             @NotNull PolarityType polarity, @NotNull MassSpectrumType spectrumType,
-                            @NotNull MsLevelFilter msLevel, String scanDefinition) {
+                            @NotNull MsLevelFilter msLevel, @NotNull String scanDefinition) {
 
   /**
    * Includes all scans
    */
   public static final ScanSelection ALL_SCANS = new ScanSelection(MsLevelFilter.ALL_LEVELS);
   public static final ScanSelection MS1 = new ScanSelection(1);
+
+  /**
+   * Null and blank scan definitions are stored as an empty string, no filter.
+   */
+  public ScanSelection {
+    // an empty text field gives "", XML loading and code defaults give null: both mean no filter
+    // and must be equal, e.g., for isActiveFilter
+    if (scanDefinition == null || scanDefinition.isBlank()) {
+      scanDefinition = "";
+    } else {
+      scanDefinition = scanDefinition.strip();
+    }
+  }
 
   /**
    * Uses MS level 1 only
@@ -63,7 +76,7 @@ public record ScanSelection(Range<Integer> scanNumberRange, Integer baseFilterin
   }
 
   public ScanSelection(MsLevelFilter msLevelFilter) {
-    this(null, null, null, null, PolarityType.ANY, MassSpectrumType.ANY, msLevelFilter, null);
+    this(null, null, null, null, PolarityType.ANY, MassSpectrumType.ANY, msLevelFilter, "");
   }
 
   public ScanSelection(Integer msLevel) {
@@ -72,17 +85,17 @@ public record ScanSelection(Range<Integer> scanNumberRange, Integer baseFilterin
 
   public ScanSelection(Range<Double> scanRTRange, Integer msLevel) {
     this(null, null, scanRTRange, null, PolarityType.ANY, MassSpectrumType.ANY,
-        MsLevelFilter.of(msLevel), null);
+        MsLevelFilter.of(msLevel), "");
   }
 
   public ScanSelection(Integer msLevel, Range<Float> scanRTRange, PolarityType polarity) {
     this(null, null, scanRTRange == null ? null : RangeUtils.toDoubleRange(scanRTRange), null,
-        polarity, MassSpectrumType.ANY, MsLevelFilter.of(msLevel), null);
+        polarity, MassSpectrumType.ANY, MsLevelFilter.of(msLevel), "");
   }
 
   public ScanSelection(final int msLevel, final Range<Float> scanRTRange) {
     this(null, null, scanRTRange == null ? null : RangeUtils.toDoubleRange(scanRTRange), null,
-        PolarityType.ANY, MassSpectrumType.ANY, MsLevelFilter.of(msLevel), null);
+        PolarityType.ANY, MassSpectrumType.ANY, MsLevelFilter.of(msLevel), "");
   }
 
   public ScanSelection(int msLevel, @NotNull PolarityType polarity) {
@@ -121,7 +134,10 @@ public record ScanSelection(Range<Integer> scanNumberRange, Integer baseFilterin
     return msLevel;
   }
 
-  public String getScanDefinition() {
+  /**
+   * @return the scan definition filter with wild cards, empty for no filter
+   */
+  public @NotNull String getScanDefinition() {
     return scanDefinition;
   }
 
@@ -245,7 +261,7 @@ public record ScanSelection(Range<Integer> scanNumberRange, Integer baseFilterin
       }
     }
 
-    if (!Strings.isNullOrEmpty(scanDefinition)) {
+    if (!scanDefinition.isEmpty()) {
 
       final String actualScanDefinition = scan.getScanDefinition();
 
@@ -319,7 +335,7 @@ public record ScanSelection(Range<Integer> scanNumberRange, Integer baseFilterin
     if (baseFilteringInteger != null) {
       b.append("Base filtering interger (").append(baseFilteringInteger).append("), ");
     }
-    if (scanDefinition != null) {
+    if (!scanDefinition.isBlank()) {
       b.append("Scan definition (").append(scanDefinition).append(") ");
     }
 
@@ -353,7 +369,7 @@ public record ScanSelection(Range<Integer> scanNumberRange, Integer baseFilterin
     if (baseFilteringInteger != null) {
       parts.add("Base filter=" + baseFilteringInteger);
     }
-    if (scanDefinition != null && !scanDefinition.isBlank()) {
+    if (!scanDefinition.isBlank()) {
       parts.add("Definition contains '" + scanDefinition + "'");
     }
 

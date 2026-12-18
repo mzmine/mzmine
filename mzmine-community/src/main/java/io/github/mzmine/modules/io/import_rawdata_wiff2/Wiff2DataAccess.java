@@ -605,7 +605,7 @@ public class Wiff2DataAccess implements AutoCloseable {
 
   List<Experiment> getExperiments(Sample sample) {
     final GetExperimentsRequest r = GetExperimentsRequest.newBuilder().setSampleId(sample.getId())
-        .build();
+        .setEnableBulkLoading(true).build();
     final List<Experiment> experiments = IteratorUtils.toList(dataProvider.getExperiments(r));
 //    logger.info(experiments.toString());
     return experiments;

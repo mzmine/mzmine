@@ -53,6 +53,18 @@ class DataFileStatisticsDashboardPaneTest {
   }
 
   @Test
+  void markersShowTheEstimateAsTheWizardAppliesIt() {
+    final double[] widths = {0.02537, 0.02537, 0.02537};
+    Assertions.assertEquals(0.025d,
+        DataFileStatisticsDashboardPane.rawDataEstimate(StatisticsPlotType.FWHM, widths,
+            MassDetectorWizardOptions.ABSOLUTE_NOISE_LEVEL));
+    final double[] heights = {2345.67891, 2345.67891, 2345.67891};
+    Assertions.assertEquals(2300d,
+        DataFileStatisticsDashboardPane.rawDataEstimate(StatisticsPlotType.LOWEST_ISOTOPE_HEIGHT,
+            heights, MassDetectorWizardOptions.ABSOLUTE_NOISE_LEVEL));
+  }
+
+  @Test
   void namesTheParameterEstimatedByEachMarker() {
     Assertions.assertEquals("FWHM",
         DataFileStatisticsDashboardPane.rawDataEstimateTarget(StatisticsPlotType.FWHM));
