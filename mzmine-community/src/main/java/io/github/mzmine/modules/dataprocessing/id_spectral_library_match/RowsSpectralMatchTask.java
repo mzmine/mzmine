@@ -32,7 +32,6 @@ import io.github.mzmine.datamodel.MergedMsMsSpectrum;
 import io.github.mzmine.datamodel.MobilityScan;
 import io.github.mzmine.datamodel.MobilityType;
 import io.github.mzmine.datamodel.PolarityType;
-import io.github.mzmine.datamodel.PseudoSpectrum;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.features.FeatureListRow;
@@ -61,6 +60,7 @@ import io.github.mzmine.util.collections.BinarySearch;
 import io.github.mzmine.util.exceptions.MissingMassListException;
 import io.github.mzmine.util.scans.FragmentScanSelection;
 import io.github.mzmine.util.scans.ScanAlignment;
+import io.github.mzmine.util.scans.ScanUtils;
 import io.github.mzmine.util.scans.similarity.LibrarySpectralSearch;
 import io.github.mzmine.util.scans.similarity.LibrarySpectralSearch.LibraryMatch;
 import io.github.mzmine.util.scans.similarity.SpectralSimilarity;
@@ -907,14 +907,28 @@ public class RowsSpectralMatchTask extends AbstractTask {
     return dps;
   }
 
-  public List<Scan> getScans(FeatureListRow row) throws MissingMassListException {
+  /**
+   * The query spectra of a row. MS1 matching searches the row's deconvoluted pseudo spectra, e.g.,
+   * from GC-EI deconvolution, as selected and merged by the spectra merge selection; only rows
+   * without pseudo spectra are matched with the MS1 scan of their best feature. MS2 matching
+   * searches the selected fragment scans with at least the minimum matched signals.
+   *
+   * @param row the row to match
+   * @return the query spectra, empty if the row has none
+   * @throws MissingMassListException if a merged spectrum needs a missing mass list
+   */
+  public @NotNull List<Scan> getScans(@NotNull final FeatureListRow row)
+      throws MissingMassListException {
     var allFragmentScans = fragmentScanSelection.getAllFragmentSpectra(row);
     if (msLevelFilter.isMs1Only()) {
-      List<Scan> pseudoSpectra = allFragmentScans.stream()
-          .filter(scan -> scan instanceof PseudoSpectrum).toList();
+      // merging the pseudo spectra of several samples creates merged spectra, not pseudo spectra,
+      // so check the merged spectra's sources. Otherwise the raw MS1 scan would replace them.
+      final List<Scan> pseudoSpectra = allFragmentScans.stream()
+          .filter(ScanUtils::isPseudoOrMergedPseudoSpectrum).toList();
       if (!pseudoSpectra.isEmpty()) {
         return pseudoSpectra;
       } else {
+        // assumption: a row without pseudo spectra comes from MS1 data that was not deconvoluted
         var scan = row.getBestFeature().getRepresentativeScan();
         return scan == null ? List.of() : List.of(scan);
       }

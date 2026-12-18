@@ -2601,6 +2601,23 @@ public class ScanUtils {
         && pseudo.getPseudoSpectrumType() == PseudoSpectrumType.GC_EI;
   }
 
+  /**
+   * Pseudo spectra hold deconvoluted or correlated signals, e.g., from GC-EI deconvolution, instead
+   * of an acquired scan. Merging keeps that: a spectrum merged from pseudo spectra only, e.g., the
+   * GC-EI pseudo spectra of a row merged across samples, is one too.
+   *
+   * @param scan the scan to check
+   * @return true for a {@link PseudoSpectrum} or a {@link MergedMassSpectrum} merged from pseudo
+   * spectra only
+   */
+  public static boolean isPseudoOrMergedPseudoSpectrum(@Nullable final Scan scan) {
+    if (scan instanceof PseudoSpectrum) {
+      return true;
+    }
+    return scan instanceof MergedMassSpectrum merged && !merged.getSourceSpectra().isEmpty()
+        && merged.getSourceSpectra().stream().allMatch(PseudoSpectrum.class::isInstance);
+  }
+
 
   /**
    * Checks that all scans have mass lists

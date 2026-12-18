@@ -35,9 +35,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.mzmine.datamodel.DataPoint;
 import io.github.mzmine.datamodel.MassSpectrumType;
 import io.github.mzmine.datamodel.PolarityType;
+import io.github.mzmine.datamodel.PseudoSpectrumType;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
+import io.github.mzmine.datamodel.features.Feature;
 import io.github.mzmine.datamodel.features.FeatureListRow;
+import io.github.mzmine.datamodel.impl.SimplePseudoSpectrum;
 import io.github.mzmine.datamodel.impl.SimpleScan;
 import io.github.mzmine.datamodel.impl.masslist.ScanPointerMassList;
 import io.github.mzmine.modules.dataprocessing.group_spectral_networking.SpectralSignalFilter;
@@ -52,6 +55,7 @@ import io.github.mzmine.parameters.parametertypes.tolerances.RTTolerance;
 import io.github.mzmine.project.impl.RawDataFileImpl;
 import io.github.mzmine.util.RIColumn;
 import io.github.mzmine.util.exceptions.MissingMassListException;
+import io.github.mzmine.util.scans.ScanUtils;
 import io.github.mzmine.util.scans.similarity.SpectralSimilarityFunctions;
 import io.github.mzmine.util.scans.similarity.Weights;
 import io.github.mzmine.util.scans.similarity.impl.cosine.WeightedCosineSpectralSimilarityParameters;
@@ -254,6 +258,33 @@ class LegacyLibrarySearchTest {
   }
 
   @Test
+  void gcEiRowsOfSeveralSamplesSearchTheirMergedPseudoSpectra() throws Exception {
+    final RawDataFile fileA = new RawDataFileImpl("legacy-pseudo-a", null, null, Color.BLACK);
+    final RawDataFile fileB = new RawDataFileImpl("legacy-pseudo-b", null, null, Color.BLACK);
+    final Scan ms1 = scan(fileA, 1, 1);
+    ms1.addMassList(new ScanPointerMassList(ms1));
+    final Feature feature = Mockito.mock(Feature.class);
+    Mockito.when(feature.getRepresentativeScan()).thenReturn(ms1);
+    final FeatureListRow row = Mockito.mock(FeatureListRow.class);
+    Mockito.when(row.getAllFragmentScans())
+        .thenReturn(List.of(gcEiPseudoSpectrum(fileA), gcEiPseudoSpectrum(fileB)));
+    Mockito.when(row.getBestFeature()).thenReturn(feature);
+
+    final List<Search> searches = LegacyLibrarySearch.plan(searchParameters(), List.of(row),
+        List.of());
+    assertEquals(1, searches.size());
+    final Search gcEi = searches.getFirst();
+    assertEquals(DataKind.GC_EI, gcEi.group().kind());
+
+    // the default spectra merge selection merges the pseudo spectra of the samples into one
+    final List<Scan> queries = new RowsSpectralMatchTask(gcEi.parameters(), gcEi.rows(),
+        Instant.now(), gcEi.signalFilter()).getScans(row);
+    assertFalse(queries.isEmpty());
+    assertFalse(queries.contains(ms1), "the raw MS1 scan is not searched");
+    assertTrue(queries.stream().allMatch(ScanUtils::isPseudoOrMergedPseudoSpectrum));
+  }
+
+  @Test
   void gcEiIsMatchedAtHighResolutionOnlyForHighResolutionData() {
     assertEquals(GcEiMassResolution.HIGH_RESOLUTION,
         LegacyLibrarySearch.gcEiResolution(GcEiMassResolution.HIGH_RESOLUTION, List.of(),
@@ -342,5 +373,10 @@ class LegacyLibrarySearchTest {
   private static @NotNull Scan scan(@NotNull RawDataFile file, int number, int msLevel) {
     return new SimpleScan(file, number, msLevel, number, null, new double[]{91.05, 92.06},
         new double[]{100, 50}, MassSpectrumType.CENTROIDED, PolarityType.POSITIVE, "", null);
+  }
+
+  private static @NotNull Scan gcEiPseudoSpectrum(@NotNull RawDataFile file) {
+    return new SimplePseudoSpectrum(file, 1, 1f, null, new double[]{57.07, 71.09, 91.05},
+        new double[]{100, 60, 30}, PolarityType.POSITIVE, "pseudo", PseudoSpectrumType.GC_EI);
   }
 }
