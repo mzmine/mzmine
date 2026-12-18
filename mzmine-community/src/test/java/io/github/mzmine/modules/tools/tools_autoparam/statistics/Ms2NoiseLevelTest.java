@@ -69,14 +69,9 @@ class Ms2NoiseLevelTest {
   }
 
   @Test
-  void narrowWindowDiaUsesTheZtScanEstimate() {
-    final double[] edges = {10, 10, 10, 10, 10, 10, 10, 20, 30, 40};
-    Assertions.assertEquals(30d, absolute(edges, AcquisitionMode.NARROW_WINDOW_DIA));
-  }
-
-  @Test
-  void noEdgesWideWindowDiaOrDdaDeriveFromMs1() {
+  void noEdgesOrOtherModesDeriveFromMs1() {
     Assertions.assertEquals(DERIVED, absolute(new double[0], AcquisitionMode.ZTSCAN));
+    Assertions.assertEquals(DERIVED, absolute(oneTo(10), AcquisitionMode.NARROW_WINDOW_DIA));
     Assertions.assertEquals(DERIVED, absolute(oneTo(10), AcquisitionMode.DIA));
     Assertions.assertEquals(DERIVED, absolute(oneTo(10), AcquisitionMode.DDA_OR_MS1_ONLY));
   }

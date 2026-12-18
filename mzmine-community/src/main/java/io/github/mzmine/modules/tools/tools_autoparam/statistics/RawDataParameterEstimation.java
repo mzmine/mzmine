@@ -55,17 +55,17 @@ public final class RawDataParameterEstimation {
    */
   private static final double ABSOLUTE_NOISE_QUANTILE = 0.07;
   /**
-   * Quantile of the chromatogram edge intensities in the MS2 scans of narrow sliding DIA windows,
-   * e.g., ZT Scan, used as the absolute MS2 noise level. Their spectra are sparse.
+   * Quantile of the chromatogram edge intensities in the MS2 scans of ZT Scan windows used as the
+   * absolute MS2 noise level. Their spectra are sparse.
    * <p>
    * assumption: slightly above the MS1 quantile, not yet optimized on reference datasets.
    */
-  private static final double NARROW_WINDOW_MS2_NOISE_QUANTILE = 0.10;
+  private static final double ZT_SCAN_MS2_NOISE_QUANTILE = 0.10;
   /**
-   * The MS2 noise level of narrow sliding DIA windows is at least the n-th lowest unique edge
+   * The MS2 noise level of ZT Scan windows is at least the n-th lowest unique edge
    * intensity, see {@link #estimateAbsoluteMs2NoiseLevel(double[], AcquisitionMode)}
    */
-  private static final int NARROW_WINDOW_MS2_NOISE_MIN_UNIQUE_RANK = 3;
+  private static final int ZT_SCAN_MS2_NOISE_MIN_UNIQUE_RANK = 3;
   /**
    * The MS2 noise level is the MS1 noise level divided by this, when it is not measured.
    */
@@ -155,7 +155,7 @@ public final class RawDataParameterEstimation {
 
   /**
    * The MS2 noise level for every mass detector type and acquisition mode. An absolute noise level
-   * is measured from the MS2 edges of narrow sliding windows, e.g., ZT Scan. All other cases derive
+   * is measured from the MS2 edges of ZT Scan windows. All other cases derive
    * it from MS1 by {@link #MS1_TO_MS2_NOISE_DIVISOR}.
    *
    * @param ms1NoiseLevel      the MS1 noise level, a factor for
@@ -179,34 +179,32 @@ public final class RawDataParameterEstimation {
   }
 
   /**
-   * Narrow sliding windows, e.g., ZT Scan, have sparse spectra with few edges that often repeat the
+   * ZT Scan windows have sparse spectra with few edges that often repeat the
    * same low values, so a quantile alone can land on a single outlier. Their noise level is the
-   * higher of the {@link #NARROW_WINDOW_MS2_NOISE_QUANTILE} and the
-   * {@link #NARROW_WINDOW_MS2_NOISE_MIN_UNIQUE_RANK}-th lowest unique edge intensity.
+   * higher of the {@link #ZT_SCAN_MS2_NOISE_QUANTILE} and the
+   * {@link #ZT_SCAN_MS2_NOISE_MIN_UNIQUE_RANK}-th lowest unique edge intensity.
    *
    * @param ms2EdgeIntensities edge intensities of the isotope traces in the MS2 scans of the DIA
    *                           isolation windows with the highest TIC per file
    * @param mode               the acquisition mode of the files
    * @return the absolute MS2 noise level, null without edge intensities or for other modes than
-   * narrow sliding windows
+   * ZT Scan
    */
   private static @Nullable Double estimateAbsoluteMs2NoiseLevel(
       double @NotNull [] ms2EdgeIntensities, @NotNull AcquisitionMode mode) {
     return switch (mode) {
-      // decision: wide windows, e.g., SWATH or MSe, have crowded spectra, no quantile of their
-      // edges worked as a general noise level so far
-      case DDA_OR_MS1_ONLY, DIA, PRM -> null;
-      // assumption: other narrow sliding windows, e.g., SONAR, are as sparse as ZT Scan
-      case ZTSCAN, NARROW_WINDOW_DIA -> {
-        final Double quantile = estimateQuantile(ms2EdgeIntensities,
-            NARROW_WINDOW_MS2_NOISE_QUANTILE);
+      // decision: only ZT Scan for now. Wide windows, e.g., SWATH or MSe, have crowded spectra, no
+      // quantile of their edges worked as a general noise level so far
+      case DDA_OR_MS1_ONLY, DIA, PRM, NARROW_WINDOW_DIA -> null;
+      case ZTSCAN -> {
+        final Double quantile = estimateQuantile(ms2EdgeIntensities, ZT_SCAN_MS2_NOISE_QUANTILE);
         if (quantile == null) {
           yield null;
         }
         final double[] unique = Arrays.stream(ms2EdgeIntensities).distinct().sorted().toArray();
         // decision: with fewer unique values, the highest one is the most robust lower bound
-        final double uniqueRank = unique[
-            Math.min(NARROW_WINDOW_MS2_NOISE_MIN_UNIQUE_RANK, unique.length) - 1];
+        final double uniqueRank = unique[Math.min(ZT_SCAN_MS2_NOISE_MIN_UNIQUE_RANK, unique.length)
+            - 1];
         yield Math.max(quantile, uniqueRank);
       }
     };

@@ -39,10 +39,9 @@ import io.github.mzmine.modules.tools.tools_autoparam.statistics.InterSampleRtSt
 import io.github.mzmine.modules.tools.tools_autoparam.statistics.RawDataPreparation;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.util.MemoryMapStorage;
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import org.jetbrains.annotations.NotNull;
@@ -131,15 +130,15 @@ public record WizardParameterEstimationResult(@NotNull ParameterEstimationContex
   }
 
   /**
-   * Measures the MS2 noise of narrow sliding window DIA data, e.g., ZT Scan, like the MS1 noise,
-   * from the isolation windows with the highest TIC per file.
+   * Measures the MS2 noise of ZT Scan data like the MS1 noise, from the isolation windows with the
+   * highest TIC per file.
    * <p>
    * decision: only for absolute noise levels. The factor of the lowest signal is a fixed heuristic
    * for both MS levels, there is nothing to measure.
    *
    * @param context the context with the final presets
-   * @return the context with the MS2 edge intensities, or the given context for DDA or wide window
-   * DIA data
+   * @return the context with the MS2 edge intensities, or the given context for data other than
+   * ZT Scan
    */
   private static @NotNull ParameterEstimationContext withMs2Noise(
       @NotNull ParameterEstimationContext context, @NotNull List<RawDataFile> importedFiles,
@@ -149,24 +148,24 @@ public record WizardParameterEstimationResult(@NotNull ParameterEstimationContex
       return context;
     }
     // DDA files have no repeating windows, e.g., when mixed files are kept in the DIA workflow
-    final Map<RawDataFile, AcquisitionMode> diaFileModes = new LinkedHashMap<>();
+    final List<RawDataFile> ztScanFiles = new ArrayList<>();
     for (final RawDataFile file : importedFiles) {
       final AcquisitionMode fileMode = PresetSelection.acquisitionMode(file);
-      if (PresetSelection.isDia(fileMode)) {
-        diaFileModes.put(file, fileMode);
+      if (fileMode == AcquisitionMode.ZTSCAN) {
+        ztScanFiles.add(file);
+      } else if (PresetSelection.isDia(fileMode)) {
+        // decision: only ZT Scan is measured. Other DIA, e.g., SWATH, MSe or narrow windows, keeps
+        // the MS2 noise level derived from MS1, also when mixed with ZT Scan files
+        return context;
       }
     }
-    // decision: only narrow sliding windows, e.g., ZT Scan, are measured. Wide windows, e.g., SWATH
-    // or MSe, keep the MS2 noise level derived from MS1, also when mixed with narrow windows
-    if (diaFileModes.isEmpty() || diaFileModes.containsValue(AcquisitionMode.DIA)) {
+    if (ztScanFiles.isEmpty()) {
       return context;
     }
-    // ZTSCAN and NARROW_WINDOW_DIA share one estimate
-    final AcquisitionMode mode = diaFileModes.values().iterator().next();
-    final double[] edges = RawDataPreparation.computeMs2WindowStatistics(
-            List.copyOf(diaFileModes.keySet()), storage, polarity).stream()
-        .map(DataFileStatistics::getEdgeIntensities).flatMapToDouble(Arrays::stream).toArray();
-    return context.withMs2EdgeIntensities(edges, mode);
+    final double[] edges = RawDataPreparation.computeMs2WindowStatistics(ztScanFiles, storage,
+            polarity).stream().map(DataFileStatistics::getEdgeIntensities)
+        .flatMapToDouble(Arrays::stream).toArray();
+    return context.withMs2EdgeIntensities(edges, AcquisitionMode.ZTSCAN);
   }
 
   public @NotNull List<DataFileStatistics> statistics() {
