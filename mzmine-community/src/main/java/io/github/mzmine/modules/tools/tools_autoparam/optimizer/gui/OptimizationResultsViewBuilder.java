@@ -53,6 +53,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.ReadOnlyDoubleWrapper;
@@ -88,6 +90,11 @@ public class OptimizationResultsViewBuilder extends FxViewBuilder<OptimizationRe
   private static final String SOURCE_FRONT = "Front";
   private static final String SOURCE_EVALUATED = "Evaluated";
   /**
+   * The number a parameter display value starts with, e.g., 2.3E3 or 0.025 in "0.025 minutes".
+   */
+  private static final Pattern LEADING_NUMBER = Pattern.compile(
+      "^[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?");
+  /**
    * Table height without extended statistics: header, about two rows and a horizontal scroll bar.
    */
   private static final double COMPACT_TABLE_HEIGHT = 100d;
@@ -120,6 +127,33 @@ public class OptimizationResultsViewBuilder extends FxViewBuilder<OptimizationRe
     this.quickRun = quickRun;
     this.stopSearch = stopSearch;
     this.stage = stage;
+  }
+
+  /**
+   * Sorts parameter display values by their leading number, so 9.5E3 comes before 1.2E4. Text
+   * without a number, e.g., a choice, sorts after the numbers in text order.
+   * <p>
+   * shortcut: compares the number only, so a baseline row in seconds sorts among candidates in
+   * minutes by its number. Sort by the search coordinate if mixed units matter.
+   *
+   * @param a a display value
+   * @param b another display value
+   * @return the comparison result
+   */
+  static int compareDisplayValues(@NotNull String a, @NotNull String b) {
+    final Matcher first = LEADING_NUMBER.matcher(a.trim());
+    final Matcher second = LEADING_NUMBER.matcher(b.trim());
+    final boolean firstIsNumber = first.find();
+    final boolean secondIsNumber = second.find();
+    if (firstIsNumber && secondIsNumber) {
+      final int byNumber = Double.compare(Double.parseDouble(first.group()),
+          Double.parseDouble(second.group()));
+      return byNumber != 0 ? byNumber : a.compareTo(b);
+    }
+    if (firstIsNumber != secondIsNumber) {
+      return firstIsNumber ? -1 : 1;
+    }
+    return a.compareTo(b);
   }
 
   /**
@@ -368,7 +402,8 @@ public class OptimizationResultsViewBuilder extends FxViewBuilder<OptimizationRe
     for (final IndexedParameter<?> parameter : model.getParameters()) {
       final TableColumn<Solution, String> col = TableColumns.createColumn(
           parameter.parameter().definition().name(), 120, 200, ColumnAlignment.RIGHT,
-          String::compareTo, s -> new ReadOnlyStringWrapper(parameter.formatValue(s)));
+          OptimizationResultsViewBuilder::compareDisplayValues,
+          s -> new ReadOnlyStringWrapper(parameter.formatValue(s)));
       solutionTable.getColumns().add(col);
     }
 

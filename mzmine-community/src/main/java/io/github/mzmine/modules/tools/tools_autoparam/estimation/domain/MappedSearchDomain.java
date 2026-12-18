@@ -46,6 +46,14 @@ public record MappedSearchDomain<T>(@NotNull DoubleSearchDomain coordinate,
     this(coordinate, encoder, decoder, value -> Double.toString(encoder.applyAsDouble(value)));
   }
 
+  /**
+   * Rounds the coordinate, see {@link DoubleSearchDomain#round(Double)}.
+   */
+  @Override
+  public @NotNull T round(@NotNull T value) {
+    return decode(coordinate.round(encode(value)));
+  }
+
   @Override
   public double lower() {
     return coordinate.lower();
