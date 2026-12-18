@@ -93,8 +93,24 @@ public record IndexedParameter<T>(@NotNull PreparedParameter<T> parameter, int i
         (int) domain.upper()) : new RealVariable(name, domain.lower(), domain.upper());
   }
 
+  /**
+   * @param solution an optimizer solution
+   * @return the value the solution is evaluated, shown and applied with: rounded to the precision
+   * of the search domain and kept inside it, like the raw data estimate
+   */
   public @NotNull T value(@NotNull Solution solution) {
-    return parameter.searchDomain().decode(OrdinalIntegerVariable.effectiveValue(solution, index));
+    final SearchDomain<T> domain = parameter.searchDomain();
+    return domain.constrain(
+        domain.round(domain.decode(OrdinalIntegerVariable.effectiveValue(solution, index))));
+  }
+
+  /**
+   * @param solution an optimizer solution
+   * @return the search coordinate of {@link #value(Solution)}. Candidates that round to the same
+   * value share it
+   */
+  public double effectiveCoordinate(@NotNull Solution solution) {
+    return parameter.searchDomain().encode(value(solution));
   }
 
   public @NotNull String formatValue(@NotNull Solution solution) {

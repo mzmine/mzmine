@@ -55,7 +55,7 @@ final class WaveletParameterDefinitions {
             ApplicationScope.FIRST, OptimizationRole.OPTIONAL_SELECTION, PRESETS,
             value -> override("snr", value),
             _ -> new ParameterEstimate<>(4d, ValueOrigin.HEURISTIC,
-                new DoubleSearchDomain(3d, 10d, SearchScale.LINEAR),
+                new DoubleSearchDomain(3d, 10d, SearchScale.LINEAR, "0.0"),
                 ParameterEstimators.FIXED_DEFAULT)),
         enumDefinition("Wavelet noise calculation", "noiseCalculation"),
         enumDefinition("Wavelet baseline method", "baselineMethod"));

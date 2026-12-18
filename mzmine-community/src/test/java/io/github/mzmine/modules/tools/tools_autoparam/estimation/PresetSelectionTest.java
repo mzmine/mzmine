@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.tools.tools_autoparam.estimation;
 
+import io.github.mzmine.datamodel.AcquisitionMode;
 import io.github.mzmine.datamodel.MobilityType;
 import io.github.mzmine.modules.tools.batchwizard.WizardPart;
 import io.github.mzmine.modules.tools.batchwizard.WizardSequence;
@@ -34,6 +35,10 @@ import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.IonInt
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.IonMobilityWizardParameterFactory;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.MassSpectrometerWizardParameterFactory;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.WizardParameterFactory;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.WorkflowWizardParameterFactory;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.workflows.WorkflowDDA;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.workflows.WorkflowDIA;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.workflows.WorkflowLibraryGeneration;
 import io.github.mzmine.modules.tools.tools_autoparam.preclassification.PreclassificationParameters;
 import io.github.mzmine.modules.tools.tools_autoparam.statistics.MzToleranceSearchOptions;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
@@ -175,6 +180,60 @@ class PresetSelectionTest {
             .orElseThrow());
     Assertions.assertEquals(IonInterfaceWizardParameterFactory.HPLC,
         sequence.get(WizardPart.ION_INTERFACE).map(WizardStepParameters::getFactory).orElseThrow());
+  }
+
+  private static @NotNull WizardSequence workflowSequence(
+      @NotNull WorkflowWizardParameterFactory workflow) {
+    final WizardSequence sequence = sequence(IonInterfaceWizardParameterFactory.UHPLC,
+        MassSpectrometerWizardParameterFactory.QTOF);
+    sequence.set(WizardPart.WORKFLOW, workflow.create());
+    return sequence;
+  }
+
+  @Test
+  void diaFilesSwitchDdaToDia() {
+    final PresetChange change = PresetSelection.selectWorkflow(
+        List.of(AcquisitionMode.DIA, AcquisitionMode.ZTSCAN), workflowSequence(new WorkflowDDA()),
+        IonInterfaceWizardParameterFactory.UHPLC);
+    Assertions.assertNotNull(change);
+    Assertions.assertFalse(change.keepsPreset());
+    Assertions.assertEquals(new WorkflowDIA(), change.to());
+  }
+
+  @Test
+  void ddaFilesSwitchDiaToDda() {
+    final PresetChange change = PresetSelection.selectWorkflow(
+        List.of(AcquisitionMode.DDA_OR_MS1_ONLY), workflowSequence(new WorkflowDIA()),
+        IonInterfaceWizardParameterFactory.UHPLC);
+    Assertions.assertNotNull(change);
+    Assertions.assertEquals(new WorkflowDDA(), change.to());
+  }
+
+  @Test
+  void fittingOrOtherWorkflowsAreKept() {
+    Assertions.assertNull(PresetSelection.selectWorkflow(List.of(AcquisitionMode.NARROW_WINDOW_DIA),
+        workflowSequence(new WorkflowDIA()), IonInterfaceWizardParameterFactory.UHPLC));
+    Assertions.assertNull(PresetSelection.selectWorkflow(List.of(AcquisitionMode.DIA),
+        workflowSequence(new WorkflowLibraryGeneration()),
+        IonInterfaceWizardParameterFactory.UHPLC));
+    Assertions.assertNull(
+        PresetSelection.selectWorkflow(List.of(), workflowSequence(new WorkflowDDA()),
+            IonInterfaceWizardParameterFactory.UHPLC));
+  }
+
+  @Test
+  void mixedOrUnsupportedDiaKeepsTheWorkflowWithAWarning() {
+    final PresetChange mixed = PresetSelection.selectWorkflow(
+        List.of(AcquisitionMode.DIA, AcquisitionMode.DDA_OR_MS1_ONLY),
+        workflowSequence(new WorkflowDDA()), IonInterfaceWizardParameterFactory.UHPLC);
+    Assertions.assertNotNull(mixed);
+    Assertions.assertTrue(mixed.keepsPreset());
+
+    // the DIA workflow does not support flow injection
+    final PresetChange flow = PresetSelection.selectWorkflow(List.of(AcquisitionMode.DIA),
+        workflowSequence(new WorkflowDDA()), IonInterfaceWizardParameterFactory.FLOW_INJECT);
+    Assertions.assertNotNull(flow);
+    Assertions.assertTrue(flow.keepsPreset());
   }
 
   @Test

@@ -31,7 +31,6 @@ import io.github.mzmine.datamodel.FeatureStatus;
 import io.github.mzmine.datamodel.Frame;
 import io.github.mzmine.datamodel.IMSRawDataFile;
 import io.github.mzmine.datamodel.MassList;
-import io.github.mzmine.datamodel.PolarityType;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.SimpleRange.SimpleFloatRange;
@@ -63,8 +62,8 @@ import io.github.mzmine.taskcontrol.TaskStatus;
 import io.github.mzmine.util.MemoryMapStorage;
 import io.github.mzmine.util.RangeUtils;
 import io.github.mzmine.util.RawDataFileTypeDetector;
-import io.github.mzmine.util.collections.BinarySearch.DefaultTo;
 import io.github.mzmine.util.collections.BinarySearch;
+import io.github.mzmine.util.collections.BinarySearch.DefaultTo;
 import io.github.mzmine.util.maths.CenterFunction;
 import io.github.mzmine.util.scans.SpectraMerging;
 import it.unimi.dsi.fastutil.doubles.Double2ObjectArrayMap;
@@ -74,7 +73,6 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -117,6 +115,11 @@ public class AutoParamTask extends AbstractRawDataFileTask {
   @Nullable
   private final List<FeatureRecord> additionalFeatures;
   private final boolean showTab;
+  /**
+   * The scans the statistics are computed from, e.g., the MS1 scans of one polarity or the MS2
+   * scans of one DIA isolation window
+   */
+  private final @NotNull List<Scan> scans;
   private @Nullable DataFileStatistics dataFileStats;
 
   /**
@@ -135,6 +138,9 @@ public class AutoParamTask extends AbstractRawDataFileTask {
   }
 
   /**
+   * Computes the statistics from the MS1 scans of the polarity in
+   * {@link AutoParamParameters#POLARITY}.
+   *
    * @param showTab if false, suppresses the individual per-file {@link AutoParametersPane} tab
    *                (used when the caller opens a combined dashboard instead)
    */
@@ -142,8 +148,25 @@ public class AutoParamTask extends AbstractRawDataFileTask {
       @NotNull ParameterSet parameters, @NotNull Class<? extends MZmineModule> moduleClass,
       @NotNull RawDataFile raw, final @Nullable List<FeatureRecord> additionalFeatures,
       boolean showTab) {
+    // polarity switching data alternate polarities scan by scan, which breaks every trace
+    this(storage, moduleCallDate, parameters, moduleClass, raw,
+        new ScanSelection(1, parameters.getValue(AutoParamParameters.POLARITY)).getMatchingScans(
+            raw.getScans()), additionalFeatures, showTab);
+  }
+
+  /**
+   * @param scans   the scans of one series to compute the statistics from, e.g., the MS2 scans of
+   *                one DIA isolation window. Ion mobility files need their MS1 frames.
+   * @param showTab if false, suppresses the individual per-file {@link AutoParametersPane} tab
+   *                (used when the caller opens a combined dashboard instead)
+   */
+  public AutoParamTask(@Nullable MemoryMapStorage storage, @NotNull Instant moduleCallDate,
+      @NotNull ParameterSet parameters, @NotNull Class<? extends MZmineModule> moduleClass,
+      @NotNull RawDataFile raw, @NotNull List<? extends Scan> scans,
+      final @Nullable List<FeatureRecord> additionalFeatures, boolean showTab) {
     super(storage, moduleCallDate, parameters, moduleClass);
     file = raw;
+    this.scans = List.copyOf(scans);
     this.showTab = showTab;
     this.additionalFeatures = additionalFeatures != null ? additionalFeatures.stream().sorted(
         Comparator.comparingDouble(FeatureRecord::mz)).toList() : null;
@@ -272,10 +295,6 @@ public class AutoParamTask extends AbstractRawDataFileTask {
 
   @Override
   protected void process() {
-    // polarity switching data alternate polarities scan by scan, which breaks every trace
-    final PolarityType polarity = getParameters().getValue(AutoParamParameters.POLARITY);
-    final ScanSelection scanSelection = new ScanSelection(1, polarity);
-    final List<Scan> scans = scanSelection.getMatchingScans(file.getScans());
     final boolean mergeMobilityScans =
         file instanceof IMSRawDataFile && !BaseWizardBatchBuilder.hasImsFrameSpectra(
             RawDataFileTypeDetector.detectDataFileType(file.getAbsoluteFilePath()));
@@ -289,8 +308,11 @@ public class AutoParamTask extends AbstractRawDataFileTask {
     // a wider tolerance, and wide merges distort the frame spectra
     final List<MZTolerance> testedTolerances = file instanceof IMSRawDataFile ? tolerances
             .subList(0, MzToleranceSearchOptions.MAX_HIGH_RESOLUTION_INDEX + 1) : tolerances;
-    // needs only the MS1 mass lists, cheap compared to the isotope trace extraction below
-    final SimpleFloatRange effectiveRtRange = RunPhaseDetection.detect(file, scans);
+    // needs only the MS1 mass lists, cheap compared to the isotope trace extraction below.
+    // run phases are always detected from MS1 traces, e.g., salt clusters, not from MS2 scans
+    final SimpleFloatRange effectiveRtRange =
+        scans.stream().allMatch(scan -> scan.getMSLevel() == 1) ? RunPhaseDetection.detect(file,
+            scans) : null;
 //    logger.finest("Effective RT range of %s: %s".formatted(file.getName(), effectiveRtRange));
 
     final double[] basePeakMzs = Arrays.stream(getMainPeakMzs(scans, additionalFeatures)).sorted()

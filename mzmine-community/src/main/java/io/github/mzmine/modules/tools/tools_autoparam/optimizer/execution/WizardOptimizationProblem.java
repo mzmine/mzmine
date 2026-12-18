@@ -32,7 +32,6 @@ import io.github.mzmine.modules.MZmineProcessingStep;
 import io.github.mzmine.modules.batchmode.BatchQueue;
 import io.github.mzmine.modules.tools.batchwizard.WizardPart;
 import io.github.mzmine.modules.tools.batchwizard.WizardSequence;
-import io.github.mzmine.modules.tools.batchwizard.subparameters.DataImportWizardParameters;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.WizardStepParameters;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.WorkflowDdaWizardParameters;
 import io.github.mzmine.modules.tools.tools_autoparam.estimation.BatchParameterDefinition;
@@ -83,8 +82,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.moeaframework.core.Solution;
 import org.moeaframework.core.constraint.LessThanOrEqual;
-import org.moeaframework.core.variable.RealVariable;
-import org.moeaframework.core.variable.Variable;
 import org.moeaframework.problem.AbstractProblem;
 
 public class WizardOptimizationProblem extends AbstractProblem implements SearchScaleProvider, AutoCloseable {
@@ -185,6 +182,7 @@ public class WizardOptimizationProblem extends AbstractProblem implements Search
   private volatile @Nullable Consumer<Solution> evaluationListener;
   private final AtomicInteger completedBatchExecutions = new AtomicInteger();
   private final AtomicBoolean initialUserSettingsEvaluated = new AtomicBoolean();
+  private final @NotNull ParameterEstimationContext estimationContext;
 
   public WizardOptimizationProblem(@NotNull ParameterEstimationContext estimationContext,
       @NotNull PreparedParameterSet prepared, @NotNull ParameterSet param,
@@ -225,7 +223,15 @@ public class WizardOptimizationProblem extends AbstractProblem implements Search
         parameter -> parameter.definition().id(),
         parameter -> ParameterEstimationEvidence.describe(estimationContext, parameter)));
     estimationFileCount = stats.size();
+    this.estimationContext = estimationContext;
     indexedParameters = IndexedParameter.bind(preparedParameters, paramToOptimize);
+  }
+
+  /**
+   * @return the context the fixed estimate baseline was prepared with
+   */
+  public @NotNull ParameterEstimationContext getEstimationContext() {
+    return estimationContext;
   }
 
   /**
@@ -470,15 +476,14 @@ public class WizardOptimizationProblem extends AbstractProblem implements Search
    * Identifies a parameter vector by the values the batch is actually run with.
    * <p>
    * decision: the effective value, not the raw one. {@link OrdinalIntegerVariable} is backed by a
-   * real value that is rounded when read, so two vectors differing only in the discarded fraction
-   * build an identical batch queue and must share a key.
+   * real value that is rounded when read, and continuous values are rounded to the precision of
+   * their search domain, so two vectors differing only in the discarded digits build an identical
+   * batch queue and must share a key.
    */
   private @NotNull List<Double> cacheKey(@NotNull Solution solution) {
-    final List<Double> key = new ArrayList<>(solution.getNumberOfVariables());
-    for (int i = 0; i < solution.getNumberOfVariables(); i++) {
-      final Variable variable = solution.getVariable(i);
-      key.add(variable instanceof OrdinalIntegerVariable ? OrdinalIntegerVariable.effectiveValue(
-          solution, i) : RealVariable.getReal(variable));
+    final List<Double> key = new ArrayList<>(indexedParameters.size());
+    for (final IndexedParameter<?> parameter : indexedParameters) {
+      key.add(parameter.effectiveCoordinate(solution));
     }
     return List.copyOf(key);
   }
