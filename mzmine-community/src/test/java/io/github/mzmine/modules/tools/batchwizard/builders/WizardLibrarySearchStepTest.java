@@ -10,6 +10,8 @@ import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasCosinePa
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasDatabaseSelectionParameter;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasMatchingAlgorithm;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasSelection;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.RetentionIndexCheckParameters;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchAdvancedParameters;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchModule;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchParameters;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.SpectralLibrarySearchModule;
@@ -137,11 +139,16 @@ class WizardLibrarySearchStepTest {
     final Integer minMatchedBefore = minMatched.getValue();
     final boolean advancedBefore = lastUsed.getValue(
         UnifiedSpectralLibrarySearchParameters.advanced);
+    final ParameterSet lastUsedRi = lastUsed.getEmbeddedParameterValue(
+            UnifiedSpectralLibrarySearchParameters.advanced)
+        .getEmbeddedParameterValue(UnifiedSpectralLibrarySearchAdvancedParameters.retentionIndex);
+    final boolean riWindowBefore = lastUsedRi.getValue(RetentionIndexCheckParameters.window);
     try {
       lastUsed.setParameter(UnifiedSpectralLibrarySearchParameters.databases, false,
           new MzatlasSelection(List.of("ALL_MS2"), false, true));
       minMatched.setValue(minMatchedBefore + 10);
       lastUsed.setParameter(UnifiedSpectralLibrarySearchParameters.advanced, true);
+      lastUsedRi.setParameter(RetentionIndexCheckParameters.window, !riWindowBefore);
 
       final ParameterSet search = librarySearch(
           createQueue(IonInterfaceWizardParameterFactory.HPLC,
@@ -154,6 +161,7 @@ class WizardLibrarySearchStepTest {
           selectionBefore);
       minMatched.setValue(minMatchedBefore);
       lastUsed.setParameter(UnifiedSpectralLibrarySearchParameters.advanced, advancedBefore);
+      lastUsedRi.setParameter(RetentionIndexCheckParameters.window, riWindowBefore);
     }
   }
 
@@ -179,6 +187,9 @@ class WizardLibrarySearchStepTest {
     Assertions.assertEquals(MzatlasSelection.of(List.of(MzatlasDatabaseSelectionParameter.ALL)),
         databases);
     Assertions.assertFalse(search.getValue(UnifiedSpectralLibrarySearchParameters.advanced));
+    Assertions.assertTrue(ParameterUtils.equalValues(
+        UnifiedSpectralLibrarySearchAdvancedParameters.createDefault(),
+        search.getEmbeddedParameterValue(UnifiedSpectralLibrarySearchParameters.advanced)));
 
     final var merge = search.getParameter(UnifiedSpectralLibrarySearchParameters.spectraMergeSelect);
     Assertions.assertEquals(SpectraMergeSelectModuleOptions.SIMPLE_MERGED, merge.getValue());

@@ -129,6 +129,7 @@ import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.ChargeFilterTyp
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.HandleExtraColumnsOptions;
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.LocalCSVDatabaseSearchModule;
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.LocalCSVDatabaseSearchParameters;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasAutoIdentityParameters;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasDatabaseSelectionParameter;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasMatchingAlgorithm;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasSelection;
@@ -1457,24 +1458,14 @@ public abstract class BaseWizardBatchBuilder extends WizardBatchBuilder {
       return;
     }
 
-    // the clone holds the module's last used values from the configuration, so every value is set
-    final ParameterSet param = new UnifiedSpectralLibrarySearchParameters().cloneParameterSet();
-    param.setParameter(UnifiedSpectralLibrarySearchParameters.featureLists,
-        new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS));
-    param.setParameter(UnifiedSpectralLibrarySearchParameters.libraries,
-        new SpectralLibrarySelection());
     // decision: library generation matches the data to its own library only, as it did before
-    param.setParameter(UnifiedSpectralLibrarySearchParameters.databases,
-        !libraryGenerationWorkflow,
-        MzatlasSelection.of(List.of(MzatlasDatabaseSelectionParameter.ALL)));
-    // getModuleParameters creates the default thresholds and m/z tolerance of Auto identity
-    param.getParameter(UnifiedSpectralLibrarySearchParameters.algorithm)
-        .setValue(MzatlasMatchingAlgorithm.AUTO_IDENTITY,
-            MzatlasMatchingAlgorithm.AUTO_IDENTITY.getModuleParameters());
-    param.getParameter(UnifiedSpectralLibrarySearchParameters.spectraMergeSelect)
-        .setSimplePreset(mergePreset, mzTolScans);
-    // no retention time, retention index or CCS checks
-    param.setParameter(UnifiedSpectralLibrarySearchParameters.advanced, false);
+    final MzatlasSelection databases = libraryGenerationWorkflow ? null
+        : MzatlasSelection.of(List.of(MzatlasDatabaseSelectionParameter.ALL));
+    // no advanced parameters: GC-EI matches are ranked by RI with the defaults, no RT or CCS checks
+    final ParameterSet param = UnifiedSpectralLibrarySearchParameters.create(
+        new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS), databases,
+        new SpectralLibrarySelection(), MzatlasMatchingAlgorithm.AUTO_IDENTITY,
+        MzatlasAutoIdentityParameters.createDefault(), mergePreset, mzTolScans, null);
 
     q.add(new MZmineProcessingStepImpl<>(
         MZmineCore.getModuleInstance(UnifiedSpectralLibrarySearchModule.class), param));
