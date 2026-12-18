@@ -27,7 +27,8 @@ package io.github.mzmine.parameters.parametertypes.tolerances;
 import io.github.mzmine.javafx.components.formatters.FormatDoubleStringConverter;
 import io.github.mzmine.javafx.validation.DecorationTargetProvider;
 import io.github.mzmine.main.ConfigService;
-import io.github.mzmine.main.MZmineCore;
+import java.text.NumberFormat;
+import java.text.ParsePosition;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.Node;
@@ -36,6 +37,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
+import javafx.util.StringConverter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -45,9 +47,22 @@ import org.jetbrains.annotations.Nullable;
 public class RTToleranceComponent extends HBox implements DecorationTargetProvider {
 
   private final ObservableList<RTTolerance.Unit> toleranceTypes;
+  private final NumberFormat rtFormat = ConfigService.getConfiguration().getGuiFormats()
+      .rtFormat();
   // keeps every digit like DoubleComponent, a display rounding would turn 0.004 min into 0
-  private final FormatDoubleStringConverter converter = FormatDoubleStringConverter.forEditing(
-      ConfigService.getConfiguration().getGuiFormats().rtFormat());
+  private final FormatDoubleStringConverter display = FormatDoubleStringConverter.forEditing(
+      rtFormat);
+  private final StringConverter<Double> converter = new StringConverter<>() {
+    @Override
+    public @NotNull String toString(@Nullable Double value) {
+      return display.toString(value);
+    }
+
+    @Override
+    public @Nullable Double fromString(@Nullable String text) {
+      return parse(text);
+    }
+  };
   private final TextFormatter<Double> textFormatter = new TextFormatter<>(converter);
   private final TextField toleranceField;
   private final ComboBox<RTTolerance.Unit> toleranceType;
@@ -87,7 +102,37 @@ public class RTToleranceComponent extends HBox implements DecorationTargetProvid
     toleranceType.setValue(value.getUnit());
     // decision: the float's shortest decimal, widening it directly shows 0.0255f as 0.025499999...
     final double tolerance = Double.parseDouble(Float.toString(value.getTolerance()));
-    toleranceField.setText(converter.toString(tolerance));
+    toleranceField.setText(display.toString(tolerance));
+  }
+
+  /**
+   * Reads the whole text: scientific notation like 1e-2, or the RT format with its decimal
+   * separator, e.g., 0,0255. A text that only starts with a number, e.g., 1foo, is invalid.
+   *
+   * @param text the field text
+   * @return the tolerance, null for an empty text
+   * @throws IllegalArgumentException if the text is not a finite number
+   */
+  private @Nullable Double parse(@Nullable String text) {
+    if (text == null || text.isBlank()) {
+      return null;
+    }
+    final String trimmed = text.trim();
+    double value;
+    try {
+      value = Double.parseDouble(trimmed);
+    } catch (NumberFormatException e) {
+      final ParsePosition position = new ParsePosition(0);
+      final Number number = ((NumberFormat) rtFormat.clone()).parse(trimmed, position);
+      if (number == null || position.getIndex() != trimmed.length()) {
+        throw new IllegalArgumentException("Not a number: " + text);
+      }
+      value = number.doubleValue();
+    }
+    if (!Double.isFinite(value)) {
+      throw new IllegalArgumentException("Not a finite number: " + text);
+    }
+    return value;
   }
 
   public void setToolTipText(String toolTip) {
