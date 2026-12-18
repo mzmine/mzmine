@@ -80,18 +80,32 @@ public class SpectraMergeSelectParameter extends
     this(DEFAULT_NAME, DEFAULT_DESCRIPTION, options, defaultValue);
   }
 
-  protected SpectraMergeSelectParameter(final String name, final String description,
-      final SpectraMergeSelectModuleOptions[] options,
-      final SpectraMergeSelectModuleOptions active) {
+  /**
+   * @param name        the parameter name
+   * @param description the parameter description
+   * @param options     the available options
+   * @param active      the initially selected option
+   */
+  protected SpectraMergeSelectParameter(@NotNull final String name,
+      @NotNull final String description,
+      final SpectraMergeSelectModuleOptions @NotNull [] options,
+      @NotNull final SpectraMergeSelectModuleOptions active) {
     super(name, description, options, active);
   }
 
   /**
    * Used in clone parameter
+   *
+   * @param name          the parameter name
+   * @param description   the parameter description
+   * @param selectedValue the selected option, null if no option is selected (e.g., after loading a
+   *                      removed option)
+   * @param parameters    the options and their parameters, used as is (not cloned)
    */
-  private SpectraMergeSelectParameter(final String name, final String description,
-      final SpectraMergeSelectModuleOptions selectedValue,
-      final EnumMap<SpectraMergeSelectModuleOptions, ParameterSet> parameters) {
+  private SpectraMergeSelectParameter(@NotNull final String name,
+      @NotNull final String description,
+      @Nullable final SpectraMergeSelectModuleOptions selectedValue,
+      @NotNull final EnumMap<SpectraMergeSelectModuleOptions, ParameterSet> parameters) {
     super(name, description, selectedValue, parameters, true);
   }
 
@@ -165,8 +179,11 @@ public class SpectraMergeSelectParameter extends
     return new Builder().includeAdvanced(false).limitToFewScans().createParameters();
   }
 
+  /**
+   * @return a copy with cloned parameters of all options, keeps a missing selection (null value)
+   */
   @Override
-  public SpectraMergeSelectParameter cloneParameter() {
+  public @NotNull SpectraMergeSelectParameter cloneParameter() {
     EnumMap<SpectraMergeSelectModuleOptions, ParameterSet> copy = new EnumMap<>(parametersMap);
     for (final SpectraMergeSelectModuleOptions key : copy.keySet()) {
       var cloneParam = copy.get(key).cloneParameterSet();
@@ -176,24 +193,56 @@ public class SpectraMergeSelectParameter extends
   }
 
   /**
-   * Useful methods to set specific simple presets in the wizard or other locations
+   * Selects an option and returns its parameters
+   *
+   * @param option the option to select
+   * @return the parameters of the option
+   * @throws IllegalArgumentException if the option is not available in this parameter, e.g., limited
+   *                                  by the {@link Builder}
    */
-  public void setSimplePreset(final SpectraMergeSelectPresets preset,
-      final MZTolerance mzTolScans) {
-    setValue(SpectraMergeSelectModuleOptions.SIMPLE_MERGED);
-    var embedded = getEmbeddedParameters();
+  private @NotNull ParameterSet selectOptionGetParameters(
+      @NotNull final SpectraMergeSelectModuleOptions option) {
+    final ParameterSet embedded = setOptionGetParameters(option);
+    if (embedded == null) {
+      throw new IllegalArgumentException(
+          "Option %s is not available in parameter '%s'".formatted(option, getName()));
+    }
+    return embedded;
+  }
+
+  /**
+   * Useful methods to set specific simple presets in the wizard or other locations
+   *
+   * @param preset     the simple preset
+   * @param mzTolScans the m/z tolerance to merge scans, null if unset in loaded legacy parameters.
+   *                   The parameter check then reports the missing tolerance
+   * @throws IllegalArgumentException if the simple option is not available in this parameter
+   */
+  public void setSimplePreset(@NotNull final SpectraMergeSelectPresets preset,
+      @Nullable final MZTolerance mzTolScans) {
+    final ParameterSet embedded = selectOptionGetParameters(
+        SpectraMergeSelectModuleOptions.SIMPLE_MERGED);
     embedded.setParameter(PresetSimpleSpectraMergeSelectParameters.preset, preset);
     embedded.setParameter(PresetSimpleSpectraMergeSelectParameters.mergeMzTolerance, mzTolScans);
   }
 
   /**
    * Useful methods to set specific advanced presets in the wizard or other locations
+   *
+   * @param preset               the advanced preset
+   * @param mzTolScans           the m/z tolerance to merge scans, null if unset in loaded legacy
+   *                             parameters. The parameter check then reports the missing tolerance
+   * @param intensityMergingType how intensities are merged
+   * @param sampleHandling       which merged spectra are kept, e.g., across samples
+   * @throws IllegalArgumentException if the advanced preset option is not available in this
+   *                                  parameter
    */
-  public void setAdvancedPreset(final SpectraMergeSelectPresets preset,
-      final MZTolerance mzTolScans, final IntensityMergingType intensityMergingType,
-      final List<MergedSpectraFinalSelectionTypes> sampleHandling) {
-    setValue(SpectraMergeSelectModuleOptions.PRESET_MERGED);
-    var embedded = getEmbeddedParameters();
+  public void setAdvancedPreset(@NotNull final SpectraMergeSelectPresets preset,
+      @Nullable final MZTolerance mzTolScans,
+      @NotNull final IntensityMergingType intensityMergingType,
+      @NotNull final List<MergedSpectraFinalSelectionTypes> sampleHandling) {
+    final ParameterSet embedded = selectOptionGetParameters(
+        SpectraMergeSelectModuleOptions.PRESET_MERGED);
     embedded.setParameter(PresetAdvancedSpectraMergeSelectParameters.preset, preset);
     embedded.setParameter(PresetAdvancedSpectraMergeSelectParameters.mergeMzTolerance, mzTolScans);
     embedded.setParameter(PresetAdvancedSpectraMergeSelectParameters.intensityMergeType,
@@ -206,23 +255,35 @@ public class SpectraMergeSelectParameter extends
    * Set all parameters so that input scans are used - either best or all scans.
    *
    * @param option use all scans or use best
+   * @throws IllegalArgumentException if the input scans option is not available in this parameter
    */
-  public void setUseInputScans(final SelectInputScans option) {
-    setValue(SpectraMergeSelectModuleOptions.INPUT_SCANS);
-    var embedded = getEmbeddedParameters();
+  public void setUseInputScans(@NotNull final SelectInputScans option) {
+    final ParameterSet embedded = selectOptionGetParameters(
+        SpectraMergeSelectModuleOptions.INPUT_SCANS);
     embedded.setParameter(InputSpectraSelectParameters.inputSelectionType, option);
   }
 
   /**
    * Creates the merger and filters needed in fragment scan selection
    *
+   * @param storage the storage for merged spectra, may be null for in memory
    * @return a fragment scan selection either merging scans or just selecting input scans
+   * @throws IllegalStateException if no option is selected, e.g., after loading a removed option,
+   *                               or the selected option is not available in this parameter.
+   *                               {@link #checkValue(java.util.Collection)} fails first in the
+   *                               first case
    */
   @NotNull
   public FragmentScanSelection createFragmentScanSelection(
       final @Nullable MemoryMapStorage storage) {
-    var value = getValue();
-    return value.createFragmentScanSelection(storage, getEmbeddedParameters(value));
+    final SpectraMergeSelectModuleOptions value = getValue();
+    final ParameterSet params = getEmbeddedParameters(value);
+    if (value == null || params == null) {
+      throw new IllegalStateException(
+          "Cannot create fragment scan selection of parameter '%s' as no available option is selected (selected: %s)".formatted(
+              getName(), value));
+    }
+    return value.createFragmentScanSelection(storage, params);
   }
 
   /**

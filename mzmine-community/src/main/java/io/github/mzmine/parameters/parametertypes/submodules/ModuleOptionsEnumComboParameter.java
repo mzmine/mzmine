@@ -56,6 +56,7 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
   protected final boolean alwaysOpen;
   private final String name;
   private final String description;
+  // null if no option is selected, e.g., after loading a removed option
   private @Nullable EnumType selectedValue;
 
   public ModuleOptionsEnumComboParameter(final String name, final String description,
@@ -104,8 +105,11 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
    * Used in clone parameter and to offer specialized parameter sets for some options, e.g., with
    * fewer choices in a specific context.
    *
-   * @param selectedValue the selected option, null if none is selected, e.g., after loading a
-   *                      removed option. checkValue then requires the user to select one.
+   * @param name          the parameter name
+   * @param description   the parameter description
+   * @param selectedValue the selected option, null if no option is selected, e.g., when cloning a
+   *                      parameter after loading a removed option. {@link #checkValue(Collection)}
+   *                      fails until an option is selected
    * @param parameters    the options and their parameters, used as is (not cloned)
    * @param alwaysOpen    if the parameters of the selected option are always shown
    */
@@ -131,12 +135,21 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
   }
 
 
-  public ParameterSet getEmbeddedParameters(EnumType option) {
+  /**
+   * @param option the option, may be null
+   * @return the parameters of this option, null if the option is null or not available in this
+   * parameter
+   */
+  public @Nullable ParameterSet getEmbeddedParameters(@Nullable final EnumType option) {
     return parametersMap.get(option);
   }
 
+  /**
+   * @return the parameters of the selected option, null if no option is selected (e.g., after
+   * loading a removed option) or the selected option is not available in this parameter
+   */
   @Override
-  public ParameterSet getEmbeddedParameters() {
+  public @Nullable ParameterSet getEmbeddedParameters() {
     return getEmbeddedParameters(selectedValue);
   }
 
@@ -181,27 +194,41 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
     return description;
   }
 
+  /**
+   * @return the selected option, null if no option is selected (e.g., after loading a removed
+   * option)
+   */
   @Override
   @Nullable
   public EnumType getValue() {
     return selectedValue;
   }
 
+  /**
+   * @param value the option to select, null to clear the selection.
+   *              {@link #checkValue(Collection)} fails until an option is selected
+   */
   @Override
-  public void setValue(EnumType value) {
+  public void setValue(@Nullable final EnumType value) {
     this.selectedValue = value;
   }
 
   /**
-   * @return parameters of selected option
+   * Selects an option and returns its parameters
+   *
+   * @param option the option to select
+   * @return parameters of selected option, null if the option is not available in this parameter
    */
-  public ParameterSet setOptionGetParameters(EnumType option) {
+  public @Nullable ParameterSet setOptionGetParameters(@NotNull final EnumType option) {
     setValue(option);
     return getEmbeddedParameters(option);
   }
 
+  /**
+   * @return a copy with cloned parameters of all options, keeps a missing selection (null value)
+   */
   @Override
-  public ModuleOptionsEnumComboParameter<EnumType> cloneParameter() {
+  public @NotNull ModuleOptionsEnumComboParameter<EnumType> cloneParameter() {
     EnumMap<EnumType, ParameterSet> copy = new EnumMap<>(parametersMap);
     for (final EnumType key : copy.keySet()) {
       var cloneParam = copy.get(key).cloneParameterSet();
@@ -217,16 +244,23 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
         alwaysOpen);
   }
 
+  /**
+   * Sets the selected option and the parameter values of this option from the component
+   *
+   * @param component the component, may have no option selected
+   */
   @Override
-  public void setValueFromComponent(ModuleOptionsEnumComponent<EnumType> component) {
+  public void setValueFromComponent(@NotNull final ModuleOptionsEnumComponent<EnumType> component) {
     this.selectedValue = component.getValue();
     final ParameterSet embedded = getEmbeddedParameters(selectedValue);
-    component.updateParameterSetFromComponents(embedded);
+    if (embedded != null) {
+      component.updateParameterSetFromComponents(embedded);
+    }
   }
 
   @Override
-  public void setValueToComponent(ModuleOptionsEnumComponent<EnumType> component,
-      @Nullable EnumType newValue) {
+  public void setValueToComponent(@NotNull final ModuleOptionsEnumComponent<EnumType> component,
+      @Nullable final EnumType newValue) {
     final ParameterSet embedded = getEmbeddedParameters(newValue);
     component.setSelectedValue(newValue, embedded);
   }
@@ -286,12 +320,28 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
     }
   }
 
+  /**
+   * Fails if no option is selected, if the selected option is not available in this parameter, or
+   * if the parameters of the selected option are invalid
+   *
+   * @param errorMessages receives the error messages
+   * @return true if an available option is selected and its parameters are valid
+   */
   @Override
-  public boolean checkValue(Collection<String> errorMessages) {
+  public boolean checkValue(@NotNull final Collection<String> errorMessages) {
     if (selectedValue == null) {
       errorMessages.add(
           "No option selected for parameter '%s'. Please select one of: %s".formatted(name,
               parametersMap.keySet()));
+      return false;
+    }
+    if (getEmbeddedParameters() == null) {
+      // decision: a selected option without parameters in this parameter's map (e.g., set to an
+      // option that was excluded from this context) is reported instead of failing in
+      // checkEmbeddedValues
+      errorMessages.add(
+          "Option '%s' is not available for parameter '%s'. Please select one of: %s".formatted(
+              selectedValue, name, parametersMap.keySet()));
       return false;
     }
     return checkEmbeddedValues(errorMessages);
@@ -314,17 +364,26 @@ public class ModuleOptionsEnumComboParameter<EnumType extends Enum<EnumType> & M
     if (!Objects.equals(selectedValue, thatOpt.getValue())) {
       return false;
     }
+    if (selectedValue == null) {
+      // decision: both have no option selected, the stored parameters of unselected options are
+      // not compared, like for a selected option. equalValues(null, null) would return false
+      return true;
+    }
 
     return ParameterUtils.equalValues(getEmbeddedParameters(), thatOpt.getEmbeddedParameters(),
         false, false);
   }
 
   /**
+   * Value and parameters are both null if no option is selected (e.g., after loading a removed
+   * option). {@link #checkValue(Collection)} fails first in that case, so this is safe to use in
+   * tasks after the parameters were checked.
+   *
    * @return method to retrieve value and parameters
    */
-  public ValueWithParameters<EnumType> getValueWithParameters() {
-    var value = getValue();
-    var params = getEmbeddedParameters();
+  public @NotNull ValueWithParameters<EnumType> getValueWithParameters() {
+    final EnumType value = getValue();
+    final ParameterSet params = getEmbeddedParameters();
     return new ValueWithParameters<>(value, params);
   }
 

@@ -147,7 +147,12 @@ public class MassDetectionParameters extends SimpleParameterSet {
     final boolean superCheck = super.checkParameterValues(errorMessages,
         skipRawDataAndFeatureListParameters);
     // Check the selected mass detector
-    MassDetectors detector = getValue(massDetector);
+    final MassDetectors detector = getValue(massDetector);
+    if (detector == null) {
+      // no detector selected, e.g., after loading a removed option. superCheck is already false
+      // with a message, the checks below need a detector
+      return superCheck;
+    }
 
     // check if denormalize was selected that it matches to the mass detection algorithm
     boolean denorm = getValue(denormalizeMSnScans);
