@@ -260,7 +260,9 @@ public class WizardBatchBuilderGcEiDeconvolution extends BaseWizardBatchBuilder 
     final ParameterSet param = GcEiDuplicateFilterParameters.create(
         new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS),
         intraSampleRtTol, mzTolScans, GcEiDuplicateMzCheck.QUANTIFIER_IN_BOTH_SPECTRA,
-        GcEiDuplicateFilterParameters.DEFAULT_MIN_COSINE, GcEiDuplicateHandling.MERGE, "dup",
+        GcEiDuplicateFilterParameters.DEFAULT_MIN_COSINE,
+        GcEiDuplicateFilterParameters.DEFAULT_MIN_MATCHED_SIGNALS, GcEiDuplicateHandling.MERGE,
+        "dup",
         handleOriginalFeatureLists);
 
     q.add(new MZmineProcessingStepImpl<>(

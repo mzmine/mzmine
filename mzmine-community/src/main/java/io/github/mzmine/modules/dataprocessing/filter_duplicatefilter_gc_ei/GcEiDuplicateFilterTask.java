@@ -106,7 +106,8 @@ public class GcEiDuplicateFilterTask extends AbstractFeatureListTask {
         parameters.getValue(GcEiDuplicateFilterParameters.MZ_CHECK),
         SpectralSimilarityFunctions.createOption(
             parameters.getParameter(GcEiDuplicateFilterParameters.SIMILARITY_FUNCTION)
-                .getValueWithParameters()));
+                .getValueWithParameters()),
+        parameters.getValue(GcEiDuplicateFilterParameters.MIN_MATCHED_SIGNALS));
   }
 
   @Override

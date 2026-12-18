@@ -31,6 +31,7 @@ import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import io.github.mzmine.parameters.parametertypes.ComboParameter;
 import io.github.mzmine.parameters.parametertypes.OriginalFeatureListHandlingParameter;
 import io.github.mzmine.parameters.parametertypes.OriginalFeatureListHandlingParameter.OriginalFeatureListOption;
+import io.github.mzmine.parameters.parametertypes.PercentParameter;
 import io.github.mzmine.parameters.parametertypes.StringParameter;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsParameter;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelection;
@@ -71,12 +72,20 @@ public class GcEiDuplicateFilterParameters extends SimpleParameterSet {
       No m/z check: only retention time and spectral similarity are compared.""",
       GcEiDuplicateMzCheck.values(), GcEiDuplicateMzCheck.QUANTIFIER_IN_BOTH_SPECTRA);
 
-  public static final double DEFAULT_MIN_COSINE = 0.7;
+  public static final double DEFAULT_MIN_COSINE = 0.9;
+  public static final double DEFAULT_MIN_MATCHED_SIGNALS = 0.5;
 
   public static final ModuleOptionsEnumComboParameter<SpectralSimilarityFunctions> SIMILARITY_FUNCTION = new ModuleOptionsEnumComboParameter<>(
-      "Spectral similarity",
-      "Algorithm and minimum score to compare the merged pseudo spectra of two rows.",
-      SpectralSimilarityFunctions.WEIGHTED_COSINE);
+      "Spectral similarity", """
+      Algorithm and minimum score to compare the merged pseudo spectra of two rows. 
+      The default settings use a minimum similarity of 0.9, but remove all unmatched signals
+      to compute the similarity. This is because a gap filled pseudo spectrum or a low intensity compound
+      may contain al lot less signals.""", SpectralSimilarityFunctions.WEIGHTED_COSINE);
+
+  public static final PercentParameter MIN_MATCHED_SIGNALS = new PercentParameter(
+      "Minimum matched signals", """
+      Minimum share of the signals of the smaller pseudo spectrum that are matched in the potential gap's
+      pseudo spectrum.""", DEFAULT_MIN_MATCHED_SIGNALS, 0d, 1d);
 
   static {
     // GC-EI defaults like in the processing wizard
@@ -101,24 +110,37 @@ public class GcEiDuplicateFilterParameters extends SimpleParameterSet {
 
   public GcEiDuplicateFilterParameters() {
     super(new Parameter[]{FEATURE_LISTS, RT_TOLERANCE, MZ_TOLERANCE, MZ_CHECK, SIMILARITY_FUNCTION,
-            HANDLING, SUFFIX, HANDLE_ORIGINAL},
+            MIN_MATCHED_SIGNALS, HANDLING, SUFFIX, HANDLE_ORIGINAL},
         "https://mzmine.github.io/mzmine_documentation/module_docs/filter_duplicate_features_gc_ei/gc-ei-duplicate-filter.html");
   }
 
   /**
    * Creates a parameter set for programmatic use, e.g., in the processing wizard. Uses the weighted
    * cosine similarity with NIST (GC) weights.
+   *
+   * @param flists            the feature lists to process
+   * @param rtTolerance       maximum retention time difference of duplicates
+   * @param mzTolerance       tolerance to merge and compare pseudo spectra
+   * @param mzCheck           comparison of the quantifier m/z values
+   * @param minCosine         minimum weighted cosine similarity
+   * @param minMatchedSignals minimum share of matched signals of the smaller pseudo spectrum
+   * @param handling          merge or remove duplicates
+   * @param suffix            suffix of the new feature list
+   * @param handleOriginal    handling of the original feature list
+   * @return the parameters
    */
   public static @NotNull GcEiDuplicateFilterParameters create(
       @NotNull final FeatureListsSelection flists, @NotNull final RTTolerance rtTolerance,
       @NotNull final MZTolerance mzTolerance, @NotNull final GcEiDuplicateMzCheck mzCheck,
-      final double minCosine, @NotNull final GcEiDuplicateHandling handling,
-      @NotNull final String suffix, @NotNull final OriginalFeatureListOption handleOriginal) {
+      final double minCosine, final double minMatchedSignals,
+      @NotNull final GcEiDuplicateHandling handling, @NotNull final String suffix,
+      @NotNull final OriginalFeatureListOption handleOriginal) {
     final GcEiDuplicateFilterParameters params = (GcEiDuplicateFilterParameters) new GcEiDuplicateFilterParameters().cloneParameterSet();
     params.setParameter(FEATURE_LISTS, flists);
     params.setParameter(RT_TOLERANCE, rtTolerance);
     params.setParameter(MZ_TOLERANCE, mzTolerance);
     params.setParameter(MZ_CHECK, mzCheck);
+    params.setParameter(MIN_MATCHED_SIGNALS, minMatchedSignals);
     params.setParameter(HANDLING, handling);
     params.setParameter(SUFFIX, suffix);
     params.setParameter(HANDLE_ORIGINAL, handleOriginal);
@@ -130,7 +152,8 @@ public class GcEiDuplicateFilterParameters extends SimpleParameterSet {
 
   /**
    * decision: weighted cosine with NIST (GC) weights gave better duplicate detection than the
-   * composite cosine
+   * composite cosine. Unmatched signals are removed because the pseudo spectra of single samples
+   * often miss signals of the compound. The minimum matched signals guard against isomers instead.
    */
   private static void setGcEiSimilarityDefaults(@NotNull final ParameterSet weightedCosineParams,
       final double minCosine) {
@@ -139,6 +162,6 @@ public class GcEiDuplicateFilterParameters extends SimpleParameterSet {
     weightedCosineParams.setParameter(WeightedCosineSpectralSimilarityParameters.minCosine,
         minCosine);
     weightedCosineParams.setParameter(WeightedCosineSpectralSimilarityParameters.handleUnmatched,
-        HandleUnmatchedSignalOptions.KEEP_ALL_AND_MATCH_TO_ZERO);
+        HandleUnmatchedSignalOptions.REMOVE_ALL);
   }
 }

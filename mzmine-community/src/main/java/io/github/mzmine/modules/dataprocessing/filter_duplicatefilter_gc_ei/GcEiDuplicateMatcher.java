@@ -26,6 +26,7 @@
 package io.github.mzmine.modules.dataprocessing.filter_duplicatefilter_gc_ei;
 
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
+import io.github.mzmine.util.scans.similarity.SpectralSimilarity;
 import io.github.mzmine.util.scans.similarity.SpectralSimilarityFunction;
 import org.jetbrains.annotations.NotNull;
 
@@ -38,19 +39,32 @@ class GcEiDuplicateMatcher {
   private final @NotNull MZTolerance mzTolerance;
   private final @NotNull GcEiDuplicateMzCheck mzCheck;
   private final @NotNull SpectralSimilarityFunction similarityFunction;
+  private final double minMatchedSignals;
 
+  /**
+   * @param mzTolerance        tolerance to compare quantifiers and pseudo spectra
+   * @param mzCheck            comparison of the quantifier m/z values
+   * @param similarityFunction spectral similarity with its minimum score
+   * @param minMatchedSignals  minimum share of the signals of the smaller pseudo spectrum that are
+   *                           matched in the other pseudo spectrum
+   */
   GcEiDuplicateMatcher(@NotNull final MZTolerance mzTolerance,
       @NotNull final GcEiDuplicateMzCheck mzCheck,
-      @NotNull final SpectralSimilarityFunction similarityFunction) {
+      @NotNull final SpectralSimilarityFunction similarityFunction,
+      final double minMatchedSignals) {
     this.mzTolerance = mzTolerance;
     this.mzCheck = mzCheck;
     this.similarityFunction = similarityFunction;
+    this.minMatchedSignals = minMatchedSignals;
   }
 
   /**
    * The retention time needs to be checked before.
    *
-   * @return true if the m/z check and the minimum spectral similarity are met
+   * @param a the better row
+   * @param b the other row
+   * @return true if the m/z check, the minimum spectral similarity and the minimum matched signals
+   * are met
    */
   boolean isDuplicate(@NotNull final GcEiDuplicateCandidate a,
       @NotNull final GcEiDuplicateCandidate b) {
@@ -65,7 +79,16 @@ class GcEiDuplicateMatcher {
     if (!mzMatch) {
       return false;
     }
-    // similarity functions return null if the minimum score is not reached
-    return similarityFunction.getSimilarity(mzTolerance, 0, a.spectrum(), b.spectrum()) != null;
+    // similarity functions return null if the minimum score or the minimum of 1 matched signal is
+    // not reached. Spectra without a shared signal are never duplicates
+    final SpectralSimilarity similarity = similarityFunction.getSimilarity(mzTolerance, 1,
+        a.spectrum(), b.spectrum());
+    if (similarity == null) {
+      return false;
+    }
+    // decision: relative to the smaller spectrum, merged pseudo spectra grow with the number of
+    // samples a row was detected in
+    final int smallerSpectrum = Math.min(a.spectrum().length, b.spectrum().length);
+    return similarity.getOverlap() >= minMatchedSignals * smallerSpectrum;
   }
 }

@@ -183,7 +183,33 @@ class GcEiDuplicateFilterTaskTest {
 
     run(GcEiDuplicateMzCheck.SAME_QUANTIFIER, GcEiDuplicateHandling.MERGE);
 
-    assertEquals(2, flist.getNumberOfRows(), "spectra are not similar");
+    assertEquals(2, flist.getNumberOfRows(), "only one of three signals is matched");
+  }
+
+  @Test
+  void keepsIsomersWithSimilarSharedSignals() {
+    // both share the two most intense signals with the same ratio, the cosine of the matched
+    // signals is 1. Only 2 of 5 signals are matched
+    addRow(1, MZ_A, RT, new double[]{MZ_A, MZ_B, MZ_C, 250.11, 260.12},
+        features(fileA, FeatureStatus.DETECTED, fileB, FeatureStatus.DETECTED));
+    addRow(2, MZ_A, RT, new double[]{MZ_A, MZ_B, 301.2, 355.3, 400.1},
+        features(fileC, FeatureStatus.DETECTED));
+
+    run(GcEiDuplicateMzCheck.SAME_QUANTIFIER, GcEiDuplicateHandling.MERGE);
+
+    assertEquals(2, flist.getNumberOfRows(), "less than half of the signals are matched");
+  }
+
+  @Test
+  void keepsRowsWithoutSharedSignalsWithoutMzCheck() {
+    addRow(1, MZ_A, RT, SPECTRUM_X,
+        features(fileA, FeatureStatus.DETECTED, fileB, FeatureStatus.DETECTED));
+    addRow(2, 301.2, RT, new double[]{301.2, 355.3, 400.1},
+        features(fileC, FeatureStatus.DETECTED));
+
+    run(GcEiDuplicateMzCheck.NONE, GcEiDuplicateHandling.MERGE);
+
+    assertEquals(2, flist.getNumberOfRows());
   }
 
   @Test
@@ -363,7 +389,8 @@ class GcEiDuplicateFilterTaskTest {
     final ParameterSet params = GcEiDuplicateFilterParameters.create(
         new FeatureListsSelection(FeatureListsSelectionType.ALL_FEATURELISTS),
         new RTTolerance(0.04f, Unit.MINUTES), MZ_TOLERANCE, mzCheck,
-        GcEiDuplicateFilterParameters.DEFAULT_MIN_COSINE, handling, "dup", handleOriginal);
+        GcEiDuplicateFilterParameters.DEFAULT_MIN_COSINE,
+        GcEiDuplicateFilterParameters.DEFAULT_MIN_MATCHED_SIGNALS, handling, "dup", handleOriginal);
     final GcEiDuplicateFilterTask task = new GcEiDuplicateFilterTask(project, flist, null,
         Instant.now(), params, GcEiDuplicateFilterModule.class);
     task.run();
