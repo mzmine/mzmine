@@ -36,12 +36,18 @@ public record PreparedParameter<T>(@NotNull ParameterDefinition<T> definition,
                                    @NotNull ParameterEstimate<T> estimate) {
 
   public PreparedParameter {
-    estimate = new ParameterEstimate<>(estimate.searchDomain().constrain(estimate.initialValue()),
-        estimate.origin(), estimate.searchDomain(), estimate.note());
+    final SearchDomain<T> domain = estimate.searchDomain();
+    // decision: only measured values carry spurious digits, presets and defaults are kept exactly.
+    // Rounded before the constraint, so a value rounded past a bound is clamped back into the domain
+    final T value = estimate.origin() == ValueOrigin.RAW_DATA ? domain.round(
+        estimate.initialValue()) : estimate.initialValue();
+    estimate = new ParameterEstimate<>(domain.constrain(value), estimate.origin(), domain,
+        estimate.note());
   }
 
   /**
-   * @return the estimated value, constrained to the search domain
+   * @return the estimated value, constrained to the search domain. Values measured from the raw
+   * data are rounded to the precision of the domain, see {@link SearchDomain#round(Object)}
    */
   public @NotNull T initialValue() {
     return estimate.initialValue();

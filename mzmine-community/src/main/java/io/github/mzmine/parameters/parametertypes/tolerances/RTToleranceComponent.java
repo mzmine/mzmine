@@ -24,9 +24,11 @@
  */
 package io.github.mzmine.parameters.parametertypes.tolerances;
 
+import io.github.mzmine.javafx.components.formatters.FormatDoubleStringConverter;
 import io.github.mzmine.javafx.validation.DecorationTargetProvider;
-import io.github.mzmine.main.MZmineCore;
+import io.github.mzmine.main.ConfigService;
 import java.text.NumberFormat;
+import java.text.ParsePosition;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.Node;
@@ -35,7 +37,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
-import javafx.util.converter.NumberStringConverter;
+import javafx.util.StringConverter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -45,9 +47,23 @@ import org.jetbrains.annotations.Nullable;
 public class RTToleranceComponent extends HBox implements DecorationTargetProvider {
 
   private final ObservableList<RTTolerance.Unit> toleranceTypes;
-  private final NumberFormat format = MZmineCore.getConfiguration().getRTFormat();
-  private final TextFormatter<Number> textFormatter = new TextFormatter<>(
-      new NumberStringConverter(format));
+  private final NumberFormat rtFormat = ConfigService.getConfiguration().getGuiFormats()
+      .rtFormat();
+  // keeps every digit like DoubleComponent, a display rounding would turn 0.004 min into 0
+  private final FormatDoubleStringConverter display = FormatDoubleStringConverter.forEditing(
+      rtFormat);
+  private final StringConverter<Double> converter = new StringConverter<>() {
+    @Override
+    public @NotNull String toString(@Nullable Double value) {
+      return display.toString(value);
+    }
+
+    @Override
+    public @Nullable Double fromString(@Nullable String text) {
+      return parse(text);
+    }
+  };
+  private final TextFormatter<Double> textFormatter = new TextFormatter<>(converter);
   private final TextField toleranceField;
   private final ComboBox<RTTolerance.Unit> toleranceType;
 
@@ -66,23 +82,14 @@ public class RTToleranceComponent extends HBox implements DecorationTargetProvid
   }
 
   public RTTolerance getValue() {
-    RTTolerance.Unit selectedUnit = toleranceType.getValue();
-    String valueString = toleranceField.getText();
-
-    float toleranceFloat;
+    final RTTolerance.Unit selectedUnit = toleranceType.getValue();
+    // the text is shown in the RT format for every unit, so it is parsed the same way
     try {
-      if (selectedUnit == RTTolerance.Unit.SECONDS || selectedUnit == RTTolerance.Unit.MINUTES) {
-        toleranceFloat = MZmineCore.getConfiguration().getRTFormat().parse(valueString)
-            .floatValue();
-      } else {
-        Number toleranceValue = Double.parseDouble(valueString);
-        toleranceFloat = toleranceValue.floatValue();
-      }
-    } catch (Exception e) {
+      final Double tolerance = converter.fromString(toleranceField.getText());
+      return tolerance == null ? null : new RTTolerance(tolerance.floatValue(), selectedUnit);
+    } catch (RuntimeException e) {
       return null;
     }
-
-    return new RTTolerance(toleranceFloat, selectedUnit);
   }
 
   public void setValue(@Nullable RTTolerance value) {
@@ -92,12 +99,40 @@ public class RTToleranceComponent extends HBox implements DecorationTargetProvid
       return;
     }
 
-    double tolerance = value.getTolerance();
-    RTTolerance.Unit selectedUnit = value.getUnit();
+    toleranceType.setValue(value.getUnit());
+    // decision: the float's shortest decimal, widening it directly shows 0.0255f as 0.025499999...
+    final double tolerance = Double.parseDouble(Float.toString(value.getTolerance()));
+    toleranceField.setText(display.toString(tolerance));
+  }
 
-    toleranceType.setValue(selectedUnit);
-    String valueString = String.valueOf(tolerance);
-    toleranceField.setText(valueString);
+  /**
+   * Reads the whole text: scientific notation like 1e-2, or the RT format with its decimal
+   * separator, e.g., 0,0255. A text that only starts with a number, e.g., 1foo, is invalid.
+   *
+   * @param text the field text
+   * @return the tolerance, null for an empty text
+   * @throws IllegalArgumentException if the text is not a finite number
+   */
+  private @Nullable Double parse(@Nullable String text) {
+    if (text == null || text.isBlank()) {
+      return null;
+    }
+    final String trimmed = text.trim();
+    double value;
+    try {
+      value = Double.parseDouble(trimmed);
+    } catch (NumberFormatException e) {
+      final ParsePosition position = new ParsePosition(0);
+      final Number number = ((NumberFormat) rtFormat.clone()).parse(trimmed, position);
+      if (number == null || position.getIndex() != trimmed.length()) {
+        throw new IllegalArgumentException("Not a number: " + text);
+      }
+      value = number.doubleValue();
+    }
+    if (!Double.isFinite(value)) {
+      throw new IllegalArgumentException("Not a finite number: " + text);
+    }
+    return value;
   }
 
   public void setToolTipText(String toolTip) {
