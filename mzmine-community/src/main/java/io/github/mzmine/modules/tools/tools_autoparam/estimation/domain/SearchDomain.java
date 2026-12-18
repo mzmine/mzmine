@@ -61,6 +61,15 @@ public interface SearchDomain<T> {
     return value.toString();
   }
 
+  /**
+   * @param value an estimated value
+   * @return the value rounded to the meaningful precision of this domain, as {@link #format(Object)}
+   * shows it. The value itself by default
+   */
+  default @NotNull T round(@NotNull T value) {
+    return value;
+  }
+
   default @NotNull T constrain(@NotNull T value) {
     final double encoded = encode(value);
     if (!Double.isFinite(encoded)) {
