@@ -176,6 +176,28 @@ class GcEiGapFillingTaskTest {
   }
 
   @Test
+  void fillsGapWithPeakNearestToRowRtInsteadOfHigherIsomer() {
+    // a three times higher isomer with the same fragments elutes within the RT tolerance of the row
+    final float isomerRt = ROW_RT - 0.07f;
+    final Map<Double, IntToDoubleFunction> isomer = Map.of(QUANTIFIER_MZ,
+        scan -> 3 * gaussian(scan * SCAN_INTERVAL, isomerRt), SECOND_MZ,
+        scan -> 2.4 * gaussian(scan * SCAN_INTERVAL, isomerRt), THIRD_MZ,
+        scan -> 1.8 * gaussian(scan * SCAN_INTERVAL, isomerRt));
+    final RawDataFile sample = createFile("sample",
+        Map.of(QUANTIFIER_MZ, ROW_RT + 0.01f, SECOND_MZ, ROW_RT + 0.01f, THIRD_MZ, ROW_RT + 0.01f),
+        1d, isomer);
+    final ModularFeatureList flist = createAlignedList(false, reference, sample);
+
+    runGapFilling(flist, OriginalFeatureListOption.PROCESS_IN_PLACE);
+
+    final Feature filled = flist.getRow(0).getFeature(sample);
+    Assertions.assertNotNull(filled, "the gap should be filled");
+    Assertions.assertEquals(ROW_RT + 0.01f, filled.getRT(), SCAN_INTERVAL,
+        "the peak of the compound should be filled, not the higher isomer");
+    Assertions.assertEquals(HEIGHT, filled.getHeight(), HEIGHT * 0.01);
+  }
+
+  @Test
   void doesNotFillGapIfTopSignalIsOnlyNoiseOnRisingBackground() {
     // the third signal has no peak, only a rising background with a spike on every second scan.
     // each spike is higher than its direct neighbours, but lower than the scans 2 to the right

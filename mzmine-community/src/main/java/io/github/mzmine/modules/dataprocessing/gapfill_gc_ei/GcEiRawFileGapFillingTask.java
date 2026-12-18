@@ -179,22 +179,28 @@ class GcEiRawFileGapFillingTask extends AbstractTask {
     }
 
     final IonTimeSeries<? extends Scan> quantifier = chromatograms.getFirst();
-    final GcEiSignalApex quantifierApex = findApex(quantifier, quantifierRange);
+    // decision: the confirmed apex nearest to the row RT, not the highest. A higher neighbouring
+    // isomer within the RT tolerance would otherwise be filled into this row
+    final GcEiSignalApex quantifierApex = findApexes(quantifier, quantifierRange).stream()
+        .sorted(Comparator.comparingDouble(apex -> Math.abs(apex.rt() - gap.rt())))
+        .filter(apex -> allSignalsCoelute(chromatograms, apex)).findFirst().orElse(null);
     if (quantifierApex == null) {
       return false;
     }
-    final Range<Float> coelutionRange = intraSampleCoelutionTolerance.getToleranceRange(
-        quantifierApex.rt());
-    for (int i = 1; i < chromatograms.size(); i++) {
-      if (findApex(chromatograms.get(i), coelutionRange) == null) {
-        return false;
+
+    // decision: integrate the typical peak width of the row around the apex found in this sample,
+    // but stop at the valley to a neighbouring peak so that its flank is not part of the feature
+    float start = quantifierApex.rt() - gap.leftWidth();
+    float end = quantifierApex.rt() + gap.rightWidth();
+    for (final GcEiSignalApex neighbour : findApexes(quantifier, Range.all())) {
+      if (neighbour.rt() < quantifierApex.rt()) {
+        start = Math.max(start, valleyRt(quantifier, neighbour.rt(), quantifierApex.rt()));
+      } else if (neighbour.rt() > quantifierApex.rt()) {
+        end = Math.min(end, valleyRt(quantifier, quantifierApex.rt(), neighbour.rt()));
       }
     }
-
-    // decision: integrate the typical peak width of the row around the apex found in this sample
     final IonTimeSeries<? extends Scan> featureData = quantifier.subSeries(
-        flist.getMemoryMapStorage(), quantifierApex.rt() - gap.leftWidth(),
-        quantifierApex.rt() + gap.rightWidth());
+        flist.getMemoryMapStorage(), start, end);
     if (featureData.getNumberOfValues() == 0) {
       return false;
     }
@@ -249,28 +255,66 @@ class GcEiRawFileGapFillingTask extends AbstractTask {
   }
 
   /**
-   * A peak apex is the highest local maximum within the range with at least the minimum number of
+   * @param chromatograms   the quantifier followed by the other top signals
+   * @param quantifierApex  the apex of the quantifier
+   * @return true if every other top signal has a peak apex within the co-elution tolerance of the
+   * quantifier apex
+   */
+  private boolean allSignalsCoelute(
+      @NotNull final List<IonTimeSeries<? extends Scan>> chromatograms,
+      @NotNull final GcEiSignalApex quantifierApex) {
+    final Range<Float> coelutionRange = intraSampleCoelutionTolerance.getToleranceRange(
+        quantifierApex.rt());
+    for (int i = 1; i < chromatograms.size(); i++) {
+      if (findApexes(chromatograms.get(i), coelutionRange).isEmpty()) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * A peak apex is a local maximum within the range with at least the minimum number of
    * consecutive scans of the chromatogram builder. A local maximum needs to be higher than the
    * {@link #APEX_NEIGHBOURS} data points on each side.
    *
-   * @return the apex or null if there is no peak apex within the range
+   * @param series the chromatogram to search
+   * @param range  the retention time range of the apices
+   * @return all peak apices within the range in retention time order, empty if there is none
    */
-  private @Nullable GcEiSignalApex findApex(@NotNull final IonTimeSeries<? extends Scan> series,
-      @NotNull final Range<Float> range) {
-    GcEiSignalApex best = null;
+  private @NotNull List<GcEiSignalApex> findApexes(
+      @NotNull final IonTimeSeries<? extends Scan> series, @NotNull final Range<Float> range) {
+    final List<GcEiSignalApex> apexes = new ArrayList<>();
     // decision: data points without enough neighbours on both sides cannot be a confirmed apex
     for (int i = APEX_NEIGHBOURS; i < series.getNumberOfValues() - APEX_NEIGHBOURS; i++) {
       final float rt = series.getRetentionTime(i);
       final double intensity = series.getIntensity(i);
-      if (!range.contains(rt) || intensity <= 0 || !isLocalMaximum(series, i)) {
-        continue;
-      }
-      if ((best == null || intensity > best.height())
+      if (range.contains(rt) && intensity > 0 && isLocalMaximum(series, i)
           && countConsecutiveScans(series, i) >= minConsecutiveScans) {
-        best = new GcEiSignalApex(rt, intensity);
+        apexes.add(new GcEiSignalApex(rt, intensity));
       }
     }
-    return best;
+    return apexes;
+  }
+
+  /**
+   * @param series the chromatogram
+   * @param from   retention time of the first apex
+   * @param to     retention time of the second apex
+   * @return the retention time of the lowest data point between the two apices
+   */
+  private static float valleyRt(@NotNull final IonTimeSeries<? extends Scan> series,
+      final float from, final float to) {
+    float valley = from;
+    double lowest = Double.MAX_VALUE;
+    for (int i = 0; i < series.getNumberOfValues(); i++) {
+      final float rt = series.getRetentionTime(i);
+      if (rt > from && rt < to && series.getIntensity(i) < lowest) {
+        lowest = series.getIntensity(i);
+        valley = rt;
+      }
+    }
+    return valley;
   }
 
   /**
