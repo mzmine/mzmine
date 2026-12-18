@@ -26,6 +26,8 @@
 package io.github.mzmine.modules.dataprocessing.id_mzatlas_search;
 
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
+import io.github.mzmine.parameters.parametertypes.combowithinput.MZToleranceOrAuto;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Parameters of Auto identity, which searches GC-EI pseudo-spectra and MS1 scans as GC-EI and
@@ -39,5 +41,38 @@ public class MzatlasAutoIdentityParameters extends SimpleParameterSet {
     super(MzatlasCosineParameters.minMatchedSignals.cloneParameter(),
         MzatlasCosineParameters.minSimilarity.cloneParameter(),
         MzatlasCosineParameters.mzTolerance.cloneParameter());
+  }
+
+  /**
+   * Creates the parameters with every value set. A new parameter must be added here, so that all
+   * callers set it.
+   *
+   * @param minMatchedSignals the minimum number of matched signals
+   * @param minSimilarity     the minimum similarity, a preset or a manual value, e.g.,
+   *                          {@link MzatlasThresholdParameter#preset(MzatlasThresholdParameter.Level)}
+   * @param mzTolerance       Auto, or a custom m/z tolerance of the precursor and the fragments
+   * @return the parameters
+   */
+  public static @NotNull MzatlasAutoIdentityParameters create(final int minMatchedSignals,
+      final @NotNull MzatlasThresholdParameter.Value minSimilarity,
+      final @NotNull MZToleranceOrAuto mzTolerance) {
+    final MzatlasAutoIdentityParameters param = (MzatlasAutoIdentityParameters) new MzatlasAutoIdentityParameters().cloneParameterSet();
+    param.setParameter(MzatlasCosineParameters.minMatchedSignals, minMatchedSignals);
+    param.setParameter(MzatlasCosineParameters.minSimilarity, minSimilarity);
+    param.setParameter(MzatlasCosineParameters.mzTolerance, mzTolerance);
+    return param;
+  }
+
+  /**
+   * Creates the parameters with the default values: the default minimum matched signals and
+   * similarity, and the Auto m/z tolerance.
+   *
+   * @return the default parameters
+   */
+  public static @NotNull MzatlasAutoIdentityParameters createDefault() {
+    return create(MzatlasCosineParameters.MIN_MATCHED_SIGNALS,
+        new MzatlasThresholdParameter.Value(MzatlasCosineParameters.minSimilarity.option(
+            MzatlasThresholdParameter.Level.DEFAULT), MzatlasCosineParameters.SIMILARITY_DEFAULT),
+        MZToleranceOrAuto.auto(MzatlasCosineParameters.DEFAULT_CUSTOM_MZ_TOLERANCE));
   }
 }

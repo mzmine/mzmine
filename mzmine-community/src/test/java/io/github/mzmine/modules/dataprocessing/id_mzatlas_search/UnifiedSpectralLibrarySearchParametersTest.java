@@ -30,14 +30,22 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.PresetSimpleSpectraMergeSelectParameters;
+import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.options.SpectraMergeSelectPresets;
 import io.github.mzmine.modules.dataprocessing.group_spectral_networking.SignalFiltersParameters;
 import io.github.mzmine.modules.dataprocessing.group_spectral_networking.SpectralSignalFilter;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasMatchingAlgorithm.DataKind;
 import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasThresholdParameter.Level;
 import io.github.mzmine.parameters.ParameterSet;
+import io.github.mzmine.parameters.ParameterUtils;
 import io.github.mzmine.parameters.parametertypes.IntegerParameter;
 import io.github.mzmine.parameters.parametertypes.combowithinput.MZToleranceOrAuto;
+import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelection;
+import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelectionType;
+import io.github.mzmine.parameters.parametertypes.selectors.SpectralLibrarySelection;
+import io.github.mzmine.parameters.parametertypes.selectors.SpectralLibrarySelectionType;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
+import io.github.mzmine.parameters.parametertypes.tolerances.RTTolerance;
 import io.github.mzmine.util.RIColumn;
 import io.github.mzmine.util.scans.similarity.impl.mzatlas.GcEiMassResolution;
 import java.util.ArrayList;
@@ -45,6 +53,7 @@ import java.util.Arrays;
 import java.util.List;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -373,5 +382,83 @@ class UnifiedSpectralLibrarySearchParametersTest {
     final UnifiedSpectralLibrarySearchParameters loaded = searchParameters();
     loaded.loadValuesFromXML(element);
     assertFalse(loaded.getValue(UnifiedSpectralLibrarySearchParameters.databases));
+  }
+
+  @Test
+  void createSetsEveryValueIncludingTheEmbeddedParameters() {
+    final MzatlasSelection databases = new MzatlasSelection(List.of("nist26"), false, true);
+    final MZTolerance custom = new MZTolerance(0.005, 10);
+    final MZTolerance merge = new MZTolerance(0.002, 5);
+    final UnifiedSpectralLibrarySearchParameters parameters = UnifiedSpectralLibrarySearchParameters.create(
+        new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS), databases,
+        new SpectralLibrarySelection(), MzatlasMatchingAlgorithm.AUTO_IDENTITY,
+        MzatlasAutoIdentityParameters.create(5, MzatlasCosineParameters.minSimilarity.manual(0.65),
+            MZToleranceOrAuto.custom(custom)), SpectraMergeSelectPresets.SINGLE_MERGED_SCAN, merge,
+        UnifiedSpectralLibrarySearchAdvancedParameters.create(
+            RetentionIndexCheckParameters.create(RIColumn.NONPOLAR, true, 0.03, 30d, false, true),
+            RetentionTimeCheckParameters.create("rtm-test",
+                new RTTolerance(0.2f, RTTolerance.Unit.MINUTES), true), 0.04));
+
+    Assertions.assertEquals(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS,
+        parameters.getValue(UnifiedSpectralLibrarySearchParameters.featureLists)
+            .getSelectionType());
+    Assertions.assertTrue(parameters.getValue(UnifiedSpectralLibrarySearchParameters.databases));
+    Assertions.assertEquals(databases,
+        parameters.getEmbeddedParameterValue(UnifiedSpectralLibrarySearchParameters.databases));
+    Assertions.assertEquals(SpectralLibrarySelectionType.ALL_IMPORTED,
+        parameters.getValue(UnifiedSpectralLibrarySearchParameters.libraries).getSelectionType());
+
+    final MzatlasMatchingAlgorithm algorithm = parameters.getValue(
+        UnifiedSpectralLibrarySearchParameters.algorithm);
+    final ParameterSet algorithmParameters = parameters.getEmbeddedParameterValue(
+        UnifiedSpectralLibrarySearchParameters.algorithm);
+    Assertions.assertEquals(MzatlasMatchingAlgorithm.AUTO_IDENTITY, algorithm);
+    Assertions.assertEquals(new MzatlasMatchThreshold(5, 0.65),
+        MzatlasMatchingAlgorithm.matchThreshold(algorithmParameters));
+    Assertions.assertEquals(custom, algorithm.mzTolerance(algorithmParameters));
+
+    final ParameterSet mergeParameters = parameters.getParameter(
+        UnifiedSpectralLibrarySearchParameters.spectraMergeSelect).getEmbeddedParameters();
+    Assertions.assertEquals(SpectraMergeSelectPresets.SINGLE_MERGED_SCAN,
+        mergeParameters.getValue(PresetSimpleSpectraMergeSelectParameters.preset));
+    Assertions.assertEquals(merge,
+        mergeParameters.getValue(PresetSimpleSpectraMergeSelectParameters.mergeMzTolerance));
+
+    Assertions.assertTrue(parameters.getValue(UnifiedSpectralLibrarySearchParameters.advanced));
+    Assertions.assertEquals(new MzatlasRiSettings(RIColumn.NONPOLAR, 0.03, 30, false, true),
+        MzatlasRiSettings.fromParameters(parameters));
+    final ParameterSet rt = parameters.getEmbeddedParameterValue(
+            UnifiedSpectralLibrarySearchParameters.advanced)
+        .getEmbeddedParameterValue(UnifiedSpectralLibrarySearchAdvancedParameters.retentionTime);
+    Assertions.assertEquals("rtm-test", rt.getValue(RetentionTimeCheckParameters.methodId));
+    final RTTolerance rtTolerance = LegacyLibrarySearch.requiredRtTolerance(parameters);
+    Assertions.assertNotNull(rtTolerance);
+    Assertions.assertEquals(0.2f, rtTolerance.getTolerance(), 1e-6);
+    Assertions.assertEquals(0.04, LegacyLibrarySearch.ccsTolerance(parameters), 1e-12);
+  }
+
+  @Test
+  void createWithoutOptionsTurnsThemOffAndKeepsTheDefaults() {
+    final UnifiedSpectralLibrarySearchParameters parameters = UnifiedSpectralLibrarySearchParameters.create(
+        new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS), null,
+        new SpectralLibrarySelection(), MzatlasMatchingAlgorithm.AUTO_IDENTITY,
+        MzatlasAutoIdentityParameters.createDefault(),
+        SpectraMergeSelectPresets.REPRESENTATIVE_SCANS, new MZTolerance(0.01, 20), null);
+
+    Assertions.assertFalse(parameters.getValue(UnifiedSpectralLibrarySearchParameters.databases));
+    Assertions.assertEquals(MzatlasSelection.of(null),
+        parameters.getEmbeddedParameterValue(UnifiedSpectralLibrarySearchParameters.databases));
+    Assertions.assertTrue(ParameterUtils.equalValues(
+        MzatlasMatchingAlgorithm.AUTO_IDENTITY.getModuleParameters(),
+        parameters.getEmbeddedParameterValue(UnifiedSpectralLibrarySearchParameters.algorithm)));
+    Assertions.assertFalse(parameters.getValue(UnifiedSpectralLibrarySearchParameters.advanced));
+    Assertions.assertEquals(MzatlasRiSettings.DEFAULT, MzatlasRiSettings.fromParameters(parameters));
+
+    // the default advanced parameters rank by RI like the search without them, and check no RT
+    // or CCS
+    parameters.setParameter(UnifiedSpectralLibrarySearchParameters.advanced, true);
+    Assertions.assertEquals(MzatlasRiSettings.DEFAULT, MzatlasRiSettings.fromParameters(parameters));
+    Assertions.assertNull(LegacyLibrarySearch.requiredRtTolerance(parameters));
+    Assertions.assertNull(LegacyLibrarySearch.ccsTolerance(parameters));
   }
 }

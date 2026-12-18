@@ -29,16 +29,22 @@ import io.github.mzmine.javafx.components.factories.FxTextFlows;
 import io.github.mzmine.javafx.components.factories.FxTexts;
 import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.SpectraMergeSelectParameter;
+import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.options.SpectraMergeSelectPresets;
+import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import io.github.mzmine.parameters.parametertypes.AdvancedParametersParameter;
 import io.github.mzmine.parameters.parametertypes.OptionalParameter;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsParameter;
+import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.SpectralLibrarySelection;
 import io.github.mzmine.parameters.parametertypes.selectors.SpectralLibrarySelectionParameter;
 import io.github.mzmine.parameters.parametertypes.submodules.ModuleOptionsEnumComboParameter;
+import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import java.util.Collection;
+import java.util.Objects;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -79,6 +85,52 @@ public class UnifiedSpectralLibrarySearchParameters extends SimpleParameterSet {
 
   public UnifiedSpectralLibrarySearchParameters() {
     super(featureLists, databases, libraries, algorithm, spectraMergeSelect, advanced);
+  }
+
+  /**
+   * Creates the parameters with every value set, including the embedded parameters. A new
+   * parameter must be added here, so that all callers set it.
+   *
+   * @param featureListSelection the feature lists to search
+   * @param databaseSelection    the mzatlas databases, or {@code null} to search the imported
+   *                             libraries only (all databases are kept as value)
+   * @param librarySelection     the imported spectral libraries
+   * @param matchingAlgorithm    the matching algorithm
+   * @param algorithmParameters  the parameters of the algorithm, e.g.,
+   *                             {@link MzatlasAutoIdentityParameters#create}
+   * @param mergePreset          how each row's fragment scans are merged into query spectra
+   * @param mergeMzTolerance     the m/z tolerance to merge fragment scans
+   * @param advancedParameters   the RI, RT and CCS checks, see
+   *                             {@link UnifiedSpectralLibrarySearchAdvancedParameters#create}, or
+   *                             {@code null} to turn them off, which ranks GC-EI matches by RI
+   *                             with {@link MzatlasRiSettings#DEFAULT} (the defaults are kept as
+   *                             values)
+   * @return the parameters
+   */
+  public static @NotNull UnifiedSpectralLibrarySearchParameters create(
+      final @NotNull FeatureListsSelection featureListSelection,
+      final @Nullable MzatlasSelection databaseSelection,
+      final @NotNull SpectralLibrarySelection librarySelection,
+      final @NotNull MzatlasMatchingAlgorithm matchingAlgorithm,
+      final @NotNull ParameterSet algorithmParameters,
+      final @NotNull SpectraMergeSelectPresets mergePreset,
+      final @NotNull MZTolerance mergeMzTolerance,
+      final @Nullable UnifiedSpectralLibrarySearchAdvancedParameters advancedParameters) {
+    final UnifiedSpectralLibrarySearchParameters param = (UnifiedSpectralLibrarySearchParameters) new UnifiedSpectralLibrarySearchParameters().cloneParameterSet();
+    param.setParameter(UnifiedSpectralLibrarySearchParameters.featureLists, featureListSelection);
+    param.setParameter(UnifiedSpectralLibrarySearchParameters.databases, databaseSelection != null,
+        Objects.requireNonNullElseGet(databaseSelection, () -> MzatlasSelection.of(null)));
+    param.setParameter(UnifiedSpectralLibrarySearchParameters.libraries, librarySelection);
+    param.getParameter(UnifiedSpectralLibrarySearchParameters.algorithm)
+        .setValue(matchingAlgorithm, algorithmParameters);
+    param.getParameter(UnifiedSpectralLibrarySearchParameters.spectraMergeSelect)
+        .setSimplePreset(mergePreset, mergeMzTolerance);
+    param.setParameter(UnifiedSpectralLibrarySearchParameters.advanced,
+        advancedParameters != null);
+    param.getParameter(UnifiedSpectralLibrarySearchParameters.advanced).setEmbeddedParameters(
+        Objects.requireNonNullElseGet(advancedParameters,
+            UnifiedSpectralLibrarySearchAdvancedParameters::createDefault));
+    return param;
   }
 
   @Override

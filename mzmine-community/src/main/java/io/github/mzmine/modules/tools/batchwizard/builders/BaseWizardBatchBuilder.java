@@ -129,11 +129,14 @@ import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.ChargeFilterTyp
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.HandleExtraColumnsOptions;
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.LocalCSVDatabaseSearchModule;
 import io.github.mzmine.modules.dataprocessing.id_localcsvsearch.LocalCSVDatabaseSearchParameters;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasAutoIdentityParameters;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasDatabaseSelectionParameter;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasMatchingAlgorithm;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.MzatlasSelection;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchModule;
+import io.github.mzmine.modules.dataprocessing.id_mzatlas_search.UnifiedSpectralLibrarySearchParameters;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_analog_search.AnalogSpectralLibrarySearchModule;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_analog_search.AnalogSpectralLibrarySearchParameters;
-import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.AdvancedSpectralLibrarySearchParameters;
-import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.SpectralLibrarySearchModule;
-import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.SpectralLibrarySearchParameters;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.library_to_featurelist.SpectralLibraryToFeatureListModule;
 import io.github.mzmine.modules.dataprocessing.id_spectral_library_match.library_to_featurelist.SpectralLibraryToFeatureListParameters;
 import io.github.mzmine.modules.dataprocessing.norm_rtcalibration2.RTCorrectionParameters;
@@ -189,6 +192,7 @@ import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.MassSp
 import io.github.mzmine.modules.tools.fraggraphdashboard.fraggraph.FragmentUtils;
 import io.github.mzmine.modules.tools.isotopepatternscore.IsotopePatternScoreParameters;
 import io.github.mzmine.modules.tools.msmsscore.MSMSScoreParameters;
+import io.github.mzmine.modules.tools.mzatlas_databases.MzatlasDatabasesHooks;
 import io.github.mzmine.modules.visualization.projectmetadata.SampleType;
 import io.github.mzmine.modules.visualization.projectmetadata.SampleTypeFilter;
 import io.github.mzmine.modules.visualization.projectmetadata.extract.SampleMetadataExtractionParameters;
@@ -232,10 +236,6 @@ import io.github.mzmine.util.files.FileAndPathUtil;
 import io.github.mzmine.util.maths.Weighting;
 import io.github.mzmine.util.maths.similarity.SimilarityMeasure;
 import io.github.mzmine.util.scans.SpectraMerging.IntensityMergingType;
-import io.github.mzmine.util.scans.similarity.HandleUnmatchedSignalOptions;
-import io.github.mzmine.util.scans.similarity.SpectralSimilarityFunctions;
-import io.github.mzmine.util.scans.similarity.Weights;
-import io.github.mzmine.util.scans.similarity.impl.cosine.WeightedCosineSpectralSimilarityParameters;
 import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Arrays;
@@ -1424,51 +1424,51 @@ public abstract class BaseWizardBatchBuilder extends WizardBatchBuilder {
     }
   }
 
-  protected void makeAndAddLibrarySearchStep(final BatchQueue q,
-      boolean libraryGenerationWorkflow) {
-    if (!libraryGenerationWorkflow && !checkLibraryFiles()) {
+  /**
+   * Adds the spectral library search with each row's fragment scans merged to representative
+   * scans. See {@link #makeAndAddLibrarySearchStep(BatchQueue, boolean, SpectraMergeSelectPresets)}.
+   *
+   * @param q                         the batch queue
+   * @param libraryGenerationWorkflow true if the batch generates the library it searches
+   */
+  protected void makeAndAddLibrarySearchStep(final @NotNull BatchQueue q,
+      final boolean libraryGenerationWorkflow) {
+    makeAndAddLibrarySearchStep(q, libraryGenerationWorkflow,
+        SpectraMergeSelectPresets.REPRESENTATIVE_SCANS);
+  }
+
+  /**
+   * Adds the spectral library search ({@link UnifiedSpectralLibrarySearchModule}) of all imported
+   * spectral libraries and, with mzmine pro, all installed mzatlas databases. It uses the
+   * {@link MzatlasMatchingAlgorithm#AUTO_IDENTITY} algorithm with its defaults: GC-EI
+   * pseudo-spectra are searched as GC-EI and fragment scans as MS2, with the m/z tolerances of the
+   * data. The step is added if library files are selected or mzatlas databases are installed
+   * ({@link MzatlasDatabasesHooks#hasInstalledDatabases()}).
+   *
+   * @param q                         the batch queue
+   * @param libraryGenerationWorkflow true if the batch generates the library it searches: the
+   *                                  step is always added and searches no mzatlas databases
+   * @param mergePreset               how each row's fragment scans are merged into query spectra
+   */
+  protected void makeAndAddLibrarySearchStep(final @NotNull BatchQueue q,
+      final boolean libraryGenerationWorkflow,
+      final @NotNull SpectraMergeSelectPresets mergePreset) {
+    if (!libraryGenerationWorkflow && !checkLibraryFiles()
+        && !MzatlasDatabasesHooks.HOOKS.get().hasInstalledDatabases()) {
       return;
     }
 
-    ParameterSet param = MZmineCore.getConfiguration()
-        .getModuleParameters(SpectralLibrarySearchModule.class).cloneParameterSet();
+    // decision: library generation matches the data to its own library only, as it did before
+    final MzatlasSelection databases = libraryGenerationWorkflow ? null
+        : MzatlasSelection.of(List.of(MzatlasDatabaseSelectionParameter.ALL));
+    // no advanced parameters: GC-EI matches are ranked by RI with the defaults, no RT or CCS checks
+    final ParameterSet param = UnifiedSpectralLibrarySearchParameters.create(
+        new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS), databases,
+        new SpectralLibrarySelection(), MzatlasMatchingAlgorithm.AUTO_IDENTITY,
+        MzatlasAutoIdentityParameters.createDefault(), mergePreset, mzTolScans, null);
 
-    param.setParameter(SpectralLibrarySearchParameters.peakLists,
-        new FeatureListsSelection(FeatureListsSelectionType.BATCH_LAST_FEATURELISTS));
-    param.setParameter(SpectralLibrarySearchParameters.libraries, new SpectralLibrarySelection());
-
-    // merging and selection to representative scan
-    param.getParameter(SpectralLibrarySearchParameters.spectraMergeSelect)
-        .setSimplePreset(SpectraMergeSelectPresets.REPRESENTATIVE_SCANS, mzTolScans);
-
-    param.setParameter(SpectralLibrarySearchParameters.msLevelFilter, MsLevelFilter.of(2));
-
-    param.setParameter(SpectralLibrarySearchParameters.mzTolerancePrecursor,
-        new MZTolerance(0.01, 20));
-    param.setParameter(SpectralLibrarySearchParameters.mzTolerance, new MZTolerance(0.01, 20));
-    param.setParameter(SpectralLibrarySearchParameters.removePrecursor, true);
-    param.setParameter(SpectralLibrarySearchParameters.minMatch, 4);
-    // similarity
-    var simFunction = param.getParameter(SpectralLibrarySearchParameters.similarityFunction);
-    simFunction.setValue(SpectralSimilarityFunctions.WEIGHTED_COSINE);
-    var simParam = simFunction.getEmbeddedParameters();
-    simParam.setParameter(WeightedCosineSpectralSimilarityParameters.weight, Weights.SQRT);
-    simParam.setParameter(WeightedCosineSpectralSimilarityParameters.minCosine, 0.7);
-    simParam.setParameter(WeightedCosineSpectralSimilarityParameters.handleUnmatched,
-        HandleUnmatchedSignalOptions.KEEP_ALL_AND_MATCH_TO_ZERO);
-
-    // advanced off
-    param.setParameter(SpectralLibrarySearchParameters.advanced, false);
-    var advanced = param.getEmbeddedParameterValue(SpectralLibrarySearchParameters.advanced);
-    advanced.setParameter(AdvancedSpectralLibrarySearchParameters.cropSpectraToOverlap, false);
-    advanced.setParameter(AdvancedSpectralLibrarySearchParameters.deisotoping, false);
-    advanced.setParameter(AdvancedSpectralLibrarySearchParameters.needsIsotopePattern, false);
-    advanced.setParameter(AdvancedSpectralLibrarySearchParameters.rtTolerance, false);
-    advanced.setParameter(AdvancedSpectralLibrarySearchParameters.ccsTolerance, false, 0.05);
-
-    MZmineProcessingStep<MZmineProcessingModule> step = new MZmineProcessingStepImpl<>(
-        MZmineCore.getModuleInstance(SpectralLibrarySearchModule.class), param);
-    q.add(step);
+    q.add(new MZmineProcessingStepImpl<>(
+        MZmineCore.getModuleInstance(UnifiedSpectralLibrarySearchModule.class), param));
   }
 
   protected void makeAndAddLocalCsvDatabaseSearchStep(final BatchQueue q,
