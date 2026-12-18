@@ -202,8 +202,14 @@ public final class ParameterEstimators {
       return new InterSampleRtStatistics(deviations, Double.NaN, Double.NaN, Double.NaN);
     }
     // decision: retain the 98th-percentile estimate and twice-maximum search headroom.
-    return new InterSampleRtStatistics(deviations, (float) quantile(deviations, 0.98),
-        (float) quantile(deviations, 0d), (float) quantile(deviations, 1d) * 2d);
+    final double lower = (float) quantile(deviations, 0d);
+    final double upper = (float) quantile(deviations, 1d) * 2d;
+    // the estimate as the wizard applies it, so the chart marks the applied tolerance
+    final MappedSearchDomain<RTTolerance> domain = rtDomain(lower, upper);
+    final RTTolerance estimate = domain.constrain(
+        domain.round(minutes((float) quantile(deviations, 0.98))));
+    return new InterSampleRtStatistics(deviations,
+        Double.parseDouble(Float.toString(estimate.getToleranceInMinutes())), lower, upper);
   }
 
   public static @NotNull ParameterEstimate<Boolean> rtCorrection(
@@ -330,7 +336,8 @@ public final class ParameterEstimators {
   private static @NotNull MappedSearchDomain<RTTolerance> rtDomain(double lower, double upper) {
     // the float's shortest decimal, widening it directly rounds 0.0255f (0.025499...) down
     return new MappedSearchDomain<>(
-        new DoubleSearchDomain(lower, upper, SearchScale.LINEAR, "0.000"),
+        new DoubleSearchDomain(lower, upper, SearchScale.LINEAR,
+            DoubleSearchDomain.RT_MINUTES_PATTERN),
         value -> Double.parseDouble(Float.toString(value.getToleranceInMinutes())),
         ParameterEstimators::minutes, RTTolerance::toString);
   }

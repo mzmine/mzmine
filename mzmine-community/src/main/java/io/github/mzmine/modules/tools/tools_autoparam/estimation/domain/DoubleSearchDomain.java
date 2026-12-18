@@ -46,6 +46,10 @@ public record DoubleSearchDomain(double lowerBound, double upperBound,
    * Relative precision for intensities, e.g., 2345.67 becomes 2.3E3.
    */
   public static final String INTENSITY_PATTERN = "0.0E0";
+  /**
+   * Retention times in minutes are rounded to 0.001 min (0.06 s).
+   */
+  public static final String RT_MINUTES_PATTERN = "0.000";
 
   public DoubleSearchDomain {
     if (!Double.isFinite(lowerBound) || !Double.isFinite(upperBound) || lowerBound > upperBound || (
@@ -93,10 +97,23 @@ public record DoubleSearchDomain(double lowerBound, double upperBound,
    */
   @Override
   public @NotNull Double round(@NotNull Double value) {
-    final DecimalFormat format = createFormat();
-    if (format == null || !Double.isFinite(value)) {
+    return pattern == null ? value : round(value, pattern);
+  }
+
+  /**
+   * decision: a new format per call, as DecimalFormat is not thread safe and the optimizer evaluates
+   * in parallel. Fixed symbols, so estimates do not depend on the locale.
+   *
+   * @param value   the value to round
+   * @param pattern a {@link DecimalFormat} pattern
+   * @return the value rounded to the pattern, the value itself if it would be rounded to zero
+   */
+  public static double round(final double value, @NotNull final String pattern) {
+    if (!Double.isFinite(value)) {
       return value;
     }
+    final DecimalFormat format = new DecimalFormat(pattern,
+        DecimalFormatSymbols.getInstance(Locale.ROOT));
     try {
       final double rounded = format.parse(format.format(value)).doubleValue();
       // decision: a small estimate, e.g., an FWHM of 0.0004 min, never becomes 0
@@ -104,16 +121,5 @@ public record DoubleSearchDomain(double lowerBound, double upperBound,
     } catch (ParseException e) {
       return value;
     }
-  }
-
-  /**
-   * decision: a new format per call, as DecimalFormat is not thread safe and the optimizer evaluates
-   * in parallel. Fixed symbols, so estimates do not depend on the locale.
-   *
-   * @return the format of the pattern, null without a pattern
-   */
-  private @Nullable DecimalFormat createFormat() {
-    return pattern == null ? null
-        : new DecimalFormat(pattern, DecimalFormatSymbols.getInstance(Locale.ROOT));
   }
 }

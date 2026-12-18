@@ -35,6 +35,7 @@ import io.github.mzmine.main.MZmineCore;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.MassDetectorWizardOptions;
 import io.github.mzmine.modules.tools.tools_autoparam.statistics.DataFileStatistics;
 import io.github.mzmine.modules.tools.tools_autoparam.statistics.InterSampleRtStatistics;
+import io.github.mzmine.modules.tools.tools_autoparam.estimation.domain.DoubleSearchDomain;
 import io.github.mzmine.modules.tools.tools_autoparam.statistics.RawDataParameterEstimation;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.util.MathUtils;
@@ -549,13 +550,16 @@ public class DataFileStatisticsDashboardPane extends BorderPane {
         ConfigService.getConfiguration().getTheme().isDark() ? Color.WHITE : TRANSPARENT);
     plot.addDomainMarker(meanMarker);
     // median marker (solid green)
-    final ValueMarker medianMarker = new ValueMarker(median, MEDIAN_COLOR, SOLID_STROKE);
     final Double rawDataEstimate = rawDataEstimate(type, data, massDetectorType);
-    final boolean estimateIsMedian =
-        rawDataEstimate != null && Double.compare(rawDataEstimate, median) == 0;
+    // decision: an estimate rounded from the median shares its marker, placed at the estimate
+    final boolean estimateIsMedian = rawDataEstimate != null
+        && Double.compare(rawDataEstimate, roundEstimate(type, median)) == 0;
+    final ValueMarker medianMarker = new ValueMarker(estimateIsMedian ? rawDataEstimate : median,
+        MEDIAN_COLOR, SOLID_STROKE);
     final String estimateTarget = rawDataEstimateTarget(type);
     medianMarker.setLabel(
-        (estimateIsMedian ? "Median / raw-data %s estimate: %.4g".formatted(estimateTarget, median)
+        (estimateIsMedian ? "Median / raw-data %s estimate: %.4g".formatted(estimateTarget,
+            rawDataEstimate)
             : "Median: %.4f".formatted(median)));
     medianMarker.setLabelOffset(new RectangleInsets(14, 0, 0, 0));
     medianMarker.setLabelBackgroundColor(
@@ -583,15 +587,36 @@ public class DataFileStatisticsDashboardPane extends BorderPane {
     }
   }
 
+  /**
+   * @return the raw data estimate of the statistic as the wizard applies it, rounded to the
+   * precision of its search domain. Null if the statistic has no estimate
+   */
   static @Nullable Double rawDataEstimate(@NotNull StatisticsPlotType type, double @NotNull [] data,
       @NotNull MassDetectorWizardOptions massDetectorType) {
     return switch (type) {
-      case FWHM -> RawDataParameterEstimation.estimateFwhm(data);
-      case LOWEST_ISOTOPE_HEIGHT -> RawDataParameterEstimation.estimateMinHeight(data);
+      case FWHM -> roundEstimate(type, RawDataParameterEstimation.estimateFwhm(data));
+      case LOWEST_ISOTOPE_HEIGHT ->
+          roundEstimate(type, RawDataParameterEstimation.estimateMinHeight(data));
       case EDGE_INTENSITY -> massDetectorType == MassDetectorWizardOptions.ABSOLUTE_NOISE_LEVEL
-          ? RawDataParameterEstimation.estimateAbsoluteNoiseLevel(data) : null;
+          ? roundEstimate(type, RawDataParameterEstimation.estimateAbsoluteNoiseLevel(data))
+          : null;
       case ISOTOPE_DATA_POINTS -> RawDataParameterEstimation.estimateMinConsecutiveScans(data);
       case BEST_TOLERANCE_FREQUENCY -> null;
+    };
+  }
+
+  /**
+   * @param type     the statistic
+   * @param estimate an estimate of the statistic
+   * @return the estimate rounded like its search domain, see
+   * {@link DoubleSearchDomain#round(double, String)}
+   */
+  private static double roundEstimate(@NotNull StatisticsPlotType type, final double estimate) {
+    return switch (type) {
+      case FWHM -> DoubleSearchDomain.round(estimate, DoubleSearchDomain.RT_MINUTES_PATTERN);
+      case LOWEST_ISOTOPE_HEIGHT, EDGE_INTENSITY ->
+          DoubleSearchDomain.round(estimate, DoubleSearchDomain.INTENSITY_PATTERN);
+      case ISOTOPE_DATA_POINTS, BEST_TOLERANCE_FREQUENCY -> estimate;
     };
   }
 

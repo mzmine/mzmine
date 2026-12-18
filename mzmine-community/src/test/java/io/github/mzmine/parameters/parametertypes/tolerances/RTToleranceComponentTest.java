@@ -45,6 +45,35 @@ class RTToleranceComponentTest {
     return task.get(10, TimeUnit.SECONDS);
   }
 
+  /**
+   * @return the value read back directly and after a commit of the typed text, null if invalid
+   */
+  private static @NotNull String typed(@NotNull String text) throws Exception {
+    final var task = new FutureTask<String>(() -> {
+      final var component = new RTToleranceComponent(
+          FXCollections.observableArrayList(Unit.PERCENT, Unit.MINUTES));
+      final TextField field = (TextField) component.getDecorationTarget();
+      field.setText(text);
+      final RTTolerance direct = component.getValue();
+      field.commitValue();
+      final RTTolerance committed = component.getValue();
+      return (direct == null ? "null" : direct.getTolerance()) + "|" + (committed == null ? "null"
+          : committed.getTolerance());
+    });
+    Platform.runLater(task);
+    return task.get(10, TimeUnit.SECONDS);
+  }
+
+  @Test
+  void scientificNotationIsReadWhole() throws Exception {
+    Assertions.assertEquals("0.01|0.01", typed("1e-2"));
+  }
+
+  @Test
+  void textThatOnlyStartsWithANumberIsInvalid() throws Exception {
+    Assertions.assertEquals("null|null", typed("1foo"));
+  }
+
   @Test
   void keepsEveryDigitOfTheFloat() throws Exception {
     Assertions.assertEquals("0.0255|0.0255|MINUTES",
