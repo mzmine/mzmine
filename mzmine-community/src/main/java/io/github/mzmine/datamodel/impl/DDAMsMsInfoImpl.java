@@ -196,8 +196,8 @@ public class DDAMsMsInfoImpl implements DDAMsMsInfo {
     if (fragmentScan != null) {
       final RawDataFile file = fragmentScan.getDataFile();
       // Generated pseudo spectra are absent from the raw scan list.
-      final int index = fragmentScan instanceof PseudoSpectrum ? -1
-          : file.getScans().indexOf(fragmentScan);
+      final int index =
+          fragmentScan instanceof PseudoSpectrum ? -1 : file.getScans().indexOf(fragmentScan);
       writer.writeAttribute(MsMsInfo.XML_FRAGMENT_SCAN_ATTR, String.valueOf(index));
       writer.writeAttribute(CONST.XML_RAW_FILE_ELEMENT, file.getName());
     }
