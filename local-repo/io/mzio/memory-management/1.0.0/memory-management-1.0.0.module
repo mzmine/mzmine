@@ -27,11 +27,11 @@
         {
           "name": "memory-management-1.0.0.jar",
           "url": "memory-management-1.0.0.jar",
-          "size": 7970,
-          "sha512": "b54f2d84048f12650f5aa99d1aee08e4f8e4a278cf5d1cd658546f7d051ee0962f29d53f796c910894b05b827d39934d856f3a8692e981f31b05d32dbef10f22",
-          "sha256": "469f4592e8e6fcdebee23448c9ca7bc05fa0280978e2292d8b9f6f7b460f8c05",
-          "sha1": "ed3b305c7d5c02d425b41f1e871b4ecbb6e6db19",
-          "md5": "4167beee9e0e40b28a86cd19f0d2d742"
+          "size": 7766,
+          "sha512": "956ce5baf8f2dbd3230ae76fbd83b9d3272de9d9152fdf9de762fd62354d60b90914f080498425672780929cd2be0f5c65eeb85ae08ee92768ae32ffd83fb78e",
+          "sha256": "c9c9328c41a33d58f7cd700e2f5923968a70650bc8a723674de3e737dacf14fd",
+          "sha1": "289bc3b6cfff00e00b0e05dfc0eb53b006050a7f",
+          "md5": "b88f3b7589b0c0646516d9067b632a42"
         }
       ]
     },
@@ -61,11 +61,11 @@
         {
           "name": "memory-management-1.0.0.jar",
           "url": "memory-management-1.0.0.jar",
-          "size": 7970,
-          "sha512": "b54f2d84048f12650f5aa99d1aee08e4f8e4a278cf5d1cd658546f7d051ee0962f29d53f796c910894b05b827d39934d856f3a8692e981f31b05d32dbef10f22",
-          "sha256": "469f4592e8e6fcdebee23448c9ca7bc05fa0280978e2292d8b9f6f7b460f8c05",
-          "sha1": "ed3b305c7d5c02d425b41f1e871b4ecbb6e6db19",
-          "md5": "4167beee9e0e40b28a86cd19f0d2d742"
+          "size": 7766,
+          "sha512": "956ce5baf8f2dbd3230ae76fbd83b9d3272de9d9152fdf9de762fd62354d60b90914f080498425672780929cd2be0f5c65eeb85ae08ee92768ae32ffd83fb78e",
+          "sha256": "c9c9328c41a33d58f7cd700e2f5923968a70650bc8a723674de3e737dacf14fd",
+          "sha1": "289bc3b6cfff00e00b0e05dfc0eb53b006050a7f",
+          "md5": "b88f3b7589b0c0646516d9067b632a42"
         }
       ]
     }
