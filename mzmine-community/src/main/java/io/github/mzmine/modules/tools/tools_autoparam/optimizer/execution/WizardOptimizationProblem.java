@@ -32,7 +32,6 @@ import io.github.mzmine.modules.MZmineProcessingStep;
 import io.github.mzmine.modules.batchmode.BatchQueue;
 import io.github.mzmine.modules.tools.batchwizard.WizardPart;
 import io.github.mzmine.modules.tools.batchwizard.WizardSequence;
-import io.github.mzmine.modules.tools.batchwizard.subparameters.DataImportWizardParameters;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.WizardStepParameters;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.WorkflowDdaWizardParameters;
 import io.github.mzmine.modules.tools.tools_autoparam.estimation.BatchParameterDefinition;
@@ -183,6 +182,7 @@ public class WizardOptimizationProblem extends AbstractProblem implements Search
   private volatile @Nullable Consumer<Solution> evaluationListener;
   private final AtomicInteger completedBatchExecutions = new AtomicInteger();
   private final AtomicBoolean initialUserSettingsEvaluated = new AtomicBoolean();
+  private final @NotNull ParameterEstimationContext estimationContext;
 
   public WizardOptimizationProblem(@NotNull ParameterEstimationContext estimationContext,
       @NotNull PreparedParameterSet prepared, @NotNull ParameterSet param,
@@ -223,7 +223,15 @@ public class WizardOptimizationProblem extends AbstractProblem implements Search
         parameter -> parameter.definition().id(),
         parameter -> ParameterEstimationEvidence.describe(estimationContext, parameter)));
     estimationFileCount = stats.size();
+    this.estimationContext = estimationContext;
     indexedParameters = IndexedParameter.bind(preparedParameters, paramToOptimize);
+  }
+
+  /**
+   * @return the context the fixed estimate baseline was prepared with
+   */
+  public @NotNull ParameterEstimationContext getEstimationContext() {
+    return estimationContext;
   }
 
   /**

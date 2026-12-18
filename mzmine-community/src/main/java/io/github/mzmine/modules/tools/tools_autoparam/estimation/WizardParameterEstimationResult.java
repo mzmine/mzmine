@@ -25,10 +25,12 @@
 
 package io.github.mzmine.modules.tools.tools_autoparam.estimation;
 
+import io.github.mzmine.datamodel.AcquisitionMode;
 import io.github.mzmine.datamodel.PolarityType;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.modules.tools.batchwizard.WizardPart;
 import io.github.mzmine.modules.tools.batchwizard.WizardSequence;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.MassDetectorWizardOptions;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.IonInterfaceWizardParameterFactory;
 import io.github.mzmine.modules.tools.tools_autoparam.preclassification.PreclassificationParameters;
 import io.github.mzmine.modules.tools.tools_autoparam.statistics.DataFileStatistics;
@@ -37,6 +39,8 @@ import io.github.mzmine.modules.tools.tools_autoparam.statistics.InterSampleRtSt
 import io.github.mzmine.modules.tools.tools_autoparam.statistics.RawDataPreparation;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.util.MemoryMapStorage;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
@@ -110,14 +114,58 @@ public record WizardParameterEstimationResult(@NotNull ParameterEstimationContex
     if (canceled.getAsBoolean()) {
       return null;
     }
-    final ParameterEstimationContext context = ParameterEstimationContext.withFittingPresets(
+    final ParameterEstimationContext presetContext = ParameterEstimationContext.withFittingPresets(
         analysis, sequence, preclassification, presetConfirmation);
+    if (canceled.getAsBoolean()) {
+      return null;
+    }
+    final ParameterEstimationContext context = withMs2Noise(presetContext, importedFiles, storage,
+        polarity);
     if (canceled.getAsBoolean()) {
       return null;
     }
     // Preset confirmation may select the isotope-supported peaks rejected as too broad for LC.
     RawDataPreparation.requireIsotopeSignals(context.analysis().files());
     return new WizardParameterEstimationResult(context, PreparedParameterSet.prepare(context));
+  }
+
+  /**
+   * Measures the MS2 noise of ZT Scan data like the MS1 noise, from the isolation windows with the
+   * highest TIC per file.
+   * <p>
+   * decision: only for absolute noise levels. The factor of the lowest signal is a fixed heuristic
+   * for both MS levels, there is nothing to measure.
+   *
+   * @param context the context with the final presets
+   * @return the context with the MS2 edge intensities, or the given context for data other than
+   * ZT Scan
+   */
+  private static @NotNull ParameterEstimationContext withMs2Noise(
+      @NotNull ParameterEstimationContext context, @NotNull List<RawDataFile> importedFiles,
+      @Nullable MemoryMapStorage storage, @NotNull PolarityType polarity) {
+    if (!context.isDiaWorkflow()
+        || context.massDetectorType() != MassDetectorWizardOptions.ABSOLUTE_NOISE_LEVEL) {
+      return context;
+    }
+    // DDA files have no repeating windows, e.g., when mixed files are kept in the DIA workflow
+    final List<RawDataFile> ztScanFiles = new ArrayList<>();
+    for (final RawDataFile file : importedFiles) {
+      final AcquisitionMode fileMode = PresetSelection.acquisitionMode(file);
+      if (fileMode == AcquisitionMode.ZTSCAN) {
+        ztScanFiles.add(file);
+      } else if (PresetSelection.isDia(fileMode)) {
+        // decision: only ZT Scan is measured. Other DIA, e.g., SWATH, MSe or narrow windows, keeps
+        // the MS2 noise level derived from MS1, also when mixed with ZT Scan files
+        return context;
+      }
+    }
+    if (ztScanFiles.isEmpty()) {
+      return context;
+    }
+    final double[] edges = RawDataPreparation.computeMs2WindowStatistics(ztScanFiles, storage,
+            polarity).stream().map(DataFileStatistics::getEdgeIntensities)
+        .flatMapToDouble(Arrays::stream).toArray();
+    return context.withMs2EdgeIntensities(edges, AcquisitionMode.ZTSCAN);
   }
 
   public @NotNull List<DataFileStatistics> statistics() {

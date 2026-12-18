@@ -1,31 +1,34 @@
 /*
  * Copyright (c) 2004-2026 The mzmine Development Team
  *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
  *
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
- * THE SOFTWARE.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
  */
 
 package io.github.mzmine.modules.tools.tools_autoparam.estimation;
 
-import io.github.mzmine.modules.tools.tools_autoparam.StatisticsPlotType;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.custom_parameters.WizardMassDetectorNoiseLevels;
+import io.github.mzmine.modules.tools.tools_autoparam.StatisticsPlotType;
 import io.github.mzmine.modules.tools.tools_autoparam.statistics.DataFileStatistics;
-import io.github.mzmine.parameters.parametertypes.tolerances.RTTolerance;
+import io.github.mzmine.modules.tools.tools_autoparam.statistics.RawDataParameterEstimation;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -80,7 +83,7 @@ public record ParameterEstimationEvidence(@NotNull String basis, @NotNull String
           "Half the median measured isotope-trace scan count, rounded by the estimator.");
     }
     if (definition.equals(OptimizationParameterRegistry.MS1_NOISE)) {
-      return noiseEvidence(parameter, analysis);
+      return noiseEvidence(parameter, context);
     }
     if (definition.equals(OptimizationParameterRegistry.MZ_TOLERANCE)) {
       return mzToleranceEvidence(parameter, analysis);
@@ -182,8 +185,14 @@ public record ParameterEstimationEvidence(@NotNull String basis, @NotNull String
         medians.length, "eligible files", measurements, limitations);
   }
 
+  /**
+   * @param context decides whether the MS2 noise was measured, see
+   *                {@link ParameterEstimationContext#isMs2NoiseMeasured()}
+   * @return the evidence of the MS1 and MS2 noise levels
+   */
   private static @NotNull ParameterEstimationEvidence noiseEvidence(
-      final @NotNull PreparedParameter<?> parameter, final @NotNull RawDataAnalysis analysis) {
+      final @NotNull PreparedParameter<?> parameter,
+      final @NotNull ParameterEstimationContext context) {
     if (parameter.origin() == ValueOrigin.PRESET_DEFAULT) {
       return preset(parameter, "No chromatogram-edge intensity measurements are available.");
     }
@@ -191,13 +200,23 @@ public record ParameterEstimationEvidence(@NotNull String basis, @NotNull String
       return heuristic(parameter,
           "The factor-of-lowest-signal detector starts at the fixed factor 5; MS2 noise is derived as MS1 divided by 2.5 and is not independently measured.");
     }
+    final RawDataAnalysis analysis = context.analysis();
+    final double[] ms2Edges = context.ms2EdgeIntensities();
     final Map<String, Double> measurements = new LinkedHashMap<>();
     add(measurements, "edge_intensity_p07", quantile(analysis.edgeIntensities(), 0.07));
     if (parameter.initialValue() instanceof WizardMassDetectorNoiseLevels levels) {
       add(measurements, "ms1_noise_level", levels.getMs1NoiseLevel());
       add(measurements, "ms2_noise_level", levels.getMsnNoiseLevel());
-      add(measurements, "ms2_to_ms1_divisor", 2.5d);
     }
+    if (context.isMs2NoiseMeasured()) {
+      add(measurements, "ms2_edge_intensity_count", (double) ms2Edges.length);
+      add(measurements, "ms2_edge_intensity_p10", quantile(ms2Edges, 0.10));
+      return new ParameterEstimationEvidence("measured_derived_heuristic",
+          "MS1 noise is the seventh percentile of chromatogram-edge intensities. MS2 noise is the higher of the tenth percentile and the third-lowest unique value of the chromatogram-edge intensities in the MS2 scans of the three isolation windows with the highest TIC per file.",
+          analysis.edgeIntensities().length, "chromatogram-edge intensities", measurements,
+          List.of("The MS2 noise level is measured once and is not optimized."));
+    }
+    add(measurements, "ms2_to_ms1_divisor", RawDataParameterEstimation.MS1_TO_MS2_NOISE_DIVISOR);
     return new ParameterEstimationEvidence("measured_derived_heuristic",
         "MS1 noise is the seventh percentile of chromatogram-edge intensities; MS2 noise is MS1 divided by 2.5.",
         analysis.edgeIntensities().length, "chromatogram-edge intensities", measurements,

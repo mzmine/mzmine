@@ -1,5 +1,8 @@
 package io.github.mzmine.modules.tools.tools_autoparam.estimation;
 
+import io.github.mzmine.datamodel.AcquisitionMode;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.custom_parameters.WizardMassDetectorNoiseLevels;
+import io.github.mzmine.modules.tools.batchwizard.subparameters.MassDetectorWizardOptions;
 import io.github.mzmine.modules.tools.tools_autoparam.estimation.domain.DoubleSearchDomain;
 import io.github.mzmine.modules.tools.tools_autoparam.estimation.domain.MappedSearchDomain;
 import io.github.mzmine.modules.tools.tools_autoparam.estimation.domain.SearchScale;
@@ -64,6 +67,21 @@ class PreparedParameterRoundingTest {
         OptimizationParameterRegistry.MINIMUM_FEATURE_HEIGHT,
         new ParameterEstimate<>(2340d, ValueOrigin.RAW_DATA, noise));
     Assertions.assertEquals(2320d, height.initialValue());
+  }
+
+  @Test
+  void measuredZtScanMs2NoiseGetsThePrecisionOfMs1() {
+    final ParameterEstimationContext context = ParameterEstimationTestData.context(
+        ParameterEstimationTestData.sequence()).withMs2EdgeIntensities(
+        new double[]{1234.567, 1234.567, 1301.23, 1456.78, 1789.01, 2001.3, 2500.9, 3000.7, 4000.1,
+            5000.3}, AcquisitionMode.ZTSCAN);
+    Assertions.assertEquals(MassDetectorWizardOptions.ABSOLUTE_NOISE_LEVEL,
+        context.massDetectorType());
+    final WizardMassDetectorNoiseLevels noise = new PreparedParameter<>(
+        OptimizationParameterRegistry.MS1_NOISE, ParameterEstimators.ms1Noise(context))
+        .initialValue();
+    // the third lowest unique edge, 1456.78
+    Assertions.assertEquals(1500d, noise.getMsnNoiseLevel());
   }
 
   @Test

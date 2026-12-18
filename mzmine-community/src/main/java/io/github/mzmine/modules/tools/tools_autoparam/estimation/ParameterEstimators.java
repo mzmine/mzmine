@@ -126,9 +126,19 @@ public final class ParameterEstimators {
         : new DoubleSearchDomain(edges.length == 0 ? 10d : quantile(edges, 0.05),
             edges.length == 0 ? 1E6d : quantile(edges, 0.95), SearchScale.LOGARITHMIC,
             DoubleSearchDomain.INTENSITY_PATTERN);
+
+    // a measured MS2 noise level stays fixed while the MS1 noise level is optimized, as
+    // no metric scores MS2 spectra
+    final double[] ms2Edges = context.ms2EdgeIntensities();
     final MappedSearchDomain<WizardMassDetectorNoiseLevels> domain = new MappedSearchDomain<>(
-        bounds, WizardMassDetectorNoiseLevels::getMs1NoiseLevel,
-        value -> new WizardMassDetectorNoiseLevels(type, value, value / 2.5));
+        bounds, WizardMassDetectorNoiseLevels::getMs1NoiseLevel, value -> {
+      final double ms2Noise = RawDataParameterEstimation.estimateMs2NoiseLevel(value, type,
+          ms2Edges, context.ms2AcquisitionMode());
+      // decision: the MS2 level gets the precision of the MS1 level, a measured ZT Scan level
+      // would otherwise carry every digit of its quantile
+      return new WizardMassDetectorNoiseLevels(type, value, bounds.round(ms2Noise));
+    });
+
     if (!factor && edges.length == 0) {
       return new ParameterEstimate<>(
           context.preset(WizardPart.MS, MassSpectrometerWizardParameters.massDetectorOption),
