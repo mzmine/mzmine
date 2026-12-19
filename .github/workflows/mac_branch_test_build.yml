@@ -51,6 +51,7 @@ jobs:
         with:
           name: mzmine_windows_msi_installer
           path: mzmine-community/build/jpackage/*.msi
+          if-no-files-found: error
           retention-days: 7  # store for 7 days
       - name: Upload windows portable builds
         if: runner.os == 'Windows'
@@ -58,6 +59,7 @@ jobs:
         with:
           name: mzmine_windows_portable
           path: mzmine-community/build/jpackage/mzmine_Windows_portable.zip
+          if-no-files-found: error
           retention-days: 7  # store for 7 days
 
       - name: Upload builds ubuntu deb
@@ -66,6 +68,7 @@ jobs:
         with:
           name: mzmine_linux_deb_package
           path: mzmine-community/build/jpackage/*.deb
+          if-no-files-found: error
           retention-days: 7  # store for 7 days
       - name: Upload builds ubuntu rpm
         if: runner.os == 'Linux'
@@ -73,6 +76,7 @@ jobs:
         with:
           name: mzmine_linux_rpm_package
           path: mzmine-community/build/jpackage/*.rpm
+          if-no-files-found: error
           retention-days: 7  # store for 7 days
       - name: Upload linux portable builds
         if: runner.os == 'Linux'
@@ -80,13 +84,16 @@ jobs:
         with:
           name: mzmine_linux_portable
           path: mzmine-community/build/jpackage/mzmine_Linux_portable.zip
+          if-no-files-found: error
           retention-days: 7  # store for 7 days
 
       # for macOS:
       # Build, sign, notarize DMG, and create portable ZIP all happen in build.gradle
       - name: Setup node for macOS packaging
         if: runner.os == 'macOS'
-        uses: actions/setup-node@v3  # Required for appdmg in Gradle build
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
 
       - name: Execute Gradle build on macOS (signed and notarized)
         if: runner.os == 'macOS'
@@ -125,6 +132,7 @@ jobs:
         with:
           name: mzmine_macOS_installer_academia
           path: mzmine-community/build/jpackage/mzmine_macOS_installer_academia.dmg
+          if-no-files-found: error
           retention-days: 7  # store for 7 days
 
       - name: Upload macOS portable builds
@@ -133,6 +141,7 @@ jobs:
         with:
           name: mzmine_macos_portable_academia
           path: mzmine-community/build/jpackage/mzmine_macOS_portable_academia.zip
+          if-no-files-found: error
           retention-days: 7  # store for 7 days
 
 
@@ -140,17 +149,9 @@ jobs:
   release_dev:
     name: Release version
     needs: gradle_dev_build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download artifacts
-        uses: actions/download-artifact@v4 # download all artifacts
-        with:
-          path: build/
-      - name: Create development release
-        uses: marvinpinto/action-automatic-releases@latest
-        with:
-          repo_token: "${{ secrets.GITHUB_TOKEN}}"
-          prerelease: true
-          title: "${{ github.ref_name }} development build"
-          automatic_release_tag: "${{ github.ref_name }}-development-release"
-          files: build/*/*
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish-development-release.yml
+    with:
+      tag: ${{ github.ref_name }}-development-release
+      title: ${{ github.ref_name }} development build

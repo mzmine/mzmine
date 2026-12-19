@@ -87,7 +87,9 @@ jobs:
       # Build, sign, notarize DMG, and create portable ZIP all happen in build.gradle
       - name: Setup node for macOS packaging
         if: runner.os == 'macOS'
-        uses: actions/setup-node@v3  # Required for appdmg in Gradle build
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
 
       - name: Execute Gradle build on macOS (signed and notarized)
         if: runner.os == 'macOS'

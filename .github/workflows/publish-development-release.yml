@@ -1,0 +1,85 @@
+name: Publish development release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      title:
+        type: string
+        required: true
+      artifact-pattern:
+        type: string
+        default: mzmine_*
+    secrets:
+      release-token:
+        description: Optional token for publishing from branches that change workflows.
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    concurrency: publish-${{ inputs.tag }}
+    steps:
+      # Extract the Actions archive once. Each portable ZIP is already a release asset.
+      - name: Download packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ${{ inputs.artifact-pattern }}
+          path: packages
+
+      - name: Publish prerelease
+        shell: bash
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.release-token || github.token }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          set -euo pipefail
+          shopt -s globstar nullglob
+          assets=(packages/**/*.{msi,deb,rpm,dmg} packages/**/*_portable*.zip)
+          if (( ${#assets[@]} == 0 )); then
+            echo "::error::No installers or portable packages found"
+            exit 1
+          fi
+
+          # Upload before touching the current release. A draft does not create its Git tag.
+          releases="repos/{owner}/{repo}/releases"
+          draft="pending-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          draft_id=$(gh api "$releases" -f tag_name="$draft" -f name="$TITLE" \
+            -f target_commitish="$GITHUB_SHA" -F draft=true -F prerelease=true --jq '.id')
+          trap 'gh api --silent --method DELETE "$releases/$draft_id"' EXIT
+          gh release upload "$draft" "${assets[@]}"
+
+          # Check after upload in case someone promoted the prerelease, leaving just its tag.
+          state=$(gh api graphql -F owner='{owner}' -F name='{repo}' \
+            -f tag="$TAG" -f ref="refs/tags/$TAG" -f query='
+            query($owner: String!, $name: String!, $tag: String!, $ref: String!) {
+              repository(owner: $owner, name: $name) {
+                release(tagName: $tag) { databaseId isDraft isPrerelease }
+                ref(qualifiedName: $ref) { id }
+              }
+            }' --jq '.data.repository')
+          if jq -e '.release and (.release.isDraft or (.release.isPrerelease | not))' \
+            <<< "$state" > /dev/null; then
+            echo "::error::Only published prereleases may be replaced"
+            exit 1
+          fi
+          old_id=$(jq -r '.release.databaseId // empty' <<< "$state")
+
+          # Publishing creates a missing tag at target_commitish but does not move an existing tag.
+          if jq -e '.ref != null' <<< "$state" > /dev/null; then
+            tag_path=$(jq -rn --arg tag "$TAG" '$tag | @uri')
+            gh api --silent --method PATCH "repos/{owner}/{repo}/git/refs/tags/$tag_path" \
+              -f sha="$GITHUB_SHA" -F force=true
+          fi
+
+          # Keep the uploaded draft for recovery if the final replacement fails.
+          trap - EXIT
+          echo "Publishing draft $draft_id as $TAG"
+          if [[ -n "$old_id" ]]; then
+            gh api --silent --method DELETE "$releases/$old_id"
+          fi
+          gh api --method PATCH "$releases/$draft_id" -f tag_name="$TAG" \
+            -f target_commitish="$GITHUB_SHA" -F draft=false --jq '.html_url'
