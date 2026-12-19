@@ -44,10 +44,6 @@ public record ZenodoRecord(OffsetDateTime created, OffsetDateTime modified, Offs
                            @JsonProperty("conceptrecid") String latestRedirectId, String title,
                            Metadata metadata, List<ZenFile> files, Links links) {
 
-  public String getArchiveZipUrl() {
-    return links.archive;
-  }
-
   /**
    * Remove files that do not match name pattern
    *
@@ -75,7 +71,6 @@ public record ZenodoRecord(OffsetDateTime created, OffsetDateTime modified, Offs
    * @param selfHtml   html of this record
    * @param parent     previous version
    * @param files      endpoint to get files listed - similar to Files in this record?
-   * @param archive    download all files endpoint
    * @param latest     link to latest version
    * @param latestHtml link to latest html version
    * @param versions   all versions
@@ -93,7 +88,6 @@ public record ZenodoRecord(OffsetDateTime created, OffsetDateTime modified, Offs
 //                       String selfIiifSequence,
                       String files,
 //                       String mediaFiles,
-                      String archive,
 //                       String archiveMedia,
                       String latest, String latestHtml, String versions
 //                       String draft,
