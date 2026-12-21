@@ -27,12 +27,13 @@ package io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz;
 
 import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaCorrelationOptions;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.no_corr.DiaMs2NoCorrParameters;
 import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.ParameterSet;
-import io.github.mzmine.parameters.ParameterUtils;
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import io.github.mzmine.parameters.parametertypes.DoubleParameter;
 import io.github.mzmine.parameters.parametertypes.submodules.ModuleOptionsEnumComboParameter;
+import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Map;
@@ -40,10 +41,13 @@ import org.jetbrains.annotations.NotNull;
 
 public class ZtScanDiaParameters extends SimpleParameterSet {
 
+  private static final double MIN_MS2_INTENSITY = 1E3;
+
   public static final DoubleParameter minFragmentIntensity = new DoubleParameter(
       "Minimum fragment intensity",
       "Minimum intensity of fragment ions to be considered. Also applied to the selected pre-grouping.",
-      ConfigService.getGuiFormats().intensityFormat(), 1E3, 0d, Double.POSITIVE_INFINITY);
+      ConfigService.getGuiFormats().intensityFormat(), MIN_MS2_INTENSITY, 0d,
+      Double.POSITIVE_INFINITY);
 
   public static final ModuleOptionsEnumComboParameter<DiaCorrelationOptions> pregrouping = createPregroupingParameter();
 
@@ -53,11 +57,12 @@ public class ZtScanDiaParameters extends SimpleParameterSet {
   private static @NotNull ModuleOptionsEnumComboParameter<DiaCorrelationOptions> createPregroupingParameter() {
     final var options = new EnumMap<DiaCorrelationOptions, ParameterSet>(
         DiaCorrelationOptions.class);
-    final var rt = new ZtScanDiaRtPregroupingParameters().cloneParameterSet();
-    ParameterUtils.copyParameters(DiaCorrelationOptions.RT_CORRELATION.getModuleParameters(), rt);
-    options.put(DiaCorrelationOptions.RT_CORRELATION, rt);
-    options.put(DiaCorrelationOptions.NO_CORRELATION,
-        DiaCorrelationOptions.NO_CORRELATION.getModuleParameters());
+    options.put(DiaCorrelationOptions.RT_CORRELATION,
+        ZtScanDiaRtPregroupingParameters.createZtScanRtPregroupingDefaults(1E3, MIN_MS2_INTENSITY,
+            new MZTolerance(0.01, 25)));
+
+    options.put(DiaCorrelationOptions.NO_CORRELATION, DiaMs2NoCorrParameters.create(false));
+
     return new ModuleOptionsEnumComboParameter<>("Pre-grouping",
         "Select the algorithm you want to use to pair pseudo-MS2 spectra.\n%s".formatted(
             DiaCorrelationOptions.getDescriptions()), DiaCorrelationOptions.RT_CORRELATION, options,

@@ -25,10 +25,15 @@
 
 package io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz;
 
+import io.github.mzmine.modules.dataprocessing.filter_diams2.auto.DiaAutoModule;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrAdvancedParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrParameters;
 import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.ParameterUtils;
+import io.github.mzmine.parameters.parametertypes.combowithinput.DefaultOffCustomOption;
+import io.github.mzmine.parameters.parametertypes.combowithinput.DefaultOffCustomValue;
+import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import java.util.Map;
 import org.apache.commons.lang3.ArrayUtils;
 import org.jetbrains.annotations.NotNull;
@@ -47,18 +52,43 @@ public final class ZtScanDiaRtPregroupingParameters extends DiaMs2RtCorrParamete
   }
 
   /**
-   * @param pregrouping          the RT pre-grouping parameters of the sliding m/z module
-   * @param minFragmentIntensity {@link ZtScanDiaParameters#minFragmentIntensity}
+   * @param rtPregroupingParameters the RT pre-grouping parameters of the sliding m/z module
+   * @param minFragmentIntensity    {@link ZtScanDiaParameters#minFragmentIntensity}
    * @return RT correlation parameters to create the pre-grouping task from
    */
   public static @NotNull DiaMs2RtCorrParameters createRtCorrParameters(
-      @NotNull final ParameterSet pregrouping, final double minFragmentIntensity) {
-    final var adv = pregrouping.getParameter(advanced);
-    return DiaMs2RtCorrParameters.create(pregrouping.getValue(minMs1Intensity),
-        minFragmentIntensity, pregrouping.getValue(numCorrPoints), pregrouping.getValue(minPearson),
-        pregrouping.getValue(ms2ScanToScanAccuracy), adv.getValue()
+      @NotNull final ParameterSet rtPregroupingParameters, final double minFragmentIntensity) {
+    final var adv = rtPregroupingParameters.getParameter(advanced);
+
+    return DiaMs2RtCorrParameters.create(rtPregroupingParameters.getValue(minMs1Intensity),
+        minFragmentIntensity, rtPregroupingParameters.getValue(numCorrPoints),
+        rtPregroupingParameters.getValue(minPearson),
+        rtPregroupingParameters.getValue(ms2ScanToScanAccuracy), adv.getValue()
             ? (io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrAdvancedParameters) adv.getEmbeddedParameters()
             .cloneParameterSet() : null);
+  }
+
+  /**
+   * Creates the RT pre-grouping with the fixed correlation settings for ZT Scan DIA data, also used
+   * by the auto option. Independent of the saved RT correlation settings.
+   *
+   * @param minMs1Intensity       minimum MS1 feature intensity
+   * @param minFragmentIntensity  minimum fragment intensity
+   * @param ms2ScanToScanAccuracy scan to scan m/z tolerance
+   * @return parameters with all values set
+   */
+  public static @NotNull ZtScanDiaRtPregroupingParameters createZtScanRtPregroupingDefaults(
+      final double minMs1Intensity, final double minFragmentIntensity,
+      @NotNull final MZTolerance ms2ScanToScanAccuracy) {
+
+    final DiaMs2RtCorrParameters rt = DiaMs2RtCorrParameters.create(minMs1Intensity,
+        minFragmentIntensity, DiaAutoModule.SLIDING_CORRELATED_POINTS,
+        DiaAutoModule.SLIDING_MIN_PEARSON, ms2ScanToScanAccuracy,
+        DiaMs2RtCorrAdvancedParameters.create(DiaAutoModule.SLIDING_CORRELATION_THRESHOLD,
+            new DefaultOffCustomValue<>(DefaultOffCustomOption.CUSTOM,
+                DiaAutoModule.SLIDING_POINTS_PER_EDGE)));
+
+    return create(rt, DiaAutoModule.SLIDING_FRAGMENT_RESCUE);
   }
 
   /**

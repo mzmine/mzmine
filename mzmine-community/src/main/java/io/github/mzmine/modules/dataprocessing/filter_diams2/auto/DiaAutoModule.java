@@ -33,15 +33,12 @@ import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaCorrelationModul
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaCorrelationOptions;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaMs2CorrParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaMs2CorrTask;
-import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrAdvancedParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.FragmentRescue;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.ZtScanDiaModule;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.ZtScanDiaParameters;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz.ZtScanDiaRtPregroupingParameters;
 import io.github.mzmine.parameters.ParameterSet;
-import io.github.mzmine.parameters.parametertypes.combowithinput.DefaultOffCustomOption;
-import io.github.mzmine.parameters.parametertypes.combowithinput.DefaultOffCustomValue;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
@@ -147,7 +144,7 @@ public class DiaAutoModule implements DiaCorrelationModule {
   }
 
   /**
-   * @param parameters   the parameters of the DIA pseudo MS2 builder with auto selected
+   * @param parameters     the parameters of the DIA pseudo MS2 builder with auto selected
    * @param autoParameters the {@link DiaAutoParameters} of the auto option
    * @param sliding        true to select the sliding m/z window, false for RT correlation
    * @return a copy of the parameters with the selected algorithm
@@ -164,22 +161,16 @@ public class DiaAutoModule implements DiaCorrelationModule {
     final MZTolerance mzTolerance = autoParameters.getValue(
         DiaAutoParameters.ms2ScanToScanAccuracy);
     if (!sliding) {
-      // decision: RT correlation defaults, auto has no correlation parameters
-      final DiaMs2RtCorrParameters defaults = (DiaMs2RtCorrParameters) new DiaMs2RtCorrParameters().cloneParameterSet();
       final DiaMs2RtCorrParameters rt = DiaMs2RtCorrParameters.create(minMs1Intensity,
-          minMs2Intensity, defaults.getValue(DiaMs2RtCorrParameters.numCorrPoints),
-          defaults.getValue(DiaMs2RtCorrParameters.minPearson), mzTolerance, null);
+          minMs2Intensity, 5, 0.8, mzTolerance, null);
       return DiaMs2CorrParameters.create(flists, ms2ScanSelection,
           DiaCorrelationOptions.RT_CORRELATION, rt);
     }
 
-    // decision: fixed for sliding windows
-    final DiaMs2RtCorrParameters slidingRt = DiaMs2RtCorrParameters.create(minMs1Intensity,
-        minMs2Intensity, SLIDING_CORRELATED_POINTS, SLIDING_MIN_PEARSON, mzTolerance,
-        DiaMs2RtCorrAdvancedParameters.create(SLIDING_CORRELATION_THRESHOLD,
-            new DefaultOffCustomValue<>(DefaultOffCustomOption.CUSTOM, SLIDING_POINTS_PER_EDGE)));
+    // decision: fixed correlation settings for sliding windows
     return DiaMs2CorrParameters.create(flists, ms2ScanSelection, DiaCorrelationOptions.SLIDING_MZ,
         ZtScanDiaParameters.create(minMs2Intensity,
-            ZtScanDiaRtPregroupingParameters.create(slidingRt, SLIDING_FRAGMENT_RESCUE)));
+            ZtScanDiaRtPregroupingParameters.createZtScanRtPregroupingDefaults(minMs1Intensity,
+                minMs2Intensity, mzTolerance)));
   }
 }
