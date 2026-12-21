@@ -81,12 +81,14 @@ public final class ZtScanDiaRtPregroupingParameters extends DiaMs2RtCorrParamete
       final double minMs1Intensity, final double minFragmentIntensity,
       @NotNull final MZTolerance ms2ScanToScanAccuracy) {
 
+    final DiaMs2RtCorrAdvancedParameters advancedPregrouping = DiaMs2RtCorrAdvancedParameters.create(
+        DiaAutoModule.SLIDING_CORRELATION_THRESHOLD,
+        new DefaultOffCustomValue<>(DefaultOffCustomOption.CUSTOM,
+            DiaAutoModule.SLIDING_POINTS_PER_EDGE));
+
     final DiaMs2RtCorrParameters rt = DiaMs2RtCorrParameters.create(minMs1Intensity,
         minFragmentIntensity, DiaAutoModule.SLIDING_CORRELATED_POINTS,
-        DiaAutoModule.SLIDING_MIN_PEARSON, ms2ScanToScanAccuracy,
-        DiaMs2RtCorrAdvancedParameters.create(DiaAutoModule.SLIDING_CORRELATION_THRESHOLD,
-            new DefaultOffCustomValue<>(DefaultOffCustomOption.CUSTOM,
-                DiaAutoModule.SLIDING_POINTS_PER_EDGE)));
+        DiaAutoModule.SLIDING_MIN_PEARSON, ms2ScanToScanAccuracy, advancedPregrouping);
 
     return create(rt, DiaAutoModule.SLIDING_FRAGMENT_RESCUE);
   }
