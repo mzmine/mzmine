@@ -31,6 +31,7 @@ import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.SpectraMergeSelectParameter;
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.options.SpectraMergeSelectPresets;
 import io.github.mzmine.parameters.ParameterSet;
+import io.github.mzmine.parameters.impl.IonMobilitySupport;
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import io.github.mzmine.parameters.parametertypes.AdvancedParametersParameter;
 import io.github.mzmine.parameters.parametertypes.OptionalParameter;
@@ -168,5 +169,10 @@ public class UnifiedSpectralLibrarySearchParameters extends SimpleParameterSet {
             from various formats (.mgf, .json, .msp & more) into mzmine, and ranks all matches of \
             a feature by annotation quality (AQS). Make sure to configure mzatlas databases (if \
             available) and import spectral libraries before running this module."""));
+  }
+
+  @Override
+  public @NotNull IonMobilitySupport getIonMobilitySupport() {
+    return IonMobilitySupport.SUPPORTED;
   }
 }
