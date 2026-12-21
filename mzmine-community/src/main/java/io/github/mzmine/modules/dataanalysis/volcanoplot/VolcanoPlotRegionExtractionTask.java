@@ -138,6 +138,8 @@ public class VolcanoPlotRegionExtractionTask extends AbstractFeatureListTask {
 
     // the relationship maps and the ion identity networks reference rows directly
     FeatureListUtils.transferRowRelationsAndIIN(flist, resultFlist, rowMapping::get);
+    // after all rows are set, row copies keep the source IDs
+    FeatureListUtils.copyCompoundListByRowId(flist, resultFlist, getMemoryMapStorage());
     project.addFeatureList(resultFlist);
   }
 
