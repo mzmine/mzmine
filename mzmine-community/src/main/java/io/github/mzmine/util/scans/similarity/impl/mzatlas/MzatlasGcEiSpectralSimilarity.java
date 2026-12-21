@@ -11,6 +11,7 @@ import io.github.mzmine.util.scans.similarity.impl.mzatlas.GcEiScorer.PreparedQu
 import io.github.mzmine.util.scans.similarity.impl.mzatlas.GcEiScorer.Side;
 import io.github.mzmine.util.spectraldb.entry.SpectralLibraryEntry;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import org.jetbrains.annotations.NotNull;
@@ -101,7 +102,7 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
       final GcEiScorer.Tolerance tolerance = tolerance(mzTol);
       state.scorer.prepareQuery(q[0], q[1], q[0].length, 0d, tolerance, state.query);
       final double[][] lib = arrays(library);
-      return match(state.scorer, state.query, lib[0], lib[1], library.length, 0d, minMatch);
+      return match(state.scorer, state.query, q, lib[0], lib[1], library.length, 0d, minMatch);
     } finally {
       // assumption: each pair overwrites the buffers it reads, so buffers of a failed pair can be
       // reused
@@ -154,6 +155,8 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
    *
    * @param scorer    the scorer
    * @param query     the prepared query
+   * @param originalQueryPeaks the original query signals the query was prepared from: [0] m/z, [1]
+   *                  intensity
    * @param mz        the library m/z values
    * @param intensity the library intensities
    * @param n         the number of library signals
@@ -163,13 +166,18 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
    */
   @Nullable
   SpectralSimilarity match(@NotNull final GcEiScorer scorer, @NotNull final PreparedQuery query,
-      final double @NotNull [] mz, final double @NotNull [] intensity, final int n,
-      final double minMz, final int minMatch) {
+      final double @NotNull [] @NotNull [] originalQueryPeaks, final double @NotNull [] mz,
+      final double @NotNull [] intensity, final int n, final double minMz, final int minMatch) {
     final GcEiScore score = scorer.score(query, mz, intensity, n, minMz, true);
     if (!accepted(score, minMatch)) {
       return null;
     }
-    return similarity(score, query.side, scorer.library(), scorer.matchedPairs());
+    final boolean nominal = isNominal();
+    final List<List<DataPoint>> queryOriginals = originalSignals(nominal, query.side,
+        originalQueryPeaks[0], originalQueryPeaks[1], originalQueryPeaks[0].length);
+    final List<List<DataPoint>> libraryOriginals = originalSignals(nominal, scorer.library(), mz,
+        intensity, n);
+    return similarity(score, queryOriginals, libraryOriginals, scorer.matchedPairs());
   }
 
   /**
@@ -184,33 +192,88 @@ public class MzatlasGcEiSpectralSimilarity extends SpectralSimilarityFunction {
   }
 
   /**
-   * Creates the similarity with the scored signals of both spectra and the matched pairs.
+   * Creates the similarity with the original signals of both spectra, so they show at their own
+   * m/z and intensity. A matched pair of prepared signals becomes one aligned pair per combination
+   * of their original signals, e.g., two query signals summed into the same integer m/z are both
+   * paired with the same library signal.
    *
    * @param score   the score
-   * @param query   the scored query signals
-   * @param library the scored library signals
+   * @param query   per prepared query signal, its original signals
+   * @param library per prepared library signal, its original signals
    * @param pairs   [0] query indices, [1] library indices of the matched pairs
    * @return the similarity
    */
   @NotNull
-  static SpectralSimilarity similarity(@NotNull final GcEiScore score, @NotNull final Side query,
-      @NotNull final Side library, final int @NotNull [] @NotNull [] pairs) {
-    final DataPoint[] queryPeaks = dataPoints(query);
-    final DataPoint[] libraryPeaks = dataPoints(library);
+  static SpectralSimilarity similarity(@NotNull final GcEiScore score,
+      @NotNull final List<List<DataPoint>> query, @NotNull final List<List<DataPoint>> library,
+      final int @NotNull [] @NotNull [] pairs) {
     final List<DataPoint[]> aligned = new ArrayList<>(pairs[0].length);
     for (int k = 0; k < pairs[0].length; k++) {
-      aligned.add(new DataPoint[]{libraryPeaks[pairs[1][k]], queryPeaks[pairs[0][k]]});
+      for (final DataPoint lib : library.get(pairs[1][k])) {
+        for (final DataPoint q : query.get(pairs[0][k])) {
+          aligned.add(new DataPoint[]{lib, q});
+        }
+      }
     }
     return new SpectralSimilarity(NAME, score.matchFactor(), score.matched(),
-        score.explainedLibrary(), libraryPeaks, queryPeaks, aligned);
+        score.explainedLibrary(), flatten(library), flatten(query), aligned);
   }
 
-  private static DataPoint[] dataPoints(@NotNull final Side side) {
-    final DataPoint[] dps = new DataPoint[side.n];
-    for (int i = 0; i < side.n; i++) {
-      dps[i] = new SimpleDataPoint(side.mz[i], side.intensity[i]);
+  /**
+   * Maps the original signals of a spectrum to the prepared signals of {@link GcEiScorer#prepare}.
+   * At nominal mass, a prepared signal holds all originals that were summed into its integer m/z.
+   * At high resolution, each prepared signal holds the one original it was copied from. Originals
+   * that were dropped (below the scan start, or without positive intensity at nominal mass) are in
+   * no group.
+   *
+   * @param nominal   true if the signals were summed to integer m/z
+   * @param side      the prepared signals
+   * @param mz        the original m/z values
+   * @param intensity the original intensities
+   * @param n         the number of original signals
+   * @return per prepared signal, its original signals in input order
+   */
+  static @NotNull List<List<DataPoint>> originalSignals(final boolean nominal,
+      @NotNull final Side side, final double @NotNull [] mz, final double @NotNull [] intensity,
+      final int n) {
+    final List<List<DataPoint>> groups = new ArrayList<>(side.n);
+    for (int j = 0; j < side.n; j++) {
+      groups.add(new ArrayList<>(1));
     }
-    return dps;
+    for (int i = 0; i < n; i++) {
+      final double key;
+      if (nominal) {
+        // same rule as GcEiScorer.nominalSums: these signals are not part of any sum
+        if (!((float) intensity[i] > 0f) || !Double.isFinite(mz[i])) {
+          continue;
+        }
+        key = Math.round(mz[i]);
+      } else {
+        key = mz[i];
+      }
+      int j = Arrays.binarySearch(side.mz, 0, side.n, key);
+      if (j < 0) {
+        // removed below the scan start
+        continue;
+      }
+      if (!nominal) {
+        // equal m/z at high resolution: the stable sort in prepare keeps the input order, so take
+        // the first equal signal that has no original yet
+        while (j > 0 && Double.compare(side.mz[j - 1], key) == 0) {
+          j--;
+        }
+        while (!groups.get(j).isEmpty() && j + 1 < side.n
+            && Double.compare(side.mz[j + 1], key) == 0) {
+          j++;
+        }
+      }
+      groups.get(j).add(new SimpleDataPoint(mz[i], intensity[i]));
+    }
+    return groups;
+  }
+
+  private static DataPoint @NotNull [] flatten(@NotNull final List<List<DataPoint>> groups) {
+    return groups.stream().flatMap(List::stream).toArray(DataPoint[]::new);
   }
 
   @Override
