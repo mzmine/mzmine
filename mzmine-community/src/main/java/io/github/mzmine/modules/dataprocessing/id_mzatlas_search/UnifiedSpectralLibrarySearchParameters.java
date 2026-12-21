@@ -84,7 +84,9 @@ public class UnifiedSpectralLibrarySearchParameters extends SimpleParameterSet {
       new UnifiedSpectralLibrarySearchAdvancedParameters());
 
   public UnifiedSpectralLibrarySearchParameters() {
-    super(featureLists, databases, libraries, algorithm, spectraMergeSelect, advanced);
+    super(
+        "https://mzmine.github.io/mzmine_documentation/module_docs/id_mzatlas_library_search/mzatlas.html",
+        featureLists, databases, libraries, algorithm, spectraMergeSelect, advanced);
   }
 
   /**

@@ -34,6 +34,7 @@ import io.github.mzmine.taskcontrol.Task;
 import io.github.mzmine.util.ExitCode;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -42,13 +43,23 @@ import org.jetbrains.annotations.NotNull;
  */
 public class UnifiedSpectralLibrarySearchModule extends AbstractProcessingModule {
 
-  public static final String MODULE_NAME = "Spectral library search (mzatlas)";
+  public static final String MODULE_NAME = "Spectral library search";
 
   public UnifiedSpectralLibrarySearchModule() {
     super(MODULE_NAME, UnifiedSpectralLibrarySearchParameters.class,
         MZmineModuleCategory.ANNOTATION,
         "Search feature list rows against imported spectral libraries and mzatlas databases "
             + "(GC-EI and MS2 identity).");
+  }
+
+  /**
+   * Supplies keywords to find this module by the mzatlas engine, the NIST library and databases.
+   *
+   * @return the search tags of this module
+   */
+  @Override
+  public @NotNull List<@NotNull String> getSearchTags() {
+    return List.of("mzatlas", "nist", "database");
   }
 
   @Override

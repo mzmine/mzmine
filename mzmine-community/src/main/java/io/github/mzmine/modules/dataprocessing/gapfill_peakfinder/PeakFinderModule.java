@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2024 The mzmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -35,6 +35,7 @@ import io.github.mzmine.util.ExitCode;
 import io.github.mzmine.util.MemoryMapStorage;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import org.jetbrains.annotations.NotNull;
 
 public class PeakFinderModule implements MZmineProcessingModule {
@@ -81,4 +82,8 @@ public class PeakFinderModule implements MZmineProcessingModule {
     return PeakFinderParameters.class;
   }
 
+  @Override
+  public @NotNull List<@NotNull String> getSearchTags() {
+    return List.of("gap-filling", "gap", "filling", "recursive", "secondary");
+  }
 }
