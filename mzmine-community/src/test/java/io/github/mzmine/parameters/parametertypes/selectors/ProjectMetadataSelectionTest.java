@@ -89,6 +89,41 @@ class ProjectMetadataSelectionTest {
   }
 
   @Test
+  void evaluatedSelectionKeepsOriginalFilesUntilReset() {
+    final MZmineProject current = ProjectService.getProject();
+    current.addFile(fileA);
+    final RawDataFilesSelection selection = new RawDataFilesSelection(
+        RawDataFilesSelectionType.ALL_FILES);
+    Assertions.assertArrayEquals(new RawDataFile[]{fileA},
+        selection.getMatchingRawDataFiles(current));
+    final RawDataFilesSelection copy = selection.cloneAndKeepSelection();
+
+    // Both projects contain A, but B was absent when the selection was evaluated.
+    Assertions.assertArrayEquals(new RawDataFile[]{fileA},
+        copy.getMatchingRawDataFiles(otherProject));
+    Assertions.assertArrayEquals(new RawDataFile[]{fileA},
+        selection.getMatchingRawDataFiles(otherProject));
+    selection.resetSelection();
+    Assertions.assertArrayEquals(new RawDataFile[]{fileA, fileB},
+        selection.getMatchingRawDataFiles(otherProject));
+  }
+
+  @Test
+  void missingFileFailsWithoutReplacingEvaluatedSelection() {
+    final MZmineProject current = ProjectService.getProject();
+    current.addFile(fileA);
+    final RawDataFilesSelection selection = new RawDataFilesSelection(
+        RawDataFilesSelectionType.ALL_FILES);
+    final RawDataFile[] original = selection.getMatchingRawDataFiles(otherProject);
+    final RawDataFilePlaceholder[] snapshot = selection.getEvaluationResult();
+
+    Assertions.assertThrows(IllegalStateException.class,
+        () -> selection.getMatchingRawDataFiles(current));
+    Assertions.assertArrayEquals(snapshot, selection.getEvaluationResult());
+    Assertions.assertArrayEquals(original, selection.getMatchingRawDataFiles(otherProject));
+  }
+
+  @Test
   void byMetadataSelectionUsesGivenProject() {
     final RawDataFilesSelection selection = new RawDataFilesSelection(
         RawDataFilesSelectionType.BY_METADATA);

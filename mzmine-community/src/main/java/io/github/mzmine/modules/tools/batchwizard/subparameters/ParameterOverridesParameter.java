@@ -34,7 +34,6 @@ import io.github.mzmine.modules.tools.batchwizard.ParameterCustomizationPane;
 import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.UserParameter;
-import io.github.mzmine.project.ProjectService;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -92,9 +91,8 @@ public class ParameterOverridesParameter implements
 
     boolean check = true;
     final List<String> myErrors = new ArrayList<>();
-    for (ParameterOverride override : value) {
-      check =
-          check && override.parameterWithValue().checkValue(ProjectService.getProject(), myErrors);
+    for (final ParameterOverride override : value) {
+      check = check && override.parameterWithValue().checkValue(project, myErrors);
     }
     myErrors.stream().map("Parameter override: %s"::formatted).forEach(errorMessages::add);
     return check;

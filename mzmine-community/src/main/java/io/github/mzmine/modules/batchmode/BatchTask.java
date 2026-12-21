@@ -147,7 +147,7 @@ public class BatchTask extends AbstractTask {
   public BatchTask(final @NotNull MZmineProject project, final @NotNull ParameterSet parameters,
       final @NotNull Instant moduleCallDate, final @Nullable List<File> subDirectories) {
     super(null, moduleCallDate);
-    this.project = project;
+    startProject(project);
     this.runGCafterBatchStep = requireNonNullElse(
         getPreference(MZminePreferences.runGCafterBatchStep), false);
 
@@ -173,10 +173,19 @@ public class BatchTask extends AbstractTask {
     }
     stepsPerDataset = queue.size();
     totalSteps = stepsPerDataset * datasets;
-    createdDataFiles = new ArrayList<>();
-    createdFeatureLists = new ArrayList<>();
-    previousCreatedDataFiles = new ArrayList<>();
-    previousCreatedFeatureLists = new ArrayList<>();
+  }
+
+  /**
+   * Batch-last selections must only contain results from the active project.
+   *
+   * @param project the initial or replacement project for this batch
+   */
+  private void startProject(@NotNull final MZmineProject project) {
+    createdDataFiles = List.of();
+    createdFeatureLists = List.of();
+    previousCreatedDataFiles = List.of();
+    previousCreatedFeatureLists = List.of();
+    this.project = project;
   }
 
   /**
@@ -297,7 +306,7 @@ public class BatchTask extends AbstractTask {
       // at the end of one dataset, clear the project and start over again
       if (useAdvanced && currentStep() == 0 && subDirectories != null) {
         // replace the old project by an empty one
-        project = ProjectService.getProjectManager().clearProject(project);
+        startProject(ProjectService.getProjectManager().clearProject(project));
         currentDataset++;
 
         // print and reset per-dataset step measurements (timing + temp file usage)
@@ -675,7 +684,7 @@ public class BatchTask extends AbstractTask {
     if (resultProject != project) {
       logger.info("Batch step %s replaced the project. Continuing on the new project.".formatted(
           method.getName()));
-      project = resultProject;
+      startProject(resultProject);
     }
     return true;
   }

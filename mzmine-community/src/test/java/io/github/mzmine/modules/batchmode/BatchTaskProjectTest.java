@@ -41,6 +41,7 @@ import io.github.mzmine.taskcontrol.TaskStatus;
 import java.io.File;
 import java.net.URISyntaxException;
 import java.time.Instant;
+import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -115,6 +116,17 @@ class BatchTaskProjectTest {
     Assertions.assertEquals(0, current.getNumberOfFeatureLists());
 
     ProjectService.getProjectManager().clearProject(batchProject);
+  }
+
+  @Test
+  void clearProjectDiscardsResultsOfPreviousSteps() throws URISyntaxException {
+    final BatchTask batch = runBatch(new MZmineProjectImpl(), createProjectLoadStep(false),
+        new MZmineProcessingStepImpl<>(MZmineCore.getModuleInstance(ClearProjectModule.class),
+            new SimpleParameterSet().cloneParameterSet()));
+
+    Assertions.assertEquals(TaskStatus.FINISHED, batch.getStatus(), batch.getErrorMessage());
+    Assertions.assertEquals(0, batch.getProject().getNumberOfFeatureLists());
+    Assertions.assertEquals(List.of(), batch.getLatestCreatedFeatureLists());
   }
 
   @Test
