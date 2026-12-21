@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2022 The MZmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -35,6 +35,7 @@ import io.github.mzmine.util.ExitCode;
 import io.github.mzmine.util.MemoryMapStorage;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import org.jetbrains.annotations.NotNull;
 
 public class MassDetectionModule implements MZmineProcessingModule {
@@ -83,4 +84,8 @@ public class MassDetectionModule implements MZmineProcessingModule {
     return MassDetectionParameters.class;
   }
 
+  @Override
+  public @NotNull List<@NotNull String> getSearchTags() {
+    return List.of("thresholding", "noise filter");
+  }
 }

@@ -46,7 +46,7 @@ import org.jetbrains.annotations.NotNull;
 
 public class SpectralLibrarySearchModule implements MZmineProcessingModule {
 
-  public static final String MODULE_NAME = "Spectral library search (deprecated)";
+  public static final String MODULE_NAME = "Spectral library search (legacy)";
   private static final String MODULE_DESCRIPTION = "This method searches all feature list rows (from all feature lists) against a local spectral libraries (needs to be loaded first).";
 
   /**
