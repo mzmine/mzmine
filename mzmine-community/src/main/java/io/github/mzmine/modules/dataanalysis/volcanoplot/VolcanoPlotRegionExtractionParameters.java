@@ -27,12 +27,14 @@ package io.github.mzmine.modules.dataanalysis.volcanoplot;
 
 import io.github.mzmine.datamodel.AbundanceMeasure;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
+import io.github.mzmine.datamodel.features.compoundlist.CompoundRowSelection;
 import io.github.mzmine.datamodel.statistics.FeaturesDataTable;
 import io.github.mzmine.modules.dataanalysis.utils.imputation.ImputationFunctions;
 import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.impl.IonMobilitySupport;
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import io.github.mzmine.parameters.parametertypes.AbundanceMeasureParameter;
+import io.github.mzmine.parameters.parametertypes.CompoundFeatureRowSelectionParameter;
 import io.github.mzmine.parameters.parametertypes.RegionsParameter;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsParameter;
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelection;
@@ -44,6 +46,7 @@ import io.github.mzmine.parameters.parametertypes.statistics.UnivariateRowSignif
 import java.awt.geom.Point2D;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -55,6 +58,12 @@ public class VolcanoPlotRegionExtractionParameters extends SimpleParameterSet {
 
   public static final RegionsParameter regions = new RegionsParameter();
 
+  // must match the rows shown in the plot, otherwise the regions miss the recalculated points
+  public static final CompoundFeatureRowSelectionParameter rowSelection = new CompoundFeatureRowSelectionParameter(
+      CompoundFeatureRowSelectionParameter.DEFAULT_NAME,
+      CompoundFeatureRowSelectionParameter.DEFAULT_DESCRIPTION,
+      CompoundRowSelection.ALL_FEATURE_ROWS);
+
   public static final AbundanceDataTablePreparationConfigParameter dataPreparationConfig = new AbundanceDataTablePreparationConfigParameter();
 
   private final AbundanceMeasureParameter LEGACY_ABUNDANCE_PARAMETER = new AbundanceMeasureParameter(
@@ -62,7 +71,7 @@ public class VolcanoPlotRegionExtractionParameters extends SimpleParameterSet {
       AbundanceMeasure.values());
 
   public VolcanoPlotRegionExtractionParameters() {
-    super(flists, regions, dataPreparationConfig, config);
+    super(flists, regions, dataPreparationConfig, config, rowSelection);
   }
 
   public static VolcanoPlotRegionExtractionParameters create(VolcanoPlotModel model,
@@ -71,6 +80,8 @@ public class VolcanoPlotRegionExtractionParameters extends SimpleParameterSet {
     param.setParameter(VolcanoPlotRegionExtractionParameters.flists,
         new FeatureListsSelection((ModularFeatureList) model.getFlists().getFirst()));
     param.setParameter(VolcanoPlotRegionExtractionParameters.regions, regions);
+    param.setParameter(rowSelection, Objects.requireNonNullElse(model.getCompoundRowSelection(),
+        CompoundRowSelection.ALL_FEATURE_ROWS));
 
     final UnivariateRowSignificanceTestConfig test = model.getTest();
     param.setParameter(VolcanoPlotRegionExtractionParameters.config, test);
@@ -142,6 +153,10 @@ public class VolcanoPlotRegionExtractionParameters extends SimpleParameterSet {
       getParameter(dataPreparationConfig).getEmbeddedParameters()
           .setParameter(AbundanceDataTablePreparationConfigSubParameters.missingValueImputation,
               ImputationFunctions.GLOBAL_LIMIT_OF_DETECTION);
+    }
+    if (!loadedParams.containsKey(rowSelection.getName())) {
+      // old batches always used all feature rows
+      setParameter(rowSelection, CompoundRowSelection.ALL_FEATURE_ROWS);
     }
   }
 }
