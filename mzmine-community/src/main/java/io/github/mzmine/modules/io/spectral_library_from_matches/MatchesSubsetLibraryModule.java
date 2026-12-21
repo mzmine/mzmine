@@ -45,7 +45,8 @@ public class MatchesSubsetLibraryModule extends SingleTaskFeatureListsModule {
   public MatchesSubsetLibraryModule() {
     super("Subset spectral library matches", MatchesSubsetLibraryParameters.class,
         MZmineModuleCategory.FEATURELIST, """
-            Creates a subset spectral library from all spectral library matches in all selected feature lists.""");
+            Creates a subset spectral library from all spectral library matches in all selected feature lists. \
+            Matches from commercial libraries (mzatlas databases, NIST MSPepSearch) are left out.""");
   }
 
   @Override
