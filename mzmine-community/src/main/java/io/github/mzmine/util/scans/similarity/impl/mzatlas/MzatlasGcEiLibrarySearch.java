@@ -77,12 +77,12 @@ final class MzatlasGcEiLibrarySearch implements LibrarySpectralSearch {
             Math.min(MzatlasGcEiSpectralSimilarity.CANDIDATE_MIN_SHARED, minMatch),
             MzatlasGcEiSpectralSimilarity.CANDIDATE_CAP, admitted, s.indexScratch);
         for (final int row : candidates) {
-          score(s, row, minMz, matches);
+          score(s, q, row, minMz, matches);
         }
       } else {
         for (int row = 0; row < entries.size(); row++) {
           if (isGcEi(entries.get(row)) && admitted.test(row)) {
-            score(s, row, minMz, matches);
+            score(s, q, row, minMz, matches);
           }
         }
       }
@@ -104,10 +104,18 @@ final class MzatlasGcEiLibrarySearch implements LibrarySpectralSearch {
     return s != null ? s : new State(new GcEiScorer(function.isNominal()));
   }
 
-  private void score(final State s, final int row, final double minMz,
-      final List<LibraryMatch> matches) {
+  /**
+   * @param s          the buffers of this query
+   * @param queryPeaks the original query signals: [0] m/z, [1] intensity
+   * @param row        the library entry to score
+   * @param minMz      the lowest m/z used for matching
+   * @param matches    receives the match if it passes the thresholds
+   */
+  private void score(@NotNull final State s, final double @NotNull [] @NotNull [] queryPeaks,
+      final int row, final double minMz, @NotNull final List<LibraryMatch> matches) {
     final int n = EntrySpectra.read(entries.get(row), s.buffers);
-    final SpectralSimilarity similarity = function.match(s.scorer, s.query, s.buffers.mz,
+    final SpectralSimilarity similarity = function.match(s.scorer, s.query, queryPeaks,
+        s.buffers.mz,
         s.buffers.intensity, n, minMz, minMatch);
     if (similarity != null) {
       matches.add(new LibraryMatch(row, similarity));
