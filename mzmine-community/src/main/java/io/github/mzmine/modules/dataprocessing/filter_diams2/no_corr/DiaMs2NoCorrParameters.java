@@ -47,4 +47,11 @@ public class DiaMs2NoCorrParameters extends SimpleParameterSet {
     return IonMobilitySupport.SUPPORTED;
   }
 
+  public static final DiaMs2NoCorrParameters create(boolean replaceExisting) {
+    DiaMs2NoCorrParameters param = (DiaMs2NoCorrParameters) new DiaMs2NoCorrParameters().cloneParameterSet();
+    param.setParameter(DiaMs2NoCorrParameters.replaceExisting, replaceExisting);
+    return param;
+  }
+
+  ;
 }
