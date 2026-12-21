@@ -91,7 +91,11 @@ public final class NistPepSearchTask extends AbstractTask {
 
   private static final Logger logger = Logger.getLogger(NistPepSearchTask.class.getName());
 
-  private static final String SEARCH_METHOD = "NIST MSPepSearch";
+  /**
+   * Set as {@link DBEntryField#SOFTWARE} of the library entries of all hits, which marks them as
+   * NIST library spectra.
+   */
+  public static final String SEARCH_METHOD = "NIST MSPepSearch";
 
   /**
    * Prefix of the generated query spectrum names. Kept short and free of characters that MSP or the

@@ -27,6 +27,8 @@ package io.github.mzmine.modules.io.spectral_library_from_matches;
 
 import io.github.mzmine.datamodel.features.FeatureList;
 import io.github.mzmine.datamodel.features.FeatureListRow;
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
+import io.github.mzmine.modules.dataprocessing.id_nist_mspepsearch.NistPepSearchTask;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.taskcontrol.AbstractFeatureListTask;
@@ -41,9 +43,12 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.logging.Logger;
 import org.jetbrains.annotations.NotNull;
 
 public class MatchesSubsetLibraryTask extends AbstractFeatureListTask {
+
+  private static final Logger logger = Logger.getLogger(MatchesSubsetLibraryTask.class.getName());
 
   private final FeatureList[] featureLists;
   private final String libName;
@@ -72,13 +77,40 @@ public class MatchesSubsetLibraryTask extends AbstractFeatureListTask {
         }
       }
     }
+    // commercial library spectra must not be redistributed, so they never enter the subset library
     final List<SpectralLibraryEntry> allEntries = unique.stream()
+        .filter(entry -> !isCommercial(entry))
         .sorted(Comparator.comparingDouble(m -> m.getOrElse(DBEntryField.PRECURSOR_MZ, 0d)))
         .toList();
+    final int numCommercial = unique.size() - allEntries.size();
+    logger.info(
+        "Subset library %s: added %d entries, filtered out %d commercial entries (mzatlas, NIST MSPepSearch).".formatted(
+            libName, allEntries.size(), numCommercial));
 
     final SpectralLibrary library = new SpectralLibrary(null, libName, new File(""));
     library.addEntries(allEntries);
     ProjectService.getProject().addSpectralLibrary(library);
+  }
+
+  /**
+   * Checks if a library entry comes from a commercial library and must not be exported. Entries of
+   * mzatlas databases have a database reference without a library file. Hits of NIST MSPepSearch
+   * are NIST library spectra.
+   *
+   * @param entry the library entry of a match
+   * @return true if the entry comes from an mzatlas database or from NIST MSPepSearch
+   */
+  static boolean isCommercial(@NotNull final SpectralLibraryEntry entry) {
+    // decision: mzatlas does not pass the license of its databases to mzmine, so all mzatlas
+    // entries count as commercial, also those of open databases
+    // assumption: only mzatlas creates a database reference without a file, imported libraries
+    // always have one
+    final DatabaseReference reference = entry.getLibraryReference();
+    if (reference != null && reference.path() == null) {
+      return true;
+    }
+    return entry.getAsString(DBEntryField.SOFTWARE).map(NistPepSearchTask.SEARCH_METHOD::equals)
+        .orElse(false);
   }
 
   @Override
