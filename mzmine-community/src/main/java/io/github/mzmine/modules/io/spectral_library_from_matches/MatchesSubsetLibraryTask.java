@@ -77,7 +77,7 @@ public class MatchesSubsetLibraryTask extends AbstractFeatureListTask {
         }
       }
     }
-    // commercial library spectra must not be redistributed, so they never enter the subset library
+    // commercial spectra must not be exported
     final List<SpectralLibraryEntry> allEntries = unique.stream()
         .filter(entry -> !isCommercial(entry))
         .sorted(Comparator.comparingDouble(m -> m.getOrElse(DBEntryField.PRECURSOR_MZ, 0d)))
@@ -93,18 +93,12 @@ public class MatchesSubsetLibraryTask extends AbstractFeatureListTask {
   }
 
   /**
-   * Checks if a library entry comes from a commercial library and must not be exported. Entries of
-   * mzatlas databases have a database reference without a library file. Hits of NIST MSPepSearch
-   * are NIST library spectra.
-   *
    * @param entry the library entry of a match
-   * @return true if the entry comes from an mzatlas database or from NIST MSPepSearch
+   * @return true if the entry comes from mzatlas or NIST MSPepSearch
    */
   static boolean isCommercial(@NotNull final SpectralLibraryEntry entry) {
-    // decision: mzatlas does not pass the license of its databases to mzmine, so all mzatlas
-    // entries count as commercial, also those of open databases
-    // assumption: only mzatlas creates a database reference without a file, imported libraries
-    // always have one
+    // decision: all mzatlas entries count as commercial
+    // assumption: only mzatlas entries have a reference without a file
     final DatabaseReference reference = entry.getLibraryReference();
     if (reference != null && reference.path() == null) {
       return true;

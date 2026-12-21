@@ -46,7 +46,6 @@ class MatchesSubsetLibraryTaskTest {
 
   @Test
   void subsetLibraryEntriesAreNotCommercial() {
-    // the subset library of this task has an empty file path, not none
     final SpectralLibrary library = new SpectralLibrary(null, "subset_library", new File(""));
     library.addEntry(new SpectralDBEntry(null, new double[]{100}, new double[]{50}));
     final SpectralLibraryEntry entry = library.getEntries().getFirst();
