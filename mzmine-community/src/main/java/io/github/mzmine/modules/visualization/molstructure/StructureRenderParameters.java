@@ -27,12 +27,14 @@ package io.github.mzmine.modules.visualization.molstructure;
 
 import io.github.mzmine.modules.presets.ModulePreset;
 import io.github.mzmine.modules.visualization.molstructure.Structure2DRenderConfig.Sizing;
+import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import io.github.mzmine.parameters.parametertypes.ComboParameter;
 import io.github.mzmine.parameters.parametertypes.DoubleParameter;
 import io.github.mzmine.parameters.parametertypes.submodules.ParameterSetParameter;
 import java.text.DecimalFormat;
 import java.util.List;
+import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -55,9 +57,37 @@ public class StructureRenderParameters extends SimpleParameterSet {
           Structure2DRenderConfig.DEFAUlT_ZOOM), new DecimalFormat("0.00"),
       Structure2DRenderConfig.DEFAUlT_ZOOM, 0.01, null);
 
+  public static final ComboParameter<SubstructureHighlight> substructureHighlight = new ComboParameter<>(
+      "Highlight substructures",
+      "How substructures are highlighted in their parent structure, e.g., the fragment that explains a selected signal. "
+          + "Either grey out the lost part or draw an outer glow around the remaining substructure.",
+      SubstructureHighlight.values(), SubstructureHighlight.getDefault());
+
+  public static final ComboParameter<CutBondHighlight> cutBondHighlight = new ComboParameter<>(
+      "Highlight cut bonds", "How the bonds that are cut to form a substructure are highlighted. "
+      + "Either draw cleavage marks across the bonds or an outer glow along the bonds.",
+      CutBondHighlight.values(), CutBondHighlight.getDefault());
+
 
   public StructureRenderParameters() {
-    super(mode, bondLength, baseZoom);
+    super(mode, bondLength, baseZoom, substructureHighlight, cutBondHighlight);
+  }
+
+  /**
+   * @param loadedParams  map of parameter name to actually loaded parameters
+   * @param loadedVersion the version of the loaded parameter set
+   */
+  @Override
+  public void handleLoadedParameters(final @NotNull Map<String, Parameter<?>> loadedParams,
+      final int loadedVersion) {
+    super.handleLoadedParameters(loadedParams, loadedVersion);
+    // highlights were added later, settings saved before keep the defaults
+    if (!loadedParams.containsKey(substructureHighlight.getName())) {
+      setParameter(substructureHighlight, SubstructureHighlight.getDefault());
+    }
+    if (!loadedParams.containsKey(cutBondHighlight.getName())) {
+      setParameter(cutBondHighlight, CutBondHighlight.getDefault());
+    }
   }
 
   /**
@@ -73,6 +103,8 @@ public class StructureRenderParameters extends SimpleParameterSet {
     params.setParameter(mode, config.mode());
     params.setParameter(bondLength, config.bondLength());
     params.setParameter(baseZoom, config.zoom());
+    params.setParameter(substructureHighlight, config.substructureHighlight());
+    params.setParameter(cutBondHighlight, config.cutBondHighlight());
     return params;
   }
 
@@ -83,7 +115,8 @@ public class StructureRenderParameters extends SimpleParameterSet {
     final Sizing sizing = this.getValue(mode);
     final double bonds = this.getValue(bondLength);
     final double zoom = this.getValue(baseZoom);
-    return new Structure2DRenderConfig(sizing, zoom, bonds);
+    return new Structure2DRenderConfig(sizing, zoom, bonds, this.getValue(substructureHighlight),
+        this.getValue(cutBondHighlight));
   }
 
   @Override
