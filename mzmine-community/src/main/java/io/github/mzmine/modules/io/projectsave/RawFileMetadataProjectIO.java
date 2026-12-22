@@ -33,6 +33,7 @@ import io.github.mzmine.datamodel.features.types.DataType;
 import io.github.mzmine.datamodel.features.types.DataTypes;
 import io.github.mzmine.modules.io.projectload.CachedIMSRawDataFile;
 import io.github.mzmine.modules.io.projectload.version_3_0.CONST;
+import io.github.mzmine.util.spectraldb.entry.SpectralLibraryDataFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -80,6 +81,7 @@ public final class RawFileMetadataProjectIO {
   public static boolean saveToZip(@NotNull final ZipOutputStream zipStream,
       @NotNull final MZmineProject project) throws IOException {
     final List<RawDataFile> files = project.getCurrentRawDataFiles().stream()
+        .filter(file -> !(file instanceof SpectralLibraryDataFile))
         .filter(file -> !file.getFileMetadata().isEmpty()).toList();
     if (files.isEmpty()) {
       return false;

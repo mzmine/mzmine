@@ -58,9 +58,20 @@ public class ProjectMetadataWriter {
 
 
   /**
+   * Exports the metadata of all raw data files in the project
+   *
    * @return true if success. also if empty
    */
   public boolean exportTo(File file) {
+    return exportTo(file, ProjectService.getProject().getCurrentRawDataFiles());
+  }
+
+  /**
+   * @param file     the export file
+   * @param rawFiles only the metadata of these raw data files is exported
+   * @return true if success. also if empty
+   */
+  public boolean exportTo(@NotNull final File file, @NotNull final List<RawDataFile> rawFiles) {
     // copy to pin the column order used for the header and all rows
     final List<MetadataColumn<?>> columns = List.copyOf(metadataTable.getColumns());
     if (columns.isEmpty()) {
@@ -95,8 +106,7 @@ public class ProjectMetadataWriter {
       logger.info("Header was successfully written");
 
       // write the parameters value down
-      RawDataFile[] files = ProjectService.getProject().getDataFiles();
-      for (var rawDataFile : files) {
+      for (var rawDataFile : rawFiles) {
         List<String> lineFieldsValues = new ArrayList<>(List.of(rawDataFile.getName()));
         for (var column : columns) {
           // get the parameter value

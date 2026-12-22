@@ -25,10 +25,12 @@
 
 package io.github.mzmine.modules.visualization.projectmetadata.io;
 
+import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.modules.visualization.projectmetadata.io.ProjectMetadataExportParameters.MetadataFileFormat;
 import io.github.mzmine.modules.visualization.projectmetadata.table.MetadataTable;
 import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.util.files.FileAndPathUtil;
+import io.github.mzmine.util.spectraldb.entry.SpectralLibraryDataFile;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -59,7 +61,11 @@ public final class ProjectMetadataProjectIO {
     final MetadataTable metadata = ProjectService.getMetadata();
     // the project table always has the sample type column. Without files there are no values and
     // loading metadata without files fails, see ProjectMetadataReader
-    if (metadata.getColumns().isEmpty() || metadata.getRawDataFilesUnsorted().isEmpty()) {
+    // Spectral libraries are not restored as raw data files, and their name may match the raw data
+    // file that they were created from
+    final List<RawDataFile> rawFiles = ProjectService.getProject().getCurrentRawDataFiles().stream()
+        .filter(file -> !(file instanceof SpectralLibraryDataFile)).toList();
+    if (metadata.getColumns().isEmpty() || rawFiles.isEmpty()) {
       logger.info("Project metadata is empty, nothing to save");
       return false;
     }
@@ -69,7 +75,7 @@ public final class ProjectMetadataProjectIO {
       tempFile = FileAndPathUtil.createTempFile(TEMP_FILE_PREFIX, ".tsv");
       final ProjectMetadataWriter writer = new ProjectMetadataWriter(metadata,
           MetadataFileFormat.MZMINE_INTERNAL);
-      if (!writer.exportTo(tempFile)) {
+      if (!writer.exportTo(tempFile, rawFiles)) {
         throw new IOException("Could not export project metadata for project saving.");
       }
 
@@ -88,6 +94,11 @@ public final class ProjectMetadataProjectIO {
   public static boolean loadFromZip(@NotNull final ZipFile zipFile) throws IOException {
     final ZipEntry entry = zipFile.getEntry(PROJECT_METADATA_FILENAME);
     if (entry == null) {
+      return false;
+    }
+    if (ProjectService.getProject().getNumberOfDataFiles() == 0) {
+      // older versions also saved metadata if the project only contained a spectral library
+      logger.warning("Project has metadata but no raw data files, skipping metadata.");
       return false;
     }
 
