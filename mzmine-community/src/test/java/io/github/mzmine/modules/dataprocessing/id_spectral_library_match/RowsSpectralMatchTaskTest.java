@@ -1,5 +1,6 @@
 package io.github.mzmine.modules.dataprocessing.id_spectral_library_match;
 
+import io.github.mzmine.project.impl.MZmineProjectImpl;
 import io.github.mzmine.datamodel.MassSpectrum;
 import io.github.mzmine.datamodel.MassSpectrumType;
 import io.github.mzmine.datamodel.MergedMassSpectrum;
@@ -106,7 +107,8 @@ class RowsSpectralMatchTaskTest {
   private static @NotNull RowsSpectralMatchTask task(@NotNull final FeatureListRow row) {
     final ParameterSet parameters = new SpectralLibrarySearchParameters().cloneParameterSet();
     parameters.setParameter(SpectralLibrarySearchParameters.msLevelFilter, MsLevelFilter.of(1));
-    return new RowsSpectralMatchTask(parameters, List.of(row), Instant.now());
+    return new RowsSpectralMatchTask(new MZmineProjectImpl(), parameters, List.of(row),
+        Instant.now());
   }
 
   private static @NotNull FeatureListRow row(@NotNull final List<Scan> fragmentScans,

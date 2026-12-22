@@ -43,6 +43,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -95,6 +96,67 @@ class MetadataTableTest {
     Assertions.assertEquals(1, projectTable.getColumns().size());
     Assertions.assertNotNull(projectTable.getColumnByName(MetadataColumn.SAMPLE_TYPE_HEADER));
     Assertions.assertEquals(0, projectTable.getVersion());
+  }
+
+  /**
+   * A file without date is only known by its sample type, so this value must never be lost.
+   */
+  @Test
+  void projectTableKeepsSampleTypeOfAllFiles() {
+    Mockito.when(rawDataFile1.getName()).thenReturn("blank_1.mzML");
+    final MetadataTable projectTable = new MetadataTable();
+    projectTable.addFile(rawDataFile1);
+    final MetadataColumn<String> sampleType = projectTable.getSampleTypeColumn();
+    final String detected = projectTable.getValue(sampleType, rawDataFile1);
+    Assertions.assertNotNull(detected);
+
+    // the column cannot be removed, other columns can
+    projectTable.setValue(columnNew, rawDataFile1, columnValueNew);
+    projectTable.removeColumn(sampleType);
+    projectTable.removeColumn(sampleType.getTitle());
+    projectTable.removeColumns(List.of(sampleType, columnNew));
+    Assertions.assertFalse(projectTable.hasColumn(columnNew));
+    Assertions.assertEquals(detected, projectTable.getValue(sampleType, rawDataFile1));
+
+    // null clears the value but keeps the file
+    projectTable.setValue(sampleType, rawDataFile1, null);
+    Assertions.assertEquals("", projectTable.getValue(sampleType, rawDataFile1));
+    final Map<RawDataFile, String> cleared = new HashMap<>();
+    cleared.put(rawDataFile1, null);
+    projectTable.setValues(sampleType, cleared);
+    Assertions.assertEquals("", projectTable.getValue(sampleType, rawDataFile1));
+    Assertions.assertEquals(Map.of(rawDataFile1, "blank_1.mzML"),
+        projectTable.getColumnData(projectTable.createDataFileColumn()));
+
+    // removing the file still removes all values
+    projectTable.removeFile(rawDataFile1);
+    Assertions.assertTrue(projectTable.getRawDataFilesUnsorted().isEmpty());
+  }
+
+  /**
+   * Clearing must never store a value of another type, e.g., text in a number column.
+   */
+  @Test
+  void clearingMandatoryNumberColumnFails() {
+    final MetadataColumn<Double> numeric = new DoubleMetadataColumn(
+        MetadataColumn.SAMPLE_TYPE_HEADER);
+    final MetadataTable projectTable = new MetadataTable(true,
+        Map.of(numeric, Map.of(rawDataFile1, columnValue2)));
+
+    Assertions.assertThrows(UnsupportedOperationException.class,
+        () -> projectTable.setValue(numeric, rawDataFile1, null));
+    Assertions.assertEquals(columnValue2, projectTable.getValue(numeric, rawDataFile1));
+  }
+
+  @Test
+  void importTableCanRemoveSampleType() {
+    final MetadataColumn<String> sampleType = new StringMetadataColumn(
+        MetadataColumn.SAMPLE_TYPE_HEADER);
+    emptyMetadataTable.setValue(sampleType, rawDataFile1, "qc");
+    emptyMetadataTable.setValue(sampleType, rawDataFile1, null);
+    Assertions.assertNull(emptyMetadataTable.getValue(sampleType, rawDataFile1));
+    emptyMetadataTable.removeColumn(sampleType);
+    Assertions.assertFalse(emptyMetadataTable.hasColumn(sampleType));
   }
 
   @Test

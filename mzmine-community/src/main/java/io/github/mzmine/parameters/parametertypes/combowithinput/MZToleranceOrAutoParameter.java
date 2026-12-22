@@ -25,6 +25,7 @@
 
 package io.github.mzmine.parameters.parametertypes.combowithinput;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZToleranceParameter;
 import org.jetbrains.annotations.NotNull;
@@ -71,9 +72,10 @@ public class MZToleranceOrAutoParameter extends
    * attribute, as custom tolerance.
    */
   @Override
-  public void loadValueFromXML(final Element xmlElement) {
+  public void loadValueFromXML(@NotNull final MZmineProject project,
+      @NotNull final Element xmlElement) {
     if (!xmlElement.getAttribute("selected").isEmpty()) {
-      super.loadValueFromXML(xmlElement);
+      super.loadValueFromXML(project, xmlElement);
       return;
     }
     if (xmlElement.getElementsByTagName("absolutetolerance").getLength() == 0
@@ -81,7 +83,7 @@ public class MZToleranceOrAutoParameter extends
       // nothing saved, keep the current value
       return;
     }
-    embeddedParameter.loadValueFromXML(xmlElement);
+    embeddedParameter.loadValueFromXML(project, xmlElement);
     final MZTolerance legacy = embeddedParameter.getValue();
     if (legacy != null) {
       setValue(MZToleranceOrAuto.custom(legacy));

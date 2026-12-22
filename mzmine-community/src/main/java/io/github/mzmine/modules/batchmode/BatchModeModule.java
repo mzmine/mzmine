@@ -119,7 +119,7 @@ public class BatchModeModule implements MZmineProcessingModule {
     }
 
     try {
-      final LoadedBatchQueue batchQueue = BatchQueue.loadFromFile(batchFile);
+      final LoadedBatchQueue batchQueue = BatchQueue.loadFromFile(project, batchFile);
 
       // versions might have changed
       if (!batchQueue.errorMessages().isEmpty()) {
@@ -226,7 +226,7 @@ public class BatchModeModule implements MZmineProcessingModule {
     // check all steps before starting instead of failing at the invalid step after hours.
     // Raw data and feature list selections are skipped, they are only set during the batch.
     final List<String> errors = new ArrayList<>();
-    if (!parameters.getParameter(BatchModeParameters.batchQueue).checkValue(errors)) {
+    if (!parameters.getParameter(BatchModeParameters.batchQueue).checkValue(project, errors)) {
       logger.severe("Cannot start batch, please check the parameters:" + String.join("\n", errors));
       return null;
     }

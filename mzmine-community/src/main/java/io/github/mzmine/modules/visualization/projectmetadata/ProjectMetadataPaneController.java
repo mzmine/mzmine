@@ -165,15 +165,22 @@ public class ProjectMetadataPaneController {
           "Cannot remove Raw Data File Column");
       return;
     }
+    final MetadataColumn<?> columnToDelete = metadataTable.getColumnByName(columnName);
+    if (columnToDelete == null) {
+      return;
+    }
+    if (metadataTable.isMandatoryColumn(columnToDelete)) {
+      DialogLoggerUtil.showErrorDialog("Cannot remove mandatory column",
+          "The column %s is required and cannot be removed. Edit its values instead.".formatted(
+              columnName));
+      return;
+    }
     Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Remove parameter " + columnName);
     alert.setTitle("Remove Parameter?");
     alert.setHeaderText(null);
     Optional<ButtonType> result = alert.showAndWait();
     if (result.isPresent() && result.get() == ButtonType.OK) {
-      MetadataColumn<?> columnToDelete = metadataTable.getColumnByName(columnName);
-      if (columnToDelete != null) {
-        tableModel.removeColumn(columnToDelete);
-      }
+      tableModel.removeColumn(columnToDelete);
     }
   }
 

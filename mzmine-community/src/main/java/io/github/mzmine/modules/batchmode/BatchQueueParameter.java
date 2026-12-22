@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.batchmode;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.gui.DesktopService;
 import io.github.mzmine.modules.MZmineProcessingStep;
 import io.github.mzmine.parameters.Parameter;
@@ -159,15 +160,17 @@ public class BatchQueueParameter implements UserParameter<BatchQueue, AnchorPane
    * Checks the parameters of all batch steps. This method must not open dialogs because it is also
    * called by the live component validation of the parameter setup pane on every change of the
    * queue, e.g., when steps are moved. Plausibility warnings of
-   * {@link BatchUtils#checkBatchParameters(BatchQueue)} are confirmed by the user in
+   * {@link BatchUtils#checkBatchParameters(MZmineProject, BatchQueue)} are confirmed by the user in
    * {@link BatchModeParameterSetupDialog} when checking or starting the batch and only logged in
    * headless mode.
    *
+   * @param project       other project dependent parameters are checked against this project
    * @param errorMessages collects the error messages
    * @return true if all step parameters are valid
    */
   @Override
-  public boolean checkValue(final Collection<String> errorMessages) {
+  public boolean checkValue(@NotNull final MZmineProject project,
+      @NotNull final Collection<String> errorMessages) {
 
     boolean allParamsOK = true;
     if (value == null) {
@@ -188,7 +191,7 @@ public class BatchQueueParameter implements UserParameter<BatchQueue, AnchorPane
           continue;
         }
 
-        if (!params.checkParameterValues(newErrors, true)) {
+        if (!params.checkParameterValues(project, newErrors, true)) {
           allParamsOK = false;
         }
 
@@ -201,10 +204,12 @@ public class BatchQueueParameter implements UserParameter<BatchQueue, AnchorPane
         }
       }
 
+      // do meta checks through all parameters
+      // check min samples filter
       // decision: plausibility warnings never fail the check. The GUI asks for confirmation in
       // BatchModeParameterSetupDialog, in CLI mode we only log them and continue with the batch
       if (!DesktopService.isGUI()) {
-        final String warning = BatchUtils.checkBatchParameters(value);
+        String warning = BatchUtils.checkBatchParameters(project, value);
         if (warning != null) {
           logger.warning(warning);
           errorMessages.add(warning);
@@ -216,17 +221,17 @@ public class BatchQueueParameter implements UserParameter<BatchQueue, AnchorPane
   }
 
   @Override
-  public void loadValueFromXML(final Element xmlElement) {
+  public void loadValueFromXML(@NotNull MZmineProject project, @NotNull Element xmlElement) {
     lastParsingErrorMessages.clear();
     // if modules are missing (false) fail it and do not set the parameters
-    value = BatchQueue.loadFromXml(xmlElement, lastParsingErrorMessages, false);
+    value = BatchQueue.loadFromXml(project, xmlElement, lastParsingErrorMessages, false);
     // do not log warnings here it's called on startup of mzmine
   }
 
   @Override
-  public void saveValueToXML(final Element xmlElement) {
+  public void saveValueToXML(@NotNull MZmineProject project, @NotNull Element xmlElement) {
     if (value != null) {
-      value.saveToXml(xmlElement);
+      value.saveToXml(project, xmlElement);
     }
   }
 

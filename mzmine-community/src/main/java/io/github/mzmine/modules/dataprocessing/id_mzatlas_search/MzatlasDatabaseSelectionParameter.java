@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.dataprocessing.id_mzatlas_search;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.parameters.AbstractParameter;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -117,12 +118,13 @@ public class MzatlasDatabaseSelectionParameter extends
   }
 
   @Override
-  public boolean checkValue(Collection<String> errorMessages) {
+  public boolean checkValue(@NotNull MZmineProject project,
+      @NotNull Collection<String> errorMessages) {
     return true;
   }
 
   @Override
-  public void loadValueFromXML(Element xmlElement) {
+  public void loadValueFromXML(@NotNull MZmineProject project, @NotNull Element xmlElement) {
     final boolean includeLowResolutionMs2 =
         xmlElement.hasAttribute(INCLUDE_LR_MS2_ATTRIBUTE) ? Boolean.parseBoolean(
             xmlElement.getAttribute(INCLUDE_LR_MS2_ATTRIBUTE)) : DEFAULT_INCLUDE_LR_MS2;
@@ -131,7 +133,7 @@ public class MzatlasDatabaseSelectionParameter extends
   }
 
   @Override
-  public void saveValueToXML(Element xmlElement) {
+  public void saveValueToXML(@NotNull MZmineProject project, @NotNull Element xmlElement) {
     xmlElement.setTextContent(String.join(",", value.tokens()));
     // always write it, so a saved batch keeps its meaning if the default changes
     xmlElement.setAttribute(INCLUDE_LR_MS2_ATTRIBUTE,

@@ -542,7 +542,8 @@ public class OptimizationResultsController extends FxController<OptimizationResu
     uncheckUnsetExportPath(workflow.get());
 
     final List<String> errorMessages = new ArrayList<>();
-    sequenceSteps.forEach(step -> step.checkParameterValues(errorMessages));
+    sequenceSteps.forEach(
+        step -> step.checkParameterValues(ProjectService.getProject(), errorMessages));
     if (!errorMessages.isEmpty()) {
       logger.warning("Cannot create batch from optimized solution: " + errorMessages);
       DialogLoggerUtil.showErrorDialog("Cannot create batch", """

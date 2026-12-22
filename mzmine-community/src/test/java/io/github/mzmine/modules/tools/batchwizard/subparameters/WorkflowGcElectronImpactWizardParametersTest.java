@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.tools.batchwizard.subparameters;
 
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.factories.workflows.WorkflowDeconvolution;
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -54,7 +55,7 @@ class WorkflowGcElectronImpactWizardParametersTest {
         WorkflowGcElectronImpactWizardParameters.applyGapFillingAndDuplicateFilter.getName());
 
     final WorkflowGcElectronImpactWizardParameters loaded = create();
-    loaded.loadValuesFromXML(saved);
+    loaded.loadValuesFromXML(ProjectService.getProject(), saved);
 
     Assertions.assertFalse(loaded.getValue(
         WorkflowGcElectronImpactWizardParameters.applyGapFillingAndDuplicateFilter));
@@ -67,7 +68,7 @@ class WorkflowGcElectronImpactWizardParametersTest {
     final WorkflowGcElectronImpactWizardParameters loaded = create();
     loaded.setParameter(WorkflowGcElectronImpactWizardParameters.applyGapFillingAndDuplicateFilter,
         false);
-    loaded.loadValuesFromXML(saved);
+    loaded.loadValuesFromXML(ProjectService.getProject(), saved);
 
     Assertions.assertTrue(loaded.getValue(
         WorkflowGcElectronImpactWizardParameters.applyGapFillingAndDuplicateFilter));
@@ -88,7 +89,7 @@ class WorkflowGcElectronImpactWizardParametersTest {
       throws ParserConfigurationException {
     final Element element = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument()
         .createElement("parameters");
-    params.saveValuesToXML(element);
+    params.saveValuesToXML(ProjectService.getProject(), element);
     return element;
   }
 

@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2004-2026 The mzmine Development Team
+ *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
  * files (the "Software"), to deal in the Software without
@@ -255,8 +256,9 @@ class IntensityNormalizerTaskTest {
       feature.set(NormalizedAreaType.class, 41f);
     });
     featureList.setSettings(featureList.getSettings().withNormalization(
-        new IntensityNormalizationSummary(
-            List.of(new RawFileNormalizationFunction(s1, new FactorNormalizationFunction(2d))))));
+        new IntensityNormalizationSummary(List.of(
+            new RawFileNormalizationFunction(ProjectService.getProject().getProjectMetadata(), s1,
+                new FactorNormalizationFunction(2d))))));
 
     final MZmineProjectImpl project = new MZmineProjectImpl();
     setCurrentProjectWithFiles(project, featureList.getRawDataFiles());
@@ -378,8 +380,11 @@ class IntensityNormalizerTaskTest {
       feature.set(NormalizedAreaType.class, 88f);
     });
     source.setSettings(source.getSettings().withNormalization(new IntensityNormalizationSummary(
-        List.of(new RawFileNormalizationFunction(qc1, new FactorNormalizationFunction(9d)),
-            new RawFileNormalizationFunction(qc2, new FactorNormalizationFunction(9d))))));
+        List.of(
+            new RawFileNormalizationFunction(ProjectService.getProject().getProjectMetadata(), qc1,
+                new FactorNormalizationFunction(9d)),
+            new RawFileNormalizationFunction(ProjectService.getProject().getProjectMetadata(), qc2,
+                new FactorNormalizationFunction(9d))))));
     final ParameterSet previousParameters = buildParams(AbundanceMeasure.Height,
         OriginalFeatureListOption.PROCESS_IN_PLACE);
     previousParameters.setParameter(IntensityNormalizerParameters.hiddenNormalizationSummary,

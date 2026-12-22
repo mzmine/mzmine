@@ -25,6 +25,7 @@
 
 package io.github.mzmine.parameters.parametertypes;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.UserParameter;
 import java.util.Collection;
@@ -113,10 +114,12 @@ public class ComboFieldParameter<E extends Enum<?>> implements UserParameter<Com
   }
 
   /**
+   * @param project    not used, the value does not depend on a project
    * @param xmlElement saved text and choice, separated by a tab
    */
   @Override
-  public void loadValueFromXML(final @NotNull Element xmlElement) {
+  public void loadValueFromXML(final @NotNull MZmineProject project,
+      final @NotNull Element xmlElement) {
     final String saved = xmlElement.getTextContent();
     // An empty disabled optional setting should keep its value for the editor.
     if (saved.isBlank() && !"true".equalsIgnoreCase(xmlElement.getAttribute("selected"))) {
@@ -135,7 +138,7 @@ public class ComboFieldParameter<E extends Enum<?>> implements UserParameter<Com
   }
 
   @Override
-  public void saveValueToXML(Element xmlElement) {
+  public void saveValueToXML(@NotNull MZmineProject project, @NotNull Element xmlElement) {
     if (value == null) {
       return;
     }
@@ -144,7 +147,8 @@ public class ComboFieldParameter<E extends Enum<?>> implements UserParameter<Com
   }
 
   @Override
-  public boolean checkValue(Collection<String> errorMessages) {
+  public boolean checkValue(@NotNull MZmineProject project,
+      @NotNull Collection<String> errorMessages) {
     if (valueRequired && value == null) {
       errorMessages.add(name + " is not set properly");
       return false;

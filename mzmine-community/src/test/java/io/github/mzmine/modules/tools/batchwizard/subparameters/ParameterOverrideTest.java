@@ -28,12 +28,34 @@ package io.github.mzmine.modules.tools.batchwizard.subparameters;
 import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.parametertypes.DoubleParameter;
 import io.github.mzmine.parameters.parametertypes.OptionalParameter;
+import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesParameter;
+import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesSelectionType;
+import io.github.mzmine.project.ProjectService;
+import io.github.mzmine.project.impl.MZmineProjectImpl;
+import io.github.mzmine.project.impl.RawDataFileImpl;
 import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.List;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class ParameterOverrideTest {
+
+  @Test
+  void overridesValidateAgainstSuppliedProject() {
+    final MZmineProjectImpl project = new MZmineProjectImpl();
+    project.addFile(new RawDataFileImpl("sample.mzML", null, null));
+    final RawDataFilesParameter files = new RawDataFilesParameter();
+    files.setValue(RawDataFilesSelectionType.ALL_FILES);
+    final ParameterOverridesParameter overrides = new ParameterOverridesParameter();
+    overrides.setValue(
+        List.of(ParameterOverride.fromParameter("module", "Module", files, ApplicationScope.ALL)));
+
+    final List<String> errors = new ArrayList<>();
+    Assertions.assertTrue(overrides.checkValue(project, errors), errors::toString);
+    Assertions.assertFalse(overrides.checkValue(new MZmineProjectImpl(), errors));
+  }
 
   @Test
   void explicitValuesNeverModifyOrShareThePrototype() {
@@ -70,10 +92,10 @@ class ParameterOverrideTest {
             250d), true);
     final var document = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
     final var element = document.createElement("override");
-    edited.saveValueToXML(element);
+    edited.saveValueToXML(ProjectService.getProject(), element);
     final OptionalParameter<DoubleParameter> loaded = new OptionalParameter<>(
         new DoubleParameter("Intensity", "Minimum intensity"));
-    loaded.loadValueFromXML(element);
+    loaded.loadValueFromXML(ProjectService.getProject(), element);
     final Parameter<?> wildcard = loaded;
     final ParameterOverride override = ParameterOverride.fromParameter("module", "Module", wildcard,
         ApplicationScope.FIRST);

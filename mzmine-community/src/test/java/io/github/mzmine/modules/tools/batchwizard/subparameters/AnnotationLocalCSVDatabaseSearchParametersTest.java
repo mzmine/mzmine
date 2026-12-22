@@ -1,23 +1,26 @@
 /*
- * Copyright (c) 2004-2026 The MZmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
  *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
  */
 
 package io.github.mzmine.modules.tools.batchwizard.subparameters;
@@ -33,6 +36,7 @@ import io.github.mzmine.datamodel.identities.iontype.IonTypes;
 import io.github.mzmine.datamodel.identities.iontype.UnmodifiableIonLibrary;
 import io.github.mzmine.modules.tools.batchwizard.subparameters.custom_parameters.WizardMsPolarity;
 import io.github.mzmine.parameters.ParameterUtils;
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.util.XMLUtils;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -82,9 +86,10 @@ class AnnotationLocalCSVDatabaseSearchParametersTest {
     assertNotSame(parameters.getEffectiveIonLibrary(WizardMsPolarity.Negative),
         copied.getEffectiveIonLibrary(WizardMsPolarity.Negative));
 
-    final String xml = ParameterUtils.saveValuesToXMLString(parameters);
+    final String xml = ParameterUtils.saveValuesToXMLString(ProjectService.getProject(),
+        parameters);
     final var loaded = new AnnotationLocalCSVDatabaseSearchParameters();
-    ParameterUtils.loadValuesFromXMLString(loaded, xml);
+    ParameterUtils.loadValuesFromXMLString(ProjectService.getProject(), loaded, xml);
     assertEquals(override, loaded.getEffectiveIonLibrary(WizardMsPolarity.Positive));
     assertNotSame(parameters.getEffectiveIonLibrary(WizardMsPolarity.Positive),
         loaded.getEffectiveIonLibrary(WizardMsPolarity.Positive));
@@ -98,13 +103,13 @@ class AnnotationLocalCSVDatabaseSearchParametersTest {
     final var document = XMLUtils.newDocument();
     final var element = document.createElement("parameterset");
     document.appendChild(element);
-    parameters.saveValuesToXML(element);
+    parameters.saveValuesToXML(ProjectService.getProject(), element);
     final var adductElement = XMLUtils.streamChildElementsByTagName(element, "parameter")
         .filter(parameter -> AnnotationLocalCSVDatabaseSearchParameters.adductLibrary.getName()
             .equals(parameter.getAttribute("name"))).findFirst().orElseThrow();
     element.removeChild(adductElement);
 
-    parameters.loadValuesFromXML(element);
+    parameters.loadValuesFromXML(ProjectService.getProject(), element);
 
     assertFalse(parameters.getValue(AnnotationLocalCSVDatabaseSearchParameters.adductLibrary));
     assertSame(IonLibraries.MZMINE_DEFAULT_POS_MAIN,

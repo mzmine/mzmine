@@ -1,6 +1,7 @@
 package io.github.mzmine.parameters.parametertypes;
 
 import io.github.mzmine.modules.visualization.msms.MsMsParameters;
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.util.XMLUtils;
 import java.util.ArrayList;
 import org.junit.jupiter.api.Assertions;
@@ -28,7 +29,7 @@ class ComboFieldParameterTest {
     final var original = new ComboFieldParameter<>("Filter", "Fixture", Mode.class, false,
         new ComboFieldValue<>("95", Mode.PERCENT));
     final var cloned = original.cloneParameter();
-    cloned.loadValueFromXML(XMLUtils.load("<parameter>75\tCOUNT</parameter>").getDocumentElement());
+    cloned.loadValueFromXML(ProjectService.getProject(), XMLUtils.load("<parameter>75\tCOUNT</parameter>").getDocumentElement());
 
     Assertions.assertEquals("75", cloned.getValue().getFieldText());
     Assertions.assertEquals(Mode.COUNT, cloned.getValue().getValueType());
@@ -44,7 +45,7 @@ class ComboFieldParameterTest {
   void loadsNonDefaultValueIntoAnUnsetParameter() throws Exception {
     final var original = new ComboFieldParameter<>("Filter", "Fixture", Mode.class, false, null);
     final var xml = XMLUtils.load("<parameter>75\tCOUNT</parameter>").getDocumentElement();
-    original.loadValueFromXML(xml);
+    original.loadValueFromXML(ProjectService.getProject(), xml);
     Assertions.assertEquals("75", original.getValue().getFieldText());
     Assertions.assertEquals(Mode.COUNT, original.getValue().getValueType());
   }
@@ -54,7 +55,7 @@ class ComboFieldParameterTest {
     final var parameters = new MsMsParameters().cloneParameterSet();
     final var filter = parameters.getParameter(MsMsParameters.intensityFiltering);
     final var xml = XMLUtils.load("<parameter selected=\"false\"/>").getDocumentElement();
-    filter.loadValueFromXML(xml);
+    filter.loadValueFromXML(ProjectService.getProject(), xml);
 
     Assertions.assertFalse(filter.getValue());
     Assertions.assertEquals("95", filter.getEmbeddedParameter().getValue().getFieldText());
@@ -65,7 +66,7 @@ class ComboFieldParameterTest {
     final var parameters = new MsMsParameters().cloneParameterSet();
     final var filter = parameters.getParameter(MsMsParameters.intensityFiltering);
     final var xml = XMLUtils.load("<parameter selected=\"true\"/>").getDocumentElement();
-    Assertions.assertThrows(IllegalArgumentException.class, () -> filter.loadValueFromXML(xml));
+    Assertions.assertThrows(IllegalArgumentException.class, () -> filter.loadValueFromXML(ProjectService.getProject(), xml));
     Assertions.assertFalse(filter.getValue());
     Assertions.assertEquals("95", filter.getEmbeddedParameter().getValue().getFieldText());
   }
@@ -78,9 +79,9 @@ class ComboFieldParameterTest {
     final var xml = XMLUtils.newDocument().createElement("parameter");
     xml.setAttribute("selected", "true");
     xml.setTextContent("75\t" + type);
-    filter.loadValueFromXML(xml);
+    filter.loadValueFromXML(ProjectService.getProject(), xml);
 
-    Assertions.assertTrue(filter.checkValue(new ArrayList<>()));
+    Assertions.assertTrue(filter.checkValue(ProjectService.getProject(), new ArrayList<>()));
     Assertions.assertTrue(filter.getValue());
     Assertions.assertEquals("75", filter.getEmbeddedParameter().getValue().getFieldText());
   }

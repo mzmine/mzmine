@@ -40,7 +40,6 @@ import io.github.mzmine.modules.visualization.projectmetadata.table.columns.Meta
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.OriginalFeatureListHandlingParameter.OriginalFeatureListOption;
 import io.github.mzmine.parameters.parametertypes.submodules.ValueWithParameters;
-import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.taskcontrol.AbstractTask;
 import io.github.mzmine.taskcontrol.TaskStatus;
 import io.github.mzmine.util.FeatureListUtils;
@@ -175,7 +174,7 @@ class IntensityNormalizerTask extends AbstractTask {
     prepareNormalizedFeatureList();
     final IntensityNormalizationSearchableSummary summary = new IntensityNormalizationSearchableSummary(
         normalizedFeatureList.getRawDataFiles().size());
-    final MetadataTable metadata = ProjectService.getMetadata();
+    final MetadataTable metadata = project.getProjectMetadata();
     final List<SamplesBatch> sampleBatches = splitSampleBatches(metadata);
     totalNormalizationSteps = 1 + ObjectUtils.countTrue(byMetadataEnabled, internalStandardEnabled,
         intraBatchCorrectionEnabled, interBatchCorrectionEnabled && sampleBatches.size() > 1);
@@ -302,7 +301,7 @@ class IntensityNormalizerTask extends AbstractTask {
           return;
         }
         // add and merge function into summary
-        summary.addMergeFunction(raw, fileFunction);
+        summary.addMergeFunction(project.getProjectMetadata(), raw, fileFunction);
         processedFiles++;
       }
     }
@@ -348,7 +347,8 @@ class IntensityNormalizerTask extends AbstractTask {
 
     try {
       final List<RawDataFile> referenceFiles = NormalizationFunctionUtils.getReferenceSamplesOrThrow(
-          false, new SamplesBatch(normalizedFeatureList.getRawDataFiles()),
+          project.getProjectMetadata(), false,
+          new SamplesBatch(normalizedFeatureList.getRawDataFiles()),
           internalStandardParams.getValue(StandardCompoundNormalizationTypeParameters.sampleTypes));
 
       internalStandardSelection = standardModule.selectStandards(summary, normalizedFeatureList,

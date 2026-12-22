@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.dataprocessing.id_mzatlas_search;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.javafx.components.factories.FxTextFlows;
 import io.github.mzmine.javafx.components.factories.FxTexts;
 import io.github.mzmine.main.ConfigService;
@@ -137,9 +138,10 @@ public class UnifiedSpectralLibrarySearchParameters extends SimpleParameterSet {
   }
 
   @Override
-  public boolean checkParameterValues(final Collection<String> errorMessages,
+  public boolean checkParameterValues(@NotNull final MZmineProject project,
+      @NotNull final Collection<String> errorMessages,
       final boolean skipRawDataAndFeatureListParameters) {
-    final boolean valid = super.checkParameterValues(errorMessages,
+    final boolean valid = super.checkParameterValues(project, errorMessages,
         skipRawDataAndFeatureListParameters);
     // RI evidence is for GC-EI queries only. Ranking (on by default) is simply not applied to MS2,
     // but a requested removal would silently do nothing, so it is an error.

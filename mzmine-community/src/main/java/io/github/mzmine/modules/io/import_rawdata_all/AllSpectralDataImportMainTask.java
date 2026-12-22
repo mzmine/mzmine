@@ -50,8 +50,8 @@ import org.jetbrains.annotations.Nullable;
 
 public class AllSpectralDataImportMainTask extends AbstractTask {
 
+  private final @NotNull MZmineProject project;
   private final ThreadPoolTask mainImportTask;
-  private final MZmineProject project;
   private final File metadataFile;
   private final AllSpectralDataImportParameters allSpecDataImportParam;
   // embedded extraction parameters if the option is selected, otherwise null
@@ -155,7 +155,7 @@ public class AllSpectralDataImportMainTask extends AbstractTask {
     List<RawDataFile> loaded = AllSpectralDataImportParameters.getLoadedRawDataFiles(project,
         allSpecDataImportParam);
 
-    ColorByMetadataTask task = new ColorByMetadataTask(moduleCallDate,
+    ColorByMetadataTask task = new ColorByMetadataTask(project, moduleCallDate,
         ColorByMetadataParameters.createDefault(loaded), AllSpectralDataImportModule.class);
     runFollowupTask(task);
     return task;
@@ -163,7 +163,7 @@ public class AllSpectralDataImportMainTask extends AbstractTask {
 
   private Task loadMetadata() {
     var metaParams = ProjectMetadataImportParameters.create(metadataFile, false, false);
-    var metadataTask = new ProjectMetadataImportTask(metaParams, moduleCallDate);
+    var metadataTask = new ProjectMetadataImportTask(project, metaParams, moduleCallDate);
     runFollowupTask(metadataTask);
     return metadataTask;
   }
@@ -171,9 +171,9 @@ public class AllSpectralDataImportMainTask extends AbstractTask {
   private Task extractMetadata() {
     final List<RawDataFile> loaded = AllSpectralDataImportParameters.getLoadedRawDataFiles(project,
         allSpecDataImportParam);
-    final RawDataFile[] files = loaded.toArray(RawDataFile[]::new);
-    final Task extractTask = SampleMetadataExtractionParameters.createTaskWithDataFiles(
-        extractMetadataParameters, moduleCallDate, AllSpectralDataImportModule.class, files);
+    final Task extractTask = SampleMetadataExtractionParameters.createTaskWithDataFiles(project,
+        extractMetadataParameters, moduleCallDate, AllSpectralDataImportModule.class,
+        loaded.toArray(RawDataFile[]::new));
     runFollowupTask(extractTask);
     return extractTask;
   }

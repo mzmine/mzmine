@@ -88,7 +88,8 @@ class UnifiedSpectralLibrarySearchTaskTest {
     final ParameterSet parameters =
         new UnifiedSpectralLibrarySearchParameters().cloneParameterSet();
     parameters.setParameter(UnifiedSpectralLibrarySearchParameters.databases, databases);
-    return new UnifiedSpectralLibrarySearchTask(parameters, new ModularFeatureList[0],
+    return new UnifiedSpectralLibrarySearchTask(new MZmineProjectImpl(), parameters,
+        new ModularFeatureList[0],
         Instant.now());
   }
 

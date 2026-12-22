@@ -1,5 +1,6 @@
 package io.github.mzmine.modules.dataprocessing.filter_sortannotations;
 
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.util.XMLUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -13,9 +14,9 @@ class CombinedScoreWeightsParameterTest {
     Assertions.assertEquals(weights, configured.getValue());
 
     final var element = XMLUtils.newDocument().createElement("parameter");
-    configured.saveValueToXML(element);
+    configured.saveValueToXML(ProjectService.getProject(), element);
     final var loaded = new CombinedScoreWeightsParameter();
-    loaded.loadValueFromXML(element);
+    loaded.loadValueFromXML(ProjectService.getProject(), element);
     Assertions.assertEquals(weights, loaded.getValue());
     Assertions.assertEquals(weights, loaded.cloneParameter().getValue());
 

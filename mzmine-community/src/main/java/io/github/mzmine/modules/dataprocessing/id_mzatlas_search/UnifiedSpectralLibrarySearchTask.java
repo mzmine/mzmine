@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.dataprocessing.id_mzatlas_search;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.features.FeatureList;
 import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
@@ -56,6 +57,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class UnifiedSpectralLibrarySearchTask extends AbstractFeatureListTask {
 
+  private final @NotNull MZmineProject project;
   private final ModularFeatureList[] featureLists;
   /** The running step, canceled with this task. */
   private volatile @Nullable Task step;
@@ -63,10 +65,12 @@ public class UnifiedSpectralLibrarySearchTask extends AbstractFeatureListTask {
   private volatile int steps = 1;
   private volatile String description = "Spectral library search";
 
-  UnifiedSpectralLibrarySearchTask(@NotNull final ParameterSet parameters,
+  UnifiedSpectralLibrarySearchTask(@NotNull final MZmineProject project,
+      @NotNull final ParameterSet parameters,
       @NotNull final ModularFeatureList[] featureLists, @NotNull final Instant moduleCallDate) {
     super(featureLists.length > 0 ? featureLists[0].getMemoryMapStorage() : null, moduleCallDate,
         parameters, UnifiedSpectralLibrarySearchModule.class);
+    this.project = project;
     this.featureLists = featureLists;
   }
 
@@ -94,7 +98,8 @@ public class UnifiedSpectralLibrarySearchTask extends AbstractFeatureListTask {
     steps = legacy.size() + (mzatlas == null ? 0 : 1) + 1;
     for (final LegacyLibrarySearch.Search search : legacy) {
       if (!runStep(
-          new RowsSpectralMatchTask(search.parameters(), search.rows(), getModuleCallDate(),
+          new RowsSpectralMatchTask(project, search.parameters(), search.rows(),
+              getModuleCallDate(),
               search.signalFilter()))) {
         return;
       }
@@ -121,7 +126,7 @@ public class UnifiedSpectralLibrarySearchTask extends AbstractFeatureListTask {
   private @NotNull List<SpectralLibrary> selectedLibraries() {
     try {
       return parameters.getValue(UnifiedSpectralLibrarySearchParameters.libraries)
-          .getMatchingLibrariesAndCheckAvailability();
+          .getMatchingLibrariesAndCheckAvailability(project);
     } catch (SpectralLibrarySelectionException e) {
       error("Selected spectral libraries are not imported: " + e.getMessage(), e);
       return List.of();

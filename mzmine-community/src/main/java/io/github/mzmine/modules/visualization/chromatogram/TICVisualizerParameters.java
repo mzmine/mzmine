@@ -34,6 +34,7 @@ import io.github.mzmine.parameters.parametertypes.IntegerParameter;
 import io.github.mzmine.parameters.parametertypes.OptionalParameter;
 import io.github.mzmine.parameters.parametertypes.ranges.MZRangeParameter;
 import io.github.mzmine.parameters.parametertypes.selectors.FeaturesParameter;
+import io.github.mzmine.parameters.parametertypes.selectors.FeaturesSelection;
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesParameter;
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesSelectionType;
 import io.github.mzmine.parameters.parametertypes.selectors.ScanSelection;
@@ -41,7 +42,6 @@ import io.github.mzmine.parameters.parametertypes.selectors.ScanSelectionParamet
 import io.github.mzmine.util.ExitCode;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 public class TICVisualizerParameters extends SimpleParameterSet {
@@ -125,8 +125,7 @@ public class TICVisualizerParameters extends SimpleParameterSet {
 
     getParameter(DATA_FILES).setValue(RawDataFilesSelectionType.SPECIFIC_FILES, selectedFiles);
     // getParameter(PEAKS).setChoices(allPeaks);
-    List<Feature> selectedFeatures = Arrays.asList(allPeaks);
-    getParameter(PEAKS).setValue(selectedFeatures);
+    getParameter(PEAKS).setValue(FeaturesSelection.of(Arrays.asList(allPeaks)));
     return super.showSetupDialog(valueCheckRequired);
   }
 }

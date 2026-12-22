@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.tools.mzatlas_databases;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.parameters.parametertypes.filenames.DirectoryListParameter;
 import java.io.File;
 import java.util.Collection;
@@ -44,7 +45,8 @@ public class MzatlasDatabaseDirectoriesParameter extends DirectoryListParameter 
   }
 
   @Override
-  public boolean checkValue(Collection<String> errorMessages) {
+  public boolean checkValue(@NotNull MZmineProject project,
+      @NotNull Collection<String> errorMessages) {
     boolean valid = true;
     for (final File directory : getValue()) {
       if (directory == null || (directory.exists() && !directory.isDirectory())) {

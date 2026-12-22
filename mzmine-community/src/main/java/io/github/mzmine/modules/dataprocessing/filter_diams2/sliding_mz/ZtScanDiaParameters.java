@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaCorrelationOptions;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.no_corr.DiaMs2NoCorrParameters;
@@ -97,9 +98,10 @@ public class ZtScanDiaParameters extends SimpleParameterSet {
    * {@inheritDoc}
    */
   @Override
-  public boolean checkParameterValues(final @NotNull Collection<String> errorMessages,
+  public boolean checkParameterValues(final @NotNull MZmineProject project,
+      final @NotNull Collection<String> errorMessages,
       final boolean skipRawDataAndFeatureListParameters) {
-    final boolean ok = super.checkParameterValues(errorMessages,
+    final boolean ok = super.checkParameterValues(project, errorMessages,
         skipRawDataAndFeatureListParameters);
     if (!ZtScanDiaModule.isLogicAvailable()) {
       errorMessages.add(ZtScanDiaModule.PRO_REQUIRED);

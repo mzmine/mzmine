@@ -25,6 +25,7 @@
 
 package io.github.mzmine.parameters.parametertypes.filenames;
 
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.parameters.UserParameter;
 import java.io.File;
 import java.util.Collection;
@@ -95,7 +96,7 @@ public class DirectoryListParameter implements UserParameter<File[], DirectoryLi
   }
 
   @Override
-  public void loadValueFromXML(Element xmlElement) {
+  public void loadValueFromXML(@NotNull MZmineProject project, @NotNull Element xmlElement) {
     NodeList files = xmlElement.getElementsByTagName("file");
     if (files.getLength() == 0) {
       // DirectoryParameter stored a single path directly in the parameter element.
@@ -111,7 +112,7 @@ public class DirectoryListParameter implements UserParameter<File[], DirectoryLi
   }
 
   @Override
-  public void saveValueToXML(Element xmlElement) {
+  public void saveValueToXML(@NotNull MZmineProject project, @NotNull Element xmlElement) {
     if (value.length == 1) {
       // Keep single-directory preferences readable by older mzmine versions.
       xmlElement.setTextContent(value[0].getPath());
@@ -125,7 +126,8 @@ public class DirectoryListParameter implements UserParameter<File[], DirectoryLi
   }
 
   @Override
-  public boolean checkValue(Collection<String> errorMessages) {
+  public boolean checkValue(@NotNull MZmineProject project,
+      @NotNull Collection<String> errorMessages) {
     if (value.length == 0) {
       errorMessages.add(name + " requires at least one directory");
       return false;

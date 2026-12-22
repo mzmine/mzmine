@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz;
 
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaCorrelationOptions;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.auto.DiaAutoModule;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrAdvancedParameters;
@@ -42,7 +43,7 @@ class ZtScanDiaParametersTest {
     ZtScanDiaModule.registerLogic(null);
     final List<String> errors = new ArrayList<>();
     final boolean ok = new ZtScanDiaParameters().cloneParameterSet()
-        .checkParameterValues(errors, true);
+        .checkParameterValues(ProjectService.getProject(), errors, true);
     Assertions.assertFalse(ok);
     Assertions.assertTrue(errors.contains(ZtScanDiaModule.PRO_REQUIRED), errors.toString());
   }

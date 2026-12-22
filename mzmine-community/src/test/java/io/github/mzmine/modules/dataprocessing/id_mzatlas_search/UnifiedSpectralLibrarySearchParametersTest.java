@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.PresetSimpleSpectraMergeSelectParameters;
 import io.github.mzmine.modules.dataprocessing.filter_scan_merge_select.options.SpectraMergeSelectPresets;
 import io.github.mzmine.modules.dataprocessing.group_spectral_networking.SignalFiltersParameters;
@@ -115,12 +116,12 @@ class UnifiedSpectralLibrarySearchParametersTest {
     final MzatlasThresholdParameter saved = MzatlasCosineParameters.minSimilarity
         .cloneParameter();
     saved.setValue(saved.manual(0.812));
-    saved.saveValueToXML(element);
+    saved.saveValueToXML(ProjectService.getProject(), element);
     assertEquals("manual", element.getAttribute("selected"));
 
     final MzatlasThresholdParameter loaded = MzatlasCosineParameters.minSimilarity
         .cloneParameter();
-    loaded.loadValueFromXML(element);
+    loaded.loadValueFromXML(ProjectService.getProject(), element);
     assertEquals(saved.getValue(), loaded.getValue());
     assertEquals(0.812, loaded.getValue().threshold(), 1e-9);
   }
@@ -159,12 +160,12 @@ class UnifiedSpectralLibrarySearchParametersTest {
       for (final boolean nonCommercial : new boolean[]{false, true}) {
         final Element element = document.createElement("parameter");
         saved.setValue(new MzatlasSelection(List.of("nist26"), lowResolution, nonCommercial));
-        saved.saveValueToXML(element);
+        saved.saveValueToXML(ProjectService.getProject(), element);
         assertEquals("nist26", element.getTextContent());
         assertEquals(Boolean.toString(lowResolution), element.getAttribute("include_lr_ms2"));
         assertEquals(nonCommercial, element.hasAttribute("include_non_commercial"));
         final MzatlasDatabaseSelectionParameter loaded = new MzatlasDatabaseSelectionParameter();
-        loaded.loadValueFromXML(element);
+        loaded.loadValueFromXML(ProjectService.getProject(), element);
         assertEquals(saved.getValue(), loaded.getValue());
       }
     }
@@ -172,7 +173,7 @@ class UnifiedSpectralLibrarySearchParametersTest {
     final Element bare = document.createElement("parameter");
     bare.setTextContent("nist26");
     final MzatlasDatabaseSelectionParameter loaded = new MzatlasDatabaseSelectionParameter();
-    loaded.loadValueFromXML(bare);
+    loaded.loadValueFromXML(ProjectService.getProject(), bare);
     assertEquals(MzatlasSelection.of(List.of("nist26")), loaded.getValue());
     assertTrue(loaded.getValue().includeLowResolutionMs2());
     assertFalse(loaded.getValue().includeNonCommercial());
@@ -259,20 +260,20 @@ class UnifiedSpectralLibrarySearchParametersTest {
     // auto: saved and loaded as auto
     final ParameterSet saved = algorithm.getModuleParameters();
     final Element autoElement = document.createElement("parameters");
-    saved.saveValuesToXML(autoElement);
+    saved.saveValuesToXML(ProjectService.getProject(), autoElement);
     final ParameterSet loadedAuto = algorithm.getModuleParameters();
     loadedAuto.setParameter(MzatlasCosineParameters.mzTolerance,
         MZToleranceOrAuto.custom(new MZTolerance(1, 0)));
-    loadedAuto.loadValuesFromXML(autoElement);
+    loadedAuto.loadValuesFromXML(ProjectService.getProject(), autoElement);
     assertNull(algorithm.mzTolerance(loadedAuto));
 
     // custom: saved, loaded and cloned with its value
     final MZTolerance custom = new MZTolerance(0.02, 10);
     saved.setParameter(MzatlasCosineParameters.mzTolerance, MZToleranceOrAuto.custom(custom));
     final Element customElement = document.createElement("parameters");
-    saved.saveValuesToXML(customElement);
+    saved.saveValuesToXML(ProjectService.getProject(), customElement);
     final ParameterSet loadedCustom = algorithm.getModuleParameters();
-    loadedCustom.loadValuesFromXML(customElement);
+    loadedCustom.loadValuesFromXML(ProjectService.getProject(), customElement);
     assertEquals(custom, algorithm.mzTolerance(loadedCustom));
     assertEquals(custom, algorithm.mzTolerance(loadedCustom.cloneParameterSet()));
   }
@@ -297,7 +298,7 @@ class UnifiedSpectralLibrarySearchParametersTest {
 
   private static boolean riRemovalRejected(final @NotNull ParameterSet parameters) {
     final List<String> errors = new ArrayList<>();
-    parameters.checkParameterValues(errors, true);
+    parameters.checkParameterValues(ProjectService.getProject(), errors, true);
     return errors.stream().anyMatch(error -> error.contains("GC-EI identity searches only"));
   }
 
@@ -348,11 +349,11 @@ class UnifiedSpectralLibrarySearchParametersTest {
     advanced.setParameter(UnifiedSpectralLibrarySearchAdvancedParameters.ccsTolerance, true, 0.02);
     final Element element = DocumentBuilderFactory.newInstance().newDocumentBuilder()
         .newDocument().createElement("batchstep");
-    saved.saveValuesToXML(element);
+    saved.saveValuesToXML(ProjectService.getProject(), element);
 
     final UnifiedSpectralLibrarySearchParameters loaded = searchParameters();
     loaded.setParameter(UnifiedSpectralLibrarySearchParameters.advanced, false);
-    loaded.loadValuesFromXML(element);
+    loaded.loadValuesFromXML(ProjectService.getProject(), element);
     assertEquals(new MzatlasRiSettings(RIColumn.NONPOLAR, 0.03, 60, false, false),
         MzatlasRiSettings.fromParameters(loaded));
     final ParameterSet loadedAdvanced = loaded.getEmbeddedParameterValue(
@@ -378,9 +379,9 @@ class UnifiedSpectralLibrarySearchParametersTest {
     saved.setParameter(UnifiedSpectralLibrarySearchParameters.databases, false);
     final Element element = DocumentBuilderFactory.newInstance().newDocumentBuilder()
         .newDocument().createElement("batchstep");
-    saved.saveValuesToXML(element);
+    saved.saveValuesToXML(ProjectService.getProject(), element);
     final UnifiedSpectralLibrarySearchParameters loaded = searchParameters();
-    loaded.loadValuesFromXML(element);
+    loaded.loadValuesFromXML(ProjectService.getProject(), element);
     assertFalse(loaded.getValue(UnifiedSpectralLibrarySearchParameters.databases));
   }
 

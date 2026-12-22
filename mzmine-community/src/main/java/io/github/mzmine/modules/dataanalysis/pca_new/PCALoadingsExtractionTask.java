@@ -40,6 +40,7 @@ import io.github.mzmine.modules.MZmineModule;
 import io.github.mzmine.modules.dataanalysis.utils.StatisticUtils;
 import io.github.mzmine.modules.dataanalysis.utils.scaling.ScalingFunctions;
 import io.github.mzmine.modules.visualization.projectmetadata.SampleTypeFilter;
+import io.github.mzmine.modules.visualization.projectmetadata.table.MetadataTable;
 import io.github.mzmine.parameters.ParameterSet;
 import io.github.mzmine.parameters.parametertypes.statistics.AbundanceDataTablePreparationConfig;
 import io.github.mzmine.taskcontrol.AbstractFeatureListTask;
@@ -65,7 +66,7 @@ public class PCALoadingsExtractionTask extends AbstractFeatureListTask {
     super(storage, moduleCallDate, parameters, moduleClass);
     this.project = project;
     sourceFlist = parameters.getValue(PCALoadingsExtractionParameters.flist)
-        .getMatchingFeatureLists()[0];
+        .getMatchingFeatureLists(project)[0];
     resultFlist = FeatureListUtils.createCopy(sourceFlist, " extracted", storage, false);
   }
 
@@ -77,10 +78,10 @@ public class PCALoadingsExtractionTask extends AbstractFeatureListTask {
   @Override
   protected void process() {
     final var param = (PCALoadingsExtractionParameters) parameters;
-    final PCAModel pcaModel = param.toPcaModel();
+    final PCAModel pcaModel = param.toPcaModel(project);
 
     // prepare data
-    prepareData(pcaModel, param.getValue(PCALoadingsExtractionParameters.rowSelection));
+    prepareData(project.getProjectMetadata(), pcaModel, param.getValue(PCALoadingsExtractionParameters.rowSelection));
 
     final PCAUpdateTask task = new PCAUpdateTask("task", pcaModel);
     if (!task.checkPreConditions()) {
@@ -131,7 +132,7 @@ public class PCALoadingsExtractionTask extends AbstractFeatureListTask {
    * @param pcaModel     the model to set the data table to
    * @param rowSelection the rows used in the plot, only applied if a compound list is present
    */
-  private static void prepareData(@NotNull PCAModel pcaModel,
+  private static void prepareData(@NotNull MetadataTable metadata, @NotNull PCAModel pcaModel,
       @NotNull CompoundRowSelection rowSelection) {
     // always apply mean centering for PCA
     final var config = new AbundanceDataTablePreparationConfig(pcaModel.getAbundance(),
@@ -142,7 +143,7 @@ public class PCALoadingsExtractionTask extends AbstractFeatureListTask {
     final FeatureList featureList = pcaModel.getFlists().getFirst();
 
     final SampleTypeFilter sampleFilter = pcaModel.getSampleTypeFilter();
-    final List<RawDataFile> selectedSamples = sampleFilter.filterFiles(
+    final List<RawDataFile> selectedSamples = sampleFilter.filterFiles(metadata,
         featureList.getRawDataFiles());
     if (selectedSamples.isEmpty()) {
       pcaModel.setFeatureDataTable(null);

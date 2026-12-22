@@ -1,5 +1,26 @@
 /*
  * Copyright (c) 2004-2026 The mzmine Development Team
+ *
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
  */
 package io.github.mzmine.modules.io.projectload.version_3_0;
 
@@ -23,6 +44,7 @@ import io.github.mzmine.modules.dataprocessing.norm_intensity.IntensityNormalize
 import io.github.mzmine.modules.dataprocessing.norm_intensity.IntensityNormalizerParameters;
 import io.github.mzmine.modules.dataprocessing.norm_intensity.RawFileNormalizationFunction;
 import io.github.mzmine.modules.io.projectsave.FeatureListSaveTask;
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.project.impl.MZmineProjectImpl;
 import io.github.mzmine.project.impl.RawDataFileImpl;
 import io.github.mzmine.taskcontrol.TaskStatus;
@@ -103,7 +125,8 @@ class FeatureListNormalizationProjectIoTest {
   }
 
   private static IntensityNormalizationSummary rowFactors(final RawDataFileImpl raw) {
-    return new IntensityNormalizationSummary(List.of(new RawFileNormalizationFunction(raw,
+    return new IntensityNormalizationSummary(List.of(
+        new RawFileNormalizationFunction(ProjectService.getProject().getProjectMetadata(), raw,
         new FeatureRowNormalizationFunction(Map.of(1, 2d, 2, 3d), Map.of()))));
   }
 
@@ -132,7 +155,8 @@ class FeatureListNormalizationProjectIoTest {
   private File save(final ModularFeatureList list, final String name) throws Exception {
     final File archive = new File(tempDir, name);
     try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(archive))) {
-      final FeatureListSaveTask saveTask = new FeatureListSaveTask(list, out);
+      final FeatureListSaveTask saveTask = new FeatureListSaveTask(ProjectService.getProject(),
+          list, out);
       saveTask.run();
       assertEquals(TaskStatus.FINISHED, saveTask.getStatus());
     }

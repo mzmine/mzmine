@@ -32,6 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.mzmine.project.ProjectService;
+import io.github.mzmine.project.impl.MZmineProjectImpl;
 import io.github.mzmine.datamodel.DataPoint;
 import io.github.mzmine.datamodel.MassSpectrumType;
 import io.github.mzmine.datamodel.PolarityType;
@@ -277,7 +279,8 @@ class LegacyLibrarySearchTest {
     assertEquals(DataKind.GC_EI, gcEi.group().kind());
 
     // the default spectra merge selection merges the pseudo spectra of the samples into one
-    final List<Scan> queries = new RowsSpectralMatchTask(gcEi.parameters(), gcEi.rows(),
+    final List<Scan> queries = new RowsSpectralMatchTask(new MZmineProjectImpl(), gcEi.parameters(),
+        gcEi.rows(),
         Instant.now(), gcEi.signalFilter()).getScans(row);
     assertFalse(queries.isEmpty());
     assertFalse(queries.contains(ms1), "the raw MS1 scan is not searched");
@@ -340,7 +343,7 @@ class LegacyLibrarySearchTest {
   private static final class QuerySignals extends RowsSpectralMatchTask {
 
     QuerySignals(@NotNull ParameterSet parameters, @Nullable SpectralSignalFilter filter) {
-      super(parameters, List.of(), Instant.now(), filter);
+      super(ProjectService.getProject(), parameters, List.of(), Instant.now(), filter);
     }
 
     DataPoint[] of(@NotNull Scan scan, @Nullable Double precursorMz)

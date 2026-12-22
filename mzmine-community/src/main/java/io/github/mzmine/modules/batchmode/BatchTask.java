@@ -52,6 +52,7 @@ import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesParamete
 import io.github.mzmine.parameters.parametertypes.selectors.RawDataFilesSelection;
 import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.taskcontrol.AbstractTask;
+import io.github.mzmine.taskcontrol.ProjectResultTask;
 import io.github.mzmine.taskcontrol.Task;
 import io.github.mzmine.taskcontrol.TaskController;
 import io.github.mzmine.taskcontrol.TaskPriority;
@@ -72,7 +73,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -94,8 +97,7 @@ public class BatchTask extends AbstractTask {
    */
   public static final String WHOLE_BATCH_NAME = "WHOLE BATCH";
   private final BatchQueue queue;
-  private final AtomicReference<@Nullable ThreadPoolTask> activeThreadPoolTask =
-      new AtomicReference<>();
+  private final AtomicReference<@Nullable ThreadPoolTask> activeThreadPoolTask = new AtomicReference<>();
   private final AtomicReference<@Nullable WrappedTask[]> activeWrappedTasks = new AtomicReference<>();
   // advanced parameters
   private final int stepsPerDataset;
@@ -126,15 +128,26 @@ public class BatchTask extends AbstractTask {
   private Boolean createResultsDir;
   private File parentDir;
   private int currentDataset;
+  /**
+   * The project this batch runs on. Replaced if a step results in a different project, e.g., by
+   * loading a project without merging, see {@link ProjectResultTask}.
+   */
+  private volatile @NotNull MZmineProject project;
 
-  BatchTask(MZmineProject project, ParameterSet parameters, @NotNull Instant moduleCallDate) {
+  BatchTask(@NotNull MZmineProject project, @NotNull ParameterSet parameters,
+      @NotNull Instant moduleCallDate) {
     this(project, parameters, moduleCallDate,
         null); // we don't create any new data here, date is irrelevant, too.
   }
 
-  public BatchTask(final MZmineProject project, final ParameterSet parameters,
-      final Instant moduleCallDate, final @Nullable List<File> subDirectories) {
+  /**
+   * @param project the project this batch runs on. Steps may replace this project, see
+   *                {@link ProjectResultTask}.
+   */
+  public BatchTask(final @NotNull MZmineProject project, final @NotNull ParameterSet parameters,
+      final @NotNull Instant moduleCallDate, final @Nullable List<File> subDirectories) {
     super(null, moduleCallDate);
+    startProject(project);
     this.runGCafterBatchStep = requireNonNullElse(
         getPreference(MZminePreferences.runGCafterBatchStep), false);
 
@@ -160,10 +173,19 @@ public class BatchTask extends AbstractTask {
     }
     stepsPerDataset = queue.size();
     totalSteps = stepsPerDataset * datasets;
-    createdDataFiles = new ArrayList<>();
-    createdFeatureLists = new ArrayList<>();
-    previousCreatedDataFiles = new ArrayList<>();
-    previousCreatedFeatureLists = new ArrayList<>();
+  }
+
+  /**
+   * Batch-last selections must only contain results from the active project.
+   *
+   * @param project the initial or replacement project for this batch
+   */
+  private void startProject(@NotNull final MZmineProject project) {
+    createdDataFiles = List.of();
+    createdFeatureLists = List.of();
+    previousCreatedDataFiles = List.of();
+    previousCreatedFeatureLists = List.of();
+    this.project = project;
   }
 
   /**
@@ -283,8 +305,8 @@ public class BatchTask extends AbstractTask {
     for (int i = 0; i < totalSteps; i++) {
       // at the end of one dataset, clear the project and start over again
       if (useAdvanced && currentStep() == 0 && subDirectories != null) {
-        // clear the old project
-        ProjectService.getProjectManager().clearProject();
+        // replace the old project by an empty one
+        startProject(ProjectService.getProjectManager().clearProject(project));
         currentDataset++;
 
         // print and reset per-dataset step measurements (timing + temp file usage)
@@ -549,7 +571,7 @@ public class BatchTask extends AbstractTask {
 
     // Check if the parameter settings are valid
     ArrayList<String> messages = new ArrayList<String>();
-    boolean paramsCheck = batchStepParameters.checkParameterValues(messages);
+    boolean paramsCheck = batchStepParameters.checkParameterValues(getProject(), messages);
     if (!paramsCheck) {
       setStatus(TaskStatus.ERROR);
       setErrorMessage(
@@ -585,6 +607,10 @@ public class BatchTask extends AbstractTask {
       return;
     }
 
+    // keep the tasks that may replace the project as the task list is cleared on scheduling
+    final List<ProjectResultTask> projectResultTasks = currentStepTasks.stream()
+        .filter(ProjectResultTask.class::isInstance).map(ProjectResultTask.class::cast).toList();
+
     // submit as ThreadPoolTask
     final TaskStatus status;
     // create ThreadPool
@@ -596,6 +622,10 @@ public class BatchTask extends AbstractTask {
     }
 
     if (status != TaskStatus.FINISHED) {
+      return;
+    }
+
+    if (!applyResultProject(method, projectResultTasks)) {
       return;
     }
 
@@ -620,6 +650,43 @@ public class BatchTask extends AbstractTask {
     if (!createdFeatureLists.isEmpty()) {
       previousCreatedFeatureLists = createdFeatureLists;
     }
+  }
+
+  /**
+   * Continues the batch on the result project of the step if it differs from the current batch
+   * project. The tasks themselves replace the project in the
+   * {@link io.github.mzmine.project.ProjectManager}.
+   *
+   * @param projectResultTasks the finished tasks of the step that declare a result project
+   * @return false on error if the step resulted in more than one project
+   */
+  private boolean applyResultProject(@NotNull final MZmineProcessingModule method,
+      @NotNull final List<ProjectResultTask> projectResultTasks) {
+    // identity set, projects are never equal to another instance
+    final Set<MZmineProject> resultProjects = Collections.newSetFromMap(new IdentityHashMap<>());
+    for (final ProjectResultTask task : projectResultTasks) {
+      final MZmineProject resultProject = task.getResultProject();
+      if (resultProject != null) {
+        resultProjects.add(resultProject);
+      }
+    }
+
+    if (resultProjects.size() > 1) {
+      error("Batch step %s resulted in %d different projects but only one is supported.".formatted(
+          method.getName(), resultProjects.size()));
+      return false;
+    }
+    if (resultProjects.isEmpty()) {
+      return true;
+    }
+
+    final MZmineProject resultProject = resultProjects.iterator().next();
+    if (resultProject != project) {
+      logger.info("Batch step %s replaced the project. Continuing on the new project.".formatted(
+          method.getName()));
+      startProject(resultProject);
+    }
+    return true;
   }
 
   /**
@@ -745,6 +812,14 @@ public class BatchTask extends AbstractTask {
     return queue.clone();
   }
 
+  /**
+   * @return the project this batch runs on. This may be a different project than the batch was
+   * started on if a step replaced the project, e.g., by loading a project without merging.
+   */
+  public @NotNull MZmineProject getProject() {
+    return project;
+  }
+
   @Override
   public void cancel() {
     super.cancel();
@@ -799,13 +874,9 @@ public class BatchTask extends AbstractTask {
     }
   }
 
-  private MZmineProject getProject() {
-    return ProjectService.getProject();
-  }
-
   @Nullable
   public List<FeatureList> getLatestCreatedFeatureLists() {
-    if(createdFeatureLists != null && !createdFeatureLists.isEmpty()) {
+    if (createdFeatureLists != null && !createdFeatureLists.isEmpty()) {
       return createdFeatureLists;
     }
     return previousCreatedFeatureLists;

@@ -67,12 +67,13 @@ public class UnifiedSpectralLibrarySearchModule extends AbstractProcessingModule
       @NotNull final ParameterSet parameters, @NotNull final Collection<Task> tasks,
       @NotNull final Instant moduleCallDate) {
     final ModularFeatureList[] featureLists = parameters.getValue(
-        UnifiedSpectralLibrarySearchParameters.featureLists).getMatchingFeatureLists();
+        UnifiedSpectralLibrarySearchParameters.featureLists).getMatchingFeatureLists(project);
     if (featureLists.length == 0) {
       return ExitCode.OK;
     }
     // decision: one task for all feature lists. The searches run in parallel internally.
-    tasks.add(new UnifiedSpectralLibrarySearchTask(parameters, featureLists, moduleCallDate));
+    tasks.add(new UnifiedSpectralLibrarySearchTask(project, parameters, featureLists,
+        moduleCallDate));
     return ExitCode.OK;
   }
 }

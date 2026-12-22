@@ -27,6 +27,7 @@ package io.github.mzmine.modules.dataprocessing.id_spectral_library_match;
 
 import io.github.mzmine.datamodel.DataPoint;
 import io.github.mzmine.datamodel.IMSRawDataFile;
+import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.MassList;
 import io.github.mzmine.datamodel.MergedMsMsSpectrum;
 import io.github.mzmine.datamodel.MobilityScan;
@@ -93,6 +94,7 @@ public class RowsSpectralMatchTask extends AbstractTask {
   private static final Logger logger = Logger.getLogger(RowsSpectralMatchTask.class.getName());
   protected final List<FeatureListRow> rows;
   protected final AtomicInteger finishedRows = new AtomicInteger(0);
+  protected final @NotNull MZmineProject project;
   protected final ParameterSet parameters;
   // remove +- 4 Da around the precursor - including the precursor signal
   // this signal does not matter for matching
@@ -140,9 +142,11 @@ public class RowsSpectralMatchTask extends AbstractTask {
   /**
    * Constructor used for matchign a single spectrum via {@link SingleSpectrumLibrarySearchModule}
    */
-  public RowsSpectralMatchTask(SingleSpectrumLibrarySearchParameters singleSpectrumParam,
-      @NotNull Scan scan, @NotNull Instant moduleCallDate) {
+  public RowsSpectralMatchTask(@NotNull MZmineProject project,
+      SingleSpectrumLibrarySearchParameters singleSpectrumParam, @NotNull Scan scan,
+      @NotNull Instant moduleCallDate) {
     super(null, moduleCallDate); // no new data stored -> null
+    this.project = project;
     this.parameters = singleSpectrumParam.toSearchParameters(scan);
     this.scan = scan;
     this.rows = null;
@@ -200,22 +204,24 @@ public class RowsSpectralMatchTask extends AbstractTask {
     totalRows = 1;
   }
 
-  public RowsSpectralMatchTask(ParameterSet parameters, @NotNull List<FeatureListRow> rows,
-      @NotNull Instant moduleCallDate) {
-    this(parameters, rows, moduleCallDate, null);
+  public RowsSpectralMatchTask(@NotNull MZmineProject project, ParameterSet parameters,
+      @NotNull List<FeatureListRow> rows, @NotNull Instant moduleCallDate) {
+    this(project, parameters, rows, moduleCallDate, null);
   }
 
   /**
+   * @param project           the project the rows belong to
    * @param parameters        the {@link SpectralLibrarySearchParameters}
    * @param rows              the rows to match
    * @param moduleCallDate    the module call date
    * @param querySignalFilter filters the query signals before matching, e.g., to the most intense
    *                          ones. Null to match the whole mass list
    */
-  public RowsSpectralMatchTask(@NotNull ParameterSet parameters,
+  public RowsSpectralMatchTask(@NotNull MZmineProject project, @NotNull ParameterSet parameters,
       @NotNull List<FeatureListRow> rows, @NotNull Instant moduleCallDate,
       @Nullable SpectralSignalFilter querySignalFilter) {
     super(null, moduleCallDate); // no new data stored -> null
+    this.project = project;
     this.parameters = parameters;
     this.rows = rows;
     this.scan = null;
@@ -397,7 +403,8 @@ public class RowsSpectralMatchTask extends AbstractTask {
     }
 
     final List<SpectralLibraryEntry> entries = parameters.getValue(
-        SpectralLibrarySearchParameters.libraries).getMatchingLibraryEntriesAndCheckAvailability();
+            SpectralLibrarySearchParameters.libraries)
+        .getMatchingLibraryEntriesAndCheckAvailability(project);
     var stream = entries.stream().filter(entry -> entry.getNumberOfDataPoints() >= minMatch);
 
     if (msLevelFilter.isFragmentationNoMS1()) {

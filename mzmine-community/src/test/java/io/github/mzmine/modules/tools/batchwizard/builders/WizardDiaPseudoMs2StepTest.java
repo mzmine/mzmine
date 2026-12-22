@@ -25,6 +25,7 @@
 
 package io.github.mzmine.modules.tools.batchwizard.builders;
 
+import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.modules.MZmineProcessingStep;
 import io.github.mzmine.modules.batchmode.BatchQueue;
 import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaCorrelationOptions;
@@ -153,7 +154,7 @@ class WizardDiaPseudoMs2StepTest {
           <parameter name="Minimum DIA correlated points">7</parameter>
         </parameterset>""";
     final WorkflowDiaWizardParameters workflow = (WorkflowDiaWizardParameters) new WorkflowDIA().create();
-    ParameterUtils.loadValuesFromXMLString(workflow, oldPreset);
+    ParameterUtils.loadValuesFromXMLString(ProjectService.getProject(), workflow, oldPreset);
 
     final var algorithm = workflow.getParameter(WorkflowDiaWizardParameters.pseudoMs2Algorithm);
     Assertions.assertEquals(WizardDiaPseudoMs2Options.RT_CORRELATION, algorithm.getValue());
@@ -173,7 +174,7 @@ class WizardDiaPseudoMs2StepTest {
     final WorkflowDiaWizardParameters workflow = (WorkflowDiaWizardParameters) new WorkflowDIA().create();
     workflow.getParameter(WorkflowDiaWizardParameters.pseudoMs2Algorithm)
         .setValue(WizardDiaPseudoMs2Options.RT_CORRELATION);
-    ParameterUtils.loadValuesFromXMLString(workflow, partialPreset);
+    ParameterUtils.loadValuesFromXMLString(ProjectService.getProject(), workflow, partialPreset);
 
     Assertions.assertEquals(WizardDiaPseudoMs2Options.AUTO,
         workflow.getValue(WorkflowDiaWizardParameters.pseudoMs2Algorithm));
@@ -186,7 +187,7 @@ class WizardDiaPseudoMs2StepTest {
         .setOptionGetParameters(WizardDiaPseudoMs2Options.ZT_SCAN);
 
     final WorkflowDiaWizardParameters loaded = (WorkflowDiaWizardParameters) new WorkflowDIA().create();
-    ParameterUtils.loadValuesFromXMLString(loaded, ParameterUtils.saveValuesToXMLString(workflow));
+    ParameterUtils.loadValuesFromXMLString(ProjectService.getProject(), loaded, ParameterUtils.saveValuesToXMLString(ProjectService.getProject(), workflow));
     Assertions.assertEquals(WizardDiaPseudoMs2Options.ZT_SCAN,
         loaded.getValue(WorkflowDiaWizardParameters.pseudoMs2Algorithm));
   }
