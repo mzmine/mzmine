@@ -32,18 +32,16 @@ jobs:
           TESTRUNNER_USER: ${{ secrets.TESTRUNNER_USER }}
 
       # ZIP PORTABLE VERSIONS
-      - name: Zip portable windows
+      - name: Zip portable Windows build
         if: runner.os == 'Windows'
-        uses: vimtor/action-zip@v1.2
-        with:
-          files: mzmine-community/build/jpackage/mzmine/
-          dest: mzmine-community/build/jpackage/mzmine_Windows_portable.zip
-      - name: Zip portable linux
+        working-directory: mzmine-community/build/jpackage
+        shell: pwsh
+        run: |
+          [System.IO.Compression.ZipFile]::CreateFromDirectory("$PWD/mzmine", "$PWD/mzmine_Windows_portable.zip")
+      - name: Zip portable Linux build
         if: runner.os == 'Linux'
-        uses: vimtor/action-zip@v1.2
-        with:
-          files: mzmine-community/build/jpackage/mzmine/
-          dest: mzmine-community/build/jpackage/mzmine_Linux_portable.zip
+        working-directory: mzmine-community/build/jpackage/mzmine
+        run: zip -qry ../mzmine_Linux_portable.zip .
 
       # UPLOAD ALL FILES
       - name: Upload windows builds
