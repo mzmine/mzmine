@@ -172,6 +172,7 @@ public class ADAP3DTask extends AbstractTask {
     // Create new MZmine feature list
     ModularFeatureList newPeakList = new ModularFeatureList(dataFile + " " + suffix,
         getMemoryMapStorage(), dataFile);
+    newPeakList.setSelectedScans(dataFile, selectedScans);
 
     int rowId = 1;
     for (Feature msdkFeature : features) {

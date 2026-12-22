@@ -31,6 +31,7 @@ import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.modules.dataprocessing.align_path.PathAlignerParameters;
 import io.github.mzmine.modules.dataprocessing.align_path.scorer.RTScore;
 import io.github.mzmine.parameters.ParameterSet;
+import io.github.mzmine.util.FeatureListUtils;
 import io.github.mzmine.util.MemoryMapStorage;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -56,7 +57,7 @@ public class ScoreAligner implements Aligner {
   private volatile List<List<FeatureListRow>> peakList;
   private final List<FeatureList> originalPeakList;
   private ScoreCalculator calc;
-  private FeatureList alignment;
+  private ModularFeatureList alignment;
   private ParameterSet params;
   private final MemoryMapStorage storage;
 
@@ -265,6 +266,7 @@ public class ScoreAligner implements Aligner {
       alignment =
           new ModularFeatureList(params.getParameter(PathAlignerParameters.peakListName).getValue(), storage,
               allDataFiles.toArray(new RawDataFile[0]));
+      FeatureListUtils.transferMetadata(originalPeakList, alignment, true);
 
       List<AlignmentPath> addedPaths = getAlignmentPaths();
       int ID = 1;
