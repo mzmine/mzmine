@@ -36,6 +36,7 @@ import io.github.mzmine.modules.visualization.projectmetadata.MetadataValueDoesN
 import io.github.mzmine.modules.visualization.projectmetadata.SampleType;
 import io.github.mzmine.modules.visualization.projectmetadata.SampleTypeFilter;
 import io.github.mzmine.modules.visualization.projectmetadata.table.columns.DateMetadataColumn;
+import io.github.mzmine.modules.visualization.projectmetadata.table.columns.DoubleMetadataColumn;
 import io.github.mzmine.modules.visualization.projectmetadata.table.columns.MetadataColumn;
 import io.github.mzmine.modules.visualization.projectmetadata.table.columns.StringMetadataColumn;
 import io.github.mzmine.util.StringUtils;
@@ -121,7 +122,7 @@ public class MetadataTable {
     data.forEach((column, values) -> getModifiableColumnData(column).putAll(values));
     // decision: project tables always have the sample type column, also before the first file is
     // added, e.g., for the default grouping of the raw data list. Import tables (no auto detection)
-    // only contain the columns of the imported file.
+    // only contain the columns of the imported file. See isMandatoryColumn
     if (enableAutoDetection) {
       getSampleTypeColumn();
       // the initial state of a new table is no modification
@@ -183,7 +184,19 @@ public class MetadataTable {
   }
 
   /**
-   * Clear the metadata table up.
+   * Project tables always have a sample type for each file. The files of a table are only known by
+   * their values, see {@link #getRawDataFilesUnsorted()}, so a file without any value would be lost.
+   *
+   * @param column the column to check
+   * @return true if the column cannot be removed from this table and its values cannot be null
+   */
+  public boolean isMandatoryColumn(@NotNull MetadataColumn<?> column) {
+    return enableAutoDetection && SAMPLE_TYPE_HEADER.equals(column.getTitle());
+  }
+
+  /**
+   * Clear the metadata table up. This also removes the mandatory sample type column and with it all
+   * files from this table.
    */
   public void clearData() {
     data.clear();
@@ -214,34 +227,37 @@ public class MetadataTable {
   }
 
   /**
-   * Remove parameter column from the metadata table.
+   * Remove parameter column from the metadata table. Mandatory columns are kept, see
+   * {@link #isMandatoryColumn(MetadataColumn)}.
    *
    * @param column parameter column
    */
   public void removeColumn(@NotNull MetadataColumn<?> column) {
-    data.remove(column);
-    modified();
+    removeColumns(List.of(column));
   }
 
   /**
-   * Remove parameter column from the metadata table.
+   * Remove parameter column from the metadata table. Mandatory columns are kept, see
+   * {@link #isMandatoryColumn(MetadataColumn)}.
    *
    * @param name column name
    */
   public void removeColumn(@NotNull String name) {
-    boolean any = data.keySet().removeIf(key -> key.getTitle().equals(name));
+    boolean any = data.keySet()
+        .removeIf(key -> key.getTitle().equals(name) && !isMandatoryColumn(key));
     if (any) {
       modified();
     }
   }
 
   /**
-   * Removes multiple columns. Counts as a single change.
+   * Removes multiple columns. Counts as a single change. Mandatory columns are kept, see
+   * {@link #isMandatoryColumn(MetadataColumn)}.
    *
    * @param columns columns to remove, columns that are not in this table are ignored
    */
   public void removeColumns(@NotNull Collection<? extends MetadataColumn<?>> columns) {
-    data.keySet().removeAll(columns);
+    columns.stream().filter(column -> !isMandatoryColumn(column)).forEach(data::remove);
     modified();
   }
 
@@ -405,19 +421,13 @@ public class MetadataTable {
    *
    * @param column project parameter column
    * @param file   RawData file
-   * @param value  value to be set
+   * @param value  value to be set, null removes the entry of that file or sets an empty value in a
+   *               mandatory column, see {@link #isMandatoryColumn(MetadataColumn)}
    * @param <T>    type of the parameter
    */
   public <T> void setValue(@NotNull MetadataColumn<T> column, @NotNull RawDataFile file,
       @Nullable T value) {
-    final Map<RawDataFile, Object> values = getModifiableColumnData(column);
-
-    // this check is necessary because a ConcurrentMap can not contain null values
-    if (value == null) {
-      values.remove(file);
-    } else {
-      values.put(file, value);
-    }
+    putOrRemoveValue(column, getModifiableColumnData(column), file, value);
     // increment after the change so that caches never store a value with the new version
     modified();
   }
@@ -427,22 +437,57 @@ public class MetadataTable {
    * single change.
    *
    * @param column project parameter column
-   * @param values file to value mapping, a null value removes the entry of that file
+   * @param values file to value mapping, null values are handled as in
+   *               {@link #setValue(MetadataColumn, RawDataFile, Object)}
    * @param <T>    type of the parameter
    */
   public <T> void setValues(@NotNull MetadataColumn<T> column,
       @NotNull Map<RawDataFile, ? extends T> values) {
     final Map<RawDataFile, Object> columnData = getModifiableColumnData(column);
 
-    values.forEach((file, value) -> {
-      // this check is necessary because a ConcurrentMap can not contain null values
-      if (value == null) {
-        columnData.remove(file);
-      } else {
-        columnData.put(file, value);
-      }
-    });
+    values.forEach((file, value) -> putOrRemoveValue(column, columnData, file, value));
     modified();
+  }
+
+  /**
+   * Does not increment the version - callers must call {@link #modified()}.
+   *
+   * @param column     the column of the data
+   * @param columnData the modifiable values of the column
+   * @param file       the file to set the value for
+   * @param value      the new value or null to clear it
+   */
+  private void putOrRemoveValue(@NotNull MetadataColumn<?> column,
+      @NotNull Map<RawDataFile, Object> columnData, @NotNull RawDataFile file,
+      @Nullable Object value) {
+    if (value != null) {
+      columnData.put(file, value);
+    } else if (isMandatoryColumn(column)) {
+      columnData.put(file, getEmptyValue(column));
+    } else {
+      // a ConcurrentMap can not contain null values
+      columnData.remove(file);
+    }
+  }
+
+  /**
+   * The value of a cleared cell in a mandatory column, see
+   * {@link #isMandatoryColumn(MetadataColumn)}. Always matches the type of the column.
+   *
+   * @param column a mandatory column
+   * @return a non-null value that represents an empty cell
+   * @throws UnsupportedOperationException if the column type has no empty value
+   */
+  private static @NotNull Object getEmptyValue(@NotNull MetadataColumn<?> column) {
+    return switch (column) {
+      // same value as for a cleared cell in the metadata tab
+      case StringMetadataColumn _ -> "";
+      // decision: numbers and dates have no empty value. Fail instead of storing a wrong type. The
+      // only mandatory column is the sample type, which is text
+      case DoubleMetadataColumn _, DateMetadataColumn _ -> throw new UnsupportedOperationException(
+          "Cannot clear a value in the mandatory column %s of type %s".formatted(column.getTitle(),
+              column.getType()));
+    };
   }
 
   /**
@@ -450,7 +495,8 @@ public class MetadataTable {
    * single change.
    *
    * @param file   RawData file
-   * @param values column to value mapping, a null value removes the entry of that column
+   * @param values column to value mapping, null values are handled as in
+   *               {@link #setValue(MetadataColumn, RawDataFile, Object)}
    */
   @SuppressWarnings({"unchecked", "rawtypes"})
   public void setValues(@NotNull RawDataFile file, @NotNull Map<MetadataColumn<?>, ?> values) {
@@ -711,8 +757,8 @@ public class MetadataTable {
       return null;
     }
     // filename column is not in data so create it here
-    // assumption: all files of this table have at least one value, the project table assigns the
-    // sample type to each added file
+    // assumption: all files of this table have at least one value. In project tables this is the
+    // sample type, see isMandatoryColumn
     if (FILENAME_HEADER.equals(col.getTitle())) {
       return Collections.unmodifiableMap(getRawDataFilesUnsorted().stream()
           .collect(Collectors.toMap(Function.identity(), RawDataFile::getName)));
