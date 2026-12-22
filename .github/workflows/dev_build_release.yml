@@ -165,11 +165,14 @@ jobs:
     needs: release_dev
     if: ${{ !startsWith(github.ref, 'refs/tags/') }} # only increment if not a tag push
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
-          token: ${{ secrets.MZMINE_BOT_ACTIONS_TOKEN }}
-          
+          ref: master # latest version, master may have moved during the build
+
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -179,9 +182,16 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
       - name: Execute Gradle to increment version
         run: ./gradlew incrementPatch
-      - name: Commit updated patch version
-        uses: stefanzweifel/git-auto-commit-action@v4
-        with:
-          commit_message: Increment patch version
-          branch: master
+      # Merging with the built-in token does not trigger another build.
+      - name: Merge updated patch version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "version-bump-${{ github.run_id }}-${{ github.run_attempt }}"
+          git commit -m "Increment patch version" -- mzmine-community/src/main/resources/mzmineversion.properties
+          git push -u origin HEAD
+          gh pr create --base master --fill
+          gh pr merge --squash --delete-branch
 
