@@ -160,6 +160,7 @@ public class SpectralLibraryToFeatureListTask extends AbstractTask {
 
     var flist = new ModularFeatureList(library.getNameWithSize(), null, compounds.size(),
         compounds.size(), libRaw);
+    flist.setSelectedScans(libRaw, libRaw.getScans());
 
     int counter = 0;
     for (final List<LibraryEntryWrappedScan> compound : compounds) {
@@ -203,6 +204,7 @@ public class SpectralLibraryToFeatureListTask extends AbstractTask {
     // add feature list
     var flist = new ModularFeatureList(library.getNameWithSize() + " single scans", null,
         libRaw.getNumOfScans(), libRaw.getNumOfScans(), libRaw);
+    flist.setSelectedScans(libRaw, libRaw.getScans());
 
     var libScans = libRaw.streamLibraryScan().toList();
     for (final LibraryEntryWrappedScan scan : libScans) {

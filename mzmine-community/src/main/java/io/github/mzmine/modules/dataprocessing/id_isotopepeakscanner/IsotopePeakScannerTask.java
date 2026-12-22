@@ -35,7 +35,6 @@ import io.github.mzmine.datamodel.PolarityType;
 import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.features.FeatureList;
-import io.github.mzmine.datamodel.features.FeatureList.FeatureListAppliedMethod;
 import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.datamodel.features.ModularFeatureListRow;
@@ -50,6 +49,7 @@ import io.github.mzmine.parameters.parametertypes.tolerances.RTTolerance;
 import io.github.mzmine.taskcontrol.AbstractTask;
 import io.github.mzmine.taskcontrol.TaskStatus;
 import io.github.mzmine.util.FeatureListRowSorter;
+import io.github.mzmine.util.FeatureListUtils;
 import io.github.mzmine.util.FormulaUtils;
 import io.github.mzmine.util.MemoryMapStorage;
 import io.github.mzmine.util.SortingDirection;
@@ -288,6 +288,7 @@ public class IsotopePeakScannerTask extends AbstractTask {
 
     resultPeakList = new ModularFeatureList(peakList.getName() + " " + suffix,
         getMemoryMapStorage(), peakList.getRawDataFiles());
+    FeatureListUtils.transferMetadata(peakList, resultPeakList, true);
     PeakListHandler resultMap = new PeakListHandler();
 
     for (int i = 0; i < totalRows; i++) {
@@ -831,11 +832,6 @@ public class IsotopePeakScannerTask extends AbstractTask {
   public void addResultToProject() {
     // Add new peakList to the project
     project.addFeatureList(resultPeakList);
-
-    // Load previous applied methods
-    for (FeatureListAppliedMethod proc : peakList.getAppliedMethods()) {
-      resultPeakList.addDescriptionOfAppliedTask(proc);
-    }
 
     // Add task description to peakList
     resultPeakList.addDescriptionOfAppliedTask(
