@@ -26,8 +26,8 @@
 package io.github.mzmine.parameters;
 
 import io.github.mzmine.datamodel.RawDataFile;
-import io.github.mzmine.datamodel.features.FeatureList;
 import io.github.mzmine.datamodel.features.FeatureList.FeatureListAppliedMethod;
+import io.github.mzmine.datamodel.features.FeatureList;
 import io.github.mzmine.modules.MZmineModule;
 import io.github.mzmine.modules.MZmineModuleCategory;
 import io.github.mzmine.modules.MZmineProcessingModule;
@@ -53,6 +53,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -80,6 +81,51 @@ public class ParameterUtils {
 
   private static final CloseableReentrantReadWriteLock parameterEditLock = new CloseableReentrantReadWriteLock();
 
+
+  /**
+   * Compares direct parameters by name using their native value equality. Callers can diff
+   * returned parameter sets again to inspect a changed group. For wrappers such as an
+   * {@link EmbeddedParameterSet}, retrieve the corresponding parameters from both input sets
+   * to compare their embedded settings.
+   *
+   * @param before original set, or null when the whole set was added
+   * @param after updated set
+   * @return changes in the updated set's order, followed by removals in their original order
+   */
+  public static @NotNull List<ParameterDifference<?>> diff(final @Nullable ParameterSet before,
+      final @NotNull ParameterSet after) {
+    final Map<String, Parameter<?>> remaining = new LinkedHashMap<>();
+    if (before != null) {
+      for (final var parameter : before.getParameters()) {
+        remaining.put(parameter.getName(), parameter);
+      }
+    }
+    final List<ParameterDifference<?>> changes = new ArrayList<>();
+    for (final var updated : after.getParameters()) {
+      final var change = diff(remaining.remove(updated.getName()), updated);
+      if (change != null) {
+        changes.add(change);
+      }
+    }
+    for (final var removed : remaining.values()) {
+      changes.add(new ParameterDifference<>(removed, removed.getValue(), null));
+    }
+    return List.copyOf(changes);
+  }
+
+  /**
+   * @param <T> common value type of the two parameters
+   * @param before original parameter, or null for an addition
+   * @param after corresponding updated parameter
+   * @return the native values on both sides, or null if the parameters compare equal
+   */
+  public static <T> @Nullable ParameterDifference<T> diff(final @Nullable Parameter<? extends T> before,
+      final @NotNull Parameter<? extends T> after) {
+    if (before != null && after.getClass() == before.getClass() && after.valueEquals(before)) {
+      return null;
+    }
+    return new ParameterDifference<>(after, before == null ? null : before.getValue(), after.getValue());
+  }
 
   /**
    * Get the matching feature lists from {@link FeatureListsParameter}.

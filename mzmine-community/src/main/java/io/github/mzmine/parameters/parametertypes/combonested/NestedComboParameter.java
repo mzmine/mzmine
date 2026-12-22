@@ -27,10 +27,14 @@ package io.github.mzmine.parameters.parametertypes.combonested;
 
 import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.ParameterSet;
+import io.github.mzmine.parameters.ParameterUtils;
 import io.github.mzmine.parameters.UserParameter;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -71,6 +75,20 @@ public class NestedComboParameter implements UserParameter<NestedCombo, NestedCo
     this(name, description, choices, defaultChoice, true, null);
   }
 
+  /**
+   * @return the configured branches, including branches of an untouched parameter
+   */
+  public @NotNull Map<String, ParameterSet> getChoices() {
+    return Collections.unmodifiableMap(value == null ? choices : value.getChoices());
+  }
+
+  /**
+   * @return the initial branch or the selection currently being edited
+   */
+  public @NotNull String getSelectedChoice() {
+    return value == null ? defaultChoice : value.getCurrentChoice();
+  }
+
   @Override
   public String getName() {
     return name;
@@ -88,15 +106,33 @@ public class NestedComboParameter implements UserParameter<NestedCombo, NestedCo
   }
 
   @Override
-  public NestedComboParameter cloneParameter() {
-    TreeMap<String, ParameterSet> clonedChoices = new TreeMap<>();
-    for (String choice : choices.keySet()) {
-      clonedChoices.put(choice, choices.get(choice).cloneParameterSet());
-    }
-    NestedComboParameter copy = new NestedComboParameter(name, description, clonedChoices, defaultChoice,
+  public @NotNull NestedComboParameter cloneParameter() {
+    final TreeMap<String, ParameterSet> clonedChoices = new TreeMap<>();
+    getChoices().forEach((choice, settings) -> clonedChoices.put(choice, settings.cloneParameterSet()));
+    final NestedComboParameter copy = new NestedComboParameter(name, description, clonedChoices, defaultChoice,
             showNestedParamsOnStart, prefWidth);
-    copy.setValue(this.getValue());
+    if (value != null) copy.setValue(new NestedCombo(clonedChoices, value.getCurrentChoice()));
     return copy;
+  }
+
+  /**
+   * @param other parameter to compare with this one
+   * @return whether the selected choice and its active settings are equal
+   */
+  @Override
+  public boolean valueEquals(final @Nullable Parameter<?> other) {
+    if (!(other instanceof NestedComboParameter combo)) {
+      return false;
+    }
+    if (value == null || combo.value == null) {
+      return value == combo.value;
+    }
+    final String choice = value.getCurrentChoice();
+    if (!Objects.equals(choice, combo.value.getCurrentChoice())) {
+      return false;
+    }
+    return choice == null || ParameterUtils.equalValues(value.getCurrentChoiceParameterSet(),
+        combo.value.getCurrentChoiceParameterSet(), false, false);
   }
 
   @Override
