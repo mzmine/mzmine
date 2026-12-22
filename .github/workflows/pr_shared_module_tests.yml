@@ -1,0 +1,44 @@
+name: PR Shared Module Tests
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shared_module_tests:
+    name: Shared module tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Setup Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '26.0.1'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+
+      - name: Test shared modules
+        run: ./gradlew :utils:test :taskcontroller:test :javafx-framework:test --stacktrace
+
+      - name: Upload JUnit reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: shared-module-junit-${{ matrix.os }}
+          path: |
+            utils/build/test-results/test/TEST-*.xml
+            taskcontroller/build/test-results/test/TEST-*.xml
+            javafx-framework/build/test-results/test/TEST-*.xml
+          retention-days: 7
