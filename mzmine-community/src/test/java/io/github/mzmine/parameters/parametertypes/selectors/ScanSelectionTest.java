@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004-2024 The MZmine Development Team
+ * Copyright (c) 2004-2026 The mzmine Development Team
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation
@@ -54,7 +54,7 @@ class ScanSelectionTest {
     final ScanSelection blank = new ScanSelection(null, null, null, null, PolarityType.ANY,
         MassSpectrumType.ANY, MsLevelFilter.ALL_LEVELS, " ");
     final ScanSelection none = new ScanSelection(null, null, null, null, PolarityType.ANY,
-        MassSpectrumType.ANY, MsLevelFilter.ALL_LEVELS, null);
+        MassSpectrumType.ANY, MsLevelFilter.ALL_LEVELS, "");
     assertEquals("", blank.getScanDefinition());
     assertEquals("", none.getScanDefinition());
     assertEquals(ScanSelection.ALL_SCANS, blank);

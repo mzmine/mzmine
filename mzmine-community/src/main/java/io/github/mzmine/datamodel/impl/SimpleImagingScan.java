@@ -49,6 +49,7 @@ public class SimpleImagingScan extends SimpleScan implements ImagingScan {
         null, mzValues, intensityValues, spectrumType, polarity, scanDefinition,
         scanMZRange);
     if(Double.compare(precursorMZ, 0d) != 0) {
+      // TODO see if we can actually define the activation method
       setMsMsInfo(new DDAMsMsInfoImpl(precursorMZ, precursorCharge != 0 ? precursorCharge : null, null, this,
           null, msLevel, ActivationMethod.UNKNOWN, null));
     }

@@ -34,6 +34,7 @@ import io.github.mzmine.datamodel.Scan;
 import io.github.mzmine.datamodel.features.Feature;
 import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.datamodel.features.compoundannotations.CompoundDBAnnotation;
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
 import io.github.mzmine.datamodel.features.compoundannotations.FeatureAnnotation;
 import io.github.mzmine.datamodel.identities.iontype.IonType;
 import io.github.mzmine.datamodel.impl.MSnInfoImpl;
@@ -155,6 +156,24 @@ public class SpectralLibraryEntryFactory {
       @Nullable final SpectralLibrary library) {
     final double[][] data = DataPointUtils.getDataPointsAsDoubleArray(dps);
     return new SpectralDBEntry(storage, data[0], data[1], fields, library);
+  }
+
+  /**
+   * Creates an entry of a database that is not loaded as a {@link SpectralLibrary}, e.g., an
+   * external search engine. The reference names the database in matches, exports and saved
+   * projects.
+   *
+   * @param storage  storage for memory-mapped data points, if used
+   * @param fields   spectrum metadata, if provided
+   * @param dps      spectrum data points
+   * @param database the source database, if known
+   * @return the entry without a library
+   */
+  public static @NotNull SpectralLibraryEntry createForDatabase(
+      @Nullable final MemoryMapStorage storage, @Nullable final Map<DBEntryField, Object> fields,
+      @NotNull final DataPoint[] dps, @Nullable final DatabaseReference database) {
+    final double[][] data = DataPointUtils.getDataPointsAsDoubleArray(dps);
+    return new SpectralDBEntry(storage, data[0], data[1], fields, null, database);
   }
 
   /**

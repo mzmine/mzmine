@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import io.github.mzmine.datamodel.DataPoint;
 import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
 import io.github.mzmine.datamodel.features.types.annotations.DatabaseReferenceType;
 import io.github.mzmine.datamodel.features.types.annotations.SpectralLibraryMatchesType;
@@ -36,6 +37,7 @@ import io.github.mzmine.datamodel.identities.iontype.IonPartParsingException;
 import io.github.mzmine.datamodel.identities.iontype.IonType;
 import io.github.mzmine.datamodel.identities.iontype.IonTypeParser;
 import io.github.mzmine.datamodel.impl.AbstractStorableSpectrum;
+import io.github.mzmine.datamodel.impl.SimpleDataPoint;
 import io.github.mzmine.project.impl.MZmineProjectImpl;
 import io.github.mzmine.util.scans.ScanUtils;
 import java.io.File;
@@ -144,6 +146,33 @@ class SpectralDBEntryTest {
     Assertions.assertSame(library.getReference(), restored.getLibraryReference());
     Assertions.assertEquals(Map.of(DBEntryField.NAME, "Example compound"), restored.getFields());
     Assertions.assertEquals(entry, restored);
+  }
+
+  @Test
+  void databaseEntryKeepsItsReferenceWithoutALibrary() throws XMLStreamException {
+    final DatabaseReference database = DatabaseReference.of("external-db", null, "2026.1");
+    final SpectralLibraryEntry entry = SpectralLibraryEntryFactory.createForDatabase(null,
+        Map.of(DBEntryField.NAME, "Example compound"),
+        new DataPoint[]{new SimpleDataPoint(100, 50)}, database);
+
+    Assertions.assertNull(entry.getLibrary());
+    Assertions.assertSame(database, entry.getLibraryReference());
+    Assertions.assertEquals("external-db", entry.getLibraryName());
+    Assertions.assertEquals("2026.1", entry.getLibraryVersion());
+
+    final StringWriter buffer = new StringWriter();
+    final var writer = XMLOutputFactory.newFactory().createXMLStreamWriter(buffer);
+    entry.saveToXML(writer);
+    writer.close();
+    final var reader = XMLInputFactory.newFactory()
+        .createXMLStreamReader(new StringReader(buffer.toString()));
+    reader.nextTag();
+    final SpectralLibraryEntry restored = SpectralDBEntry.loadFromXML(reader,
+        new MZmineProjectImpl());
+    reader.close();
+
+    Assertions.assertNull(restored.getLibrary());
+    Assertions.assertSame(database, restored.getLibraryReference());
   }
 
   @Test

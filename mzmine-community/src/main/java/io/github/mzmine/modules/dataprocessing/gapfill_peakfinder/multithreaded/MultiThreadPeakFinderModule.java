@@ -91,4 +91,9 @@ public class MultiThreadPeakFinderModule implements MZmineProcessingModule {
         ModuleOrderRule.mustRunAfter(
             ModuleCategoryOrderCondition.of(MZmineModuleCategory.ALIGNMENT))));
   }
+
+  @Override
+  public @NotNull List<@NotNull String> getSearchTags() {
+    return List.of("gap-filling", "gap", "filling", "recursive", "secondary");
+  }
 }

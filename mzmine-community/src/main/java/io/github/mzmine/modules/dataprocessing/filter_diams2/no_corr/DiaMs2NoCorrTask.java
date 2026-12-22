@@ -39,6 +39,7 @@ import io.github.mzmine.datamodel.features.FeatureList;
 import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.datamodel.impl.SimplePseudoSpectrum;
+import io.github.mzmine.datamodel.msms.ActivationMethod;
 import io.github.mzmine.datamodel.msms.DIAMsMsInfoImpl;
 import io.github.mzmine.datamodel.msms.IonMobilityMsMsInfo;
 import io.github.mzmine.datamodel.msms.MsMsInfo;
@@ -196,7 +197,7 @@ public class DiaMs2NoCorrTask extends AbstractTaskSubProcessor {
 
             final DIAMsMsInfoImpl builtMs2Info = new DIAMsMsInfoImpl(
                 msmsInfo != null ? msmsInfo.getActivationEnergy() : null, ms2, ms2.getMSLevel(),
-                msmsInfo != null ? msmsInfo.getActivationMethod() : null,
+                msmsInfo != null ? msmsInfo.getActivationMethod() : ActivationMethod.UNKNOWN,
                 RangeUtils.toDoubleRange(mobilityRange));
             ms2.setMsMsInfo(builtMs2Info);
             pseudoSpectra.add(ms2);

@@ -27,6 +27,7 @@ package io.github.mzmine.modules.visualization.spectra.spectralmatchresults;
 
 import io.github.mzmine.datamodel.DataPoint;
 import io.github.mzmine.datamodel.Scan;
+import io.github.mzmine.datamodel.features.compoundannotations.DatabaseReference;
 import io.github.mzmine.datamodel.features.types.DataType;
 import io.github.mzmine.datamodel.features.types.annotations.AnalogSpectralLibraryMatchesType;
 import io.github.mzmine.datamodel.features.types.annotations.SpectralLibraryMatchesType;
@@ -101,6 +102,20 @@ class SpectralMatchPanelFXTest {
       Assertions.assertEquals(expectedFormula, FormulaUtils.getFormulaString(ion, false));
       Assertions.assertEquals(expectedCharge, FormulaUtils.getCharge(ion));
     }
+  }
+
+  @Test
+  void libraryLabelNamesTheDatabaseAndItsVersion() {
+    final DataPoint[] peaks = {new SimpleDataPoint(100, 1)};
+    Assertions.assertEquals("Spectral library: external-db (2026.1)",
+        SpectralMatchPanelFX.libraryLabel(SpectralLibraryEntryFactory.createForDatabase(null, null,
+            peaks, DatabaseReference.of("external-db", null, "2026.1"))));
+    Assertions.assertEquals("Spectral library: external-db",
+        SpectralMatchPanelFX.libraryLabel(SpectralLibraryEntryFactory.createForDatabase(null, null,
+            peaks, DatabaseReference.of("external-db", null, null))));
+    Assertions.assertEquals("Spectral library: unknown",
+        SpectralMatchPanelFX.libraryLabel(
+            SpectralLibraryEntryFactory.create(null, Map.of(), peaks)));
   }
 
   @Test

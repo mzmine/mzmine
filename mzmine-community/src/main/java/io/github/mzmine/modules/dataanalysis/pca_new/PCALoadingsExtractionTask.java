@@ -31,6 +31,8 @@ import io.github.mzmine.datamodel.features.FeatureList;
 import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.datamodel.features.ModularFeatureListRow;
+import io.github.mzmine.datamodel.features.compoundlist.CompoundRow;
+import io.github.mzmine.datamodel.features.compoundlist.CompoundRowSelection;
 import io.github.mzmine.datamodel.statistics.FeaturesDataTable;
 import io.github.mzmine.gui.chartbasics.listener.RegionSelectionListener;
 import io.github.mzmine.gui.chartbasics.simplechart.datasets.DatasetAndRenderer;
@@ -79,11 +81,12 @@ public class PCALoadingsExtractionTask extends AbstractFeatureListTask {
     final PCAModel pcaModel = param.toPcaModel(project);
 
     // prepare data
-    prepareData(project.getProjectMetadata(), pcaModel);
+    prepareData(project.getProjectMetadata(), pcaModel, param.getValue(PCALoadingsExtractionParameters.rowSelection));
 
     final PCAUpdateTask task = new PCAUpdateTask("task", pcaModel);
     if (!task.checkPreConditions()) {
       error("Cannot build PCA. Please check the parameters, metadata may be missing.");
+      return;
     }
 
     task.process();
@@ -100,8 +103,15 @@ public class PCALoadingsExtractionTask extends AbstractFeatureListTask {
     for (Path2D region : regions) {
       for (PCALoadingsProvider loadings : loadingProviders) {
         for (int i = 0; i < loadings.getValueCount(); i++) {
-          if (region.contains(loadings.getDomainValue(i), loadings.getRangeValue(i))) {
-            rowMapping.computeIfAbsent(loadings.getItemObject(i),
+          if (!region.contains(loadings.getDomainValue(i), loadings.getRangeValue(i))) {
+            continue;
+          }
+          final FeatureListRow plotted = loadings.getItemObject(i);
+          // decision: compounds are extracted as their member feature rows
+          final List<FeatureListRow> rows =
+              plotted instanceof CompoundRow compound ? compound.getMemberRows() : List.of(plotted);
+          for (FeatureListRow row : rows) {
+            rowMapping.computeIfAbsent(row,
                 src -> new ModularFeatureListRow(resultFlist, (ModularFeatureListRow) src, true));
           }
         }
@@ -111,10 +121,19 @@ public class PCALoadingsExtractionTask extends AbstractFeatureListTask {
 
     // the relationship maps and the ion identity networks reference rows directly
     FeatureListUtils.transferRowRelationsAndIIN(sourceFlist, resultFlist, rowMapping::get);
+    // after all rows are set, row copies keep the source IDs
+    FeatureListUtils.copyCompoundListByRowId(sourceFlist, resultFlist, getMemoryMapStorage());
     project.addFeatureList(resultFlist);
   }
 
-  private static void prepareData(@NotNull MetadataTable metadata, @NotNull PCAModel pcaModel) {
+  /**
+   * Prepares the data table on the same rows as the PCA plot shows.
+   *
+   * @param pcaModel     the model to set the data table to
+   * @param rowSelection the rows used in the plot, only applied if a compound list is present
+   */
+  private static void prepareData(@NotNull MetadataTable metadata, @NotNull PCAModel pcaModel,
+      @NotNull CompoundRowSelection rowSelection) {
     // always apply mean centering for PCA
     final var config = new AbundanceDataTablePreparationConfig(pcaModel.getAbundance(),
         pcaModel.getImputationFunction(), pcaModel.getScalingFunction(),
@@ -131,9 +150,13 @@ public class PCALoadingsExtractionTask extends AbstractFeatureListTask {
       return;
     }
 
+    // same row choice as PCAController
+    final List<FeatureListRow> rows =
+        featureList.hasCompoundList() ? List.copyOf(featureList.getRowsCopy(rowSelection))
+            : featureList.getRows();
     // only prepare data for list of files
-    final FeaturesDataTable dataTable = StatisticUtils.extractAbundancesPrepareData(
-        featureList.getRows(), selectedSamples, config);
+    final FeaturesDataTable dataTable = StatisticUtils.extractAbundancesPrepareData(rows,
+        selectedSamples, config);
 
     pcaModel.setFeatureDataTable(dataTable);
   }

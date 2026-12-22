@@ -26,6 +26,11 @@
 package io.github.mzmine.modules.dataprocessing.filter_diams2.sliding_mz;
 
 import io.github.mzmine.project.ProjectService;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.DiaCorrelationOptions;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.auto.DiaAutoModule;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrAdvancedParameters;
+import io.github.mzmine.modules.dataprocessing.filter_diams2.rt_corr.DiaMs2RtCorrParameters;
+import io.github.mzmine.parameters.ParameterSet;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Assertions;
@@ -41,5 +46,23 @@ class ZtScanDiaParametersTest {
         .checkParameterValues(ProjectService.getProject(), errors, true);
     Assertions.assertFalse(ok);
     Assertions.assertTrue(errors.contains(ZtScanDiaModule.PRO_REQUIRED), errors.toString());
+  }
+
+  @Test
+  void rtPregroupingDefaultsToZtScanSettings() {
+    final ParameterSet rt = new ZtScanDiaParameters().cloneParameterSet()
+        .getParameter(ZtScanDiaParameters.pregrouping)
+        .getEmbeddedParameters(DiaCorrelationOptions.RT_CORRELATION);
+    Assertions.assertEquals(DiaAutoModule.SLIDING_CORRELATED_POINTS,
+        rt.getValue(DiaMs2RtCorrParameters.numCorrPoints));
+    Assertions.assertEquals(DiaAutoModule.SLIDING_MIN_PEARSON,
+        rt.getValue(DiaMs2RtCorrParameters.minPearson));
+    Assertions.assertTrue(rt.getValue(DiaMs2RtCorrParameters.advanced));
+    Assertions.assertEquals(DiaAutoModule.SLIDING_CORRELATION_THRESHOLD,
+        rt.getParameter(DiaMs2RtCorrParameters.advanced).getEmbeddedParameters()
+            .getParameter(DiaMs2RtCorrAdvancedParameters.correlationThreshold)
+            .getEmbeddedParameter().getValue());
+    Assertions.assertEquals(FragmentRescue.OFF,
+        rt.getValue(ZtScanDiaRtPregroupingParameters.fragmentRescue));
   }
 }

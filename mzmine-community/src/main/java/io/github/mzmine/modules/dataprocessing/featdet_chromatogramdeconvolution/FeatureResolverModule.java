@@ -76,4 +76,9 @@ public abstract class FeatureResolverModule implements MZmineProcessingModule {
         ModuleOrderRule.ifPresentMustRunBefore(
             ModuleCategoryOrderCondition.of(MZmineModuleCategory.ALIGNMENT))));
   }
+
+  @Override
+  public @NotNull List<@NotNull String> getSearchTags() {
+    return List.of("peak", "splitting", "detection");
+  }
 }

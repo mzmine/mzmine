@@ -28,13 +28,16 @@ package io.github.mzmine.modules.dataanalysis.pca_new;
 import io.github.mzmine.datamodel.AbundanceMeasure;
 import io.github.mzmine.datamodel.MZmineProject;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
+import io.github.mzmine.datamodel.features.compoundlist.CompoundRowSelection;
 import io.github.mzmine.modules.dataanalysis.utils.imputation.ImputationFunctions;
 import io.github.mzmine.modules.dataanalysis.utils.scaling.ScalingFunctions;
 import io.github.mzmine.modules.visualization.projectmetadata.SampleTypeFilter;
+import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.impl.IonMobilitySupport;
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import io.github.mzmine.parameters.parametertypes.AbundanceMeasureParameter;
 import io.github.mzmine.parameters.parametertypes.ComboParameter;
+import io.github.mzmine.parameters.parametertypes.CompoundFeatureRowSelectionParameter;
 import io.github.mzmine.parameters.parametertypes.IntegerParameter;
 import io.github.mzmine.parameters.parametertypes.RegionsParameter;
 import io.github.mzmine.parameters.parametertypes.metadata.SampleTypeFilterParameter;
@@ -42,6 +45,8 @@ import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsParamete
 import io.github.mzmine.parameters.parametertypes.selectors.FeatureListsSelection;
 import java.awt.geom.Point2D;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import org.jetbrains.annotations.NotNull;
 
 public class PCALoadingsExtractionParameters extends SimpleParameterSet {
@@ -64,10 +69,17 @@ public class PCALoadingsExtractionParameters extends SimpleParameterSet {
       SampleTypeFilter.all());
   public static final RegionsParameter regions = new RegionsParameter();
 
+  // must match the rows shown in the plot, otherwise the PCA and thereby the loadings differ
+  public static final CompoundFeatureRowSelectionParameter rowSelection = new CompoundFeatureRowSelectionParameter(
+      CompoundFeatureRowSelectionParameter.DEFAULT_NAME,
+      CompoundFeatureRowSelectionParameter.DEFAULT_DESCRIPTION,
+      CompoundRowSelection.ALL_FEATURE_ROWS);
+
   public PCALoadingsExtractionParameters() {
     super(
         "https://mzmine.github.io/mzmine_documentation/visualization_modules/statistics_dashboard/statistics_dashboard.html#principal-component-analysis-pca",
-        flist, scaling, imputations, domainPc, rangePc, abundance, sampleTypes, regions);
+        flist, scaling, imputations, domainPc, rangePc, abundance, sampleTypes, regions,
+        rowSelection);
   }
 
   public static PCALoadingsExtractionParameters fromPcaModel(PCAModel pcaModel,
@@ -82,6 +94,8 @@ public class PCALoadingsExtractionParameters extends SimpleParameterSet {
     param.setParameter(abundance, pcaModel.getAbundance());
     param.setParameter(sampleTypes, pcaModel.getSampleTypeFilter());
     param.setParameter(PCALoadingsExtractionParameters.regions, regions);
+    param.setParameter(rowSelection, Objects.requireNonNullElse(pcaModel.getCompoundRowSelection(),
+        CompoundRowSelection.ALL_FEATURE_ROWS));
 
     return param;
   }
@@ -96,6 +110,15 @@ public class PCALoadingsExtractionParameters extends SimpleParameterSet {
     pcaModel.setAbundance(getValue(abundance));
     pcaModel.setSampleTypeFilter(getValue(sampleTypes));
     return pcaModel;
+  }
+
+  @Override
+  public void handleLoadedParameters(@NotNull Map<String, Parameter<?>> loadedParams, int version) {
+    super.handleLoadedParameters(loadedParams, version);
+    if (!loadedParams.containsKey(rowSelection.getName())) {
+      // old batches always used all feature rows
+      setParameter(rowSelection, CompoundRowSelection.ALL_FEATURE_ROWS);
+    }
   }
 
   @Override

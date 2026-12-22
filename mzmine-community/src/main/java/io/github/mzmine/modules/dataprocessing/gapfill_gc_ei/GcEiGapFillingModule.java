@@ -78,4 +78,9 @@ public class GcEiGapFillingModule extends TaskPerFeatureListModule {
             "GC-EI gap filling uses the pseudo spectra of the GC-EI spectral deconvolution.",
             ModuleOrderRule.mustRunAfter(SpectralDeconvolutionGCModule.class)));
   }
+
+  @Override
+  public @NotNull List<@NotNull String> getSearchTags() {
+    return List.of("gap-filling", "gap", "filling", "recursive", "secondary");
+  }
 }

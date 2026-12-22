@@ -30,6 +30,8 @@ import io.github.mzmine.datamodel.features.FeatureList;
 import io.github.mzmine.datamodel.features.FeatureListRow;
 import io.github.mzmine.datamodel.features.ModularFeatureList;
 import io.github.mzmine.datamodel.features.ModularFeatureListRow;
+import io.github.mzmine.datamodel.features.compoundlist.CompoundRow;
+import io.github.mzmine.datamodel.features.compoundlist.CompoundRowSelection;
 import io.github.mzmine.datamodel.statistics.FeaturesDataTable;
 import io.github.mzmine.gui.chartbasics.listener.RegionSelectionListener;
 import io.github.mzmine.gui.chartbasics.simplechart.datasets.DatasetAndRenderer;
@@ -56,6 +58,7 @@ public class VolcanoPlotRegionExtractionTask extends AbstractFeatureListTask {
   private final MZmineProject project;
   private final ModularFeatureList resultFlist;
   private final AbundanceDataTablePreparationConfig abundancePreparationConfig;
+  private final CompoundRowSelection rowSelection;
 
   /**
    * @param storage        The {@link MemoryMapStorage} used to store results of this task (e.g.
@@ -76,6 +79,7 @@ public class VolcanoPlotRegionExtractionTask extends AbstractFeatureListTask {
 
     abundancePreparationConfig = parameters.getParameter(
         VolcanoPlotRegionExtractionParameters.dataPreparationConfig).createConfig();
+    rowSelection = parameters.getValue(VolcanoPlotRegionExtractionParameters.rowSelection);
 
     this.project = project;
     resultFlist = FeatureListUtils.createCopy(flist, " extracted", getMemoryMapStorage(), false);
@@ -88,8 +92,11 @@ public class VolcanoPlotRegionExtractionTask extends AbstractFeatureListTask {
 
   @Override
   protected void process() {
-    final FeaturesDataTable dataTable = StatisticUtils.extractAbundancesPrepareData(flist,
-        abundancePreparationConfig);
+    // same row choice as VolcanoPlotController
+    final List<FeatureListRow> rows =
+        flist.hasCompoundList() ? List.copyOf(flist.getRowsCopy(rowSelection)) : flist.getRows();
+    final FeaturesDataTable dataTable = StatisticUtils.extractAbundancesPrepareData(rows,
+        flist.getRawDataFiles(), abundancePreparationConfig);
 
     final VolcanoPlotModel model = ((VolcanoPlotRegionExtractionParameters) parameters).toModel(
         project, dataTable);
@@ -113,9 +120,16 @@ public class VolcanoPlotRegionExtractionTask extends AbstractFeatureListTask {
       for (int i = 0; i < ds.getValueCount(); i++) {
         final RowSignificanceTestResult testResult = ds.getItemObject(i);
         final int finalI = i;
-        if (regions.stream().anyMatch(
+        if (regions.stream().noneMatch(
             region -> region.contains(ds.getDomainValue(finalI), ds.getRangeValue(finalI)))) {
-          rowMapping.computeIfAbsent(testResult.row(),
+          continue;
+        }
+        final FeatureListRow plotted = testResult.row();
+        // decision: compounds are extracted as their member feature rows
+        final List<FeatureListRow> members =
+            plotted instanceof CompoundRow compound ? compound.getMemberRows() : List.of(plotted);
+        for (FeatureListRow row : members) {
+          rowMapping.computeIfAbsent(row,
               src -> new ModularFeatureListRow(resultFlist, (ModularFeatureListRow) src, true));
         }
       }
@@ -124,6 +138,8 @@ public class VolcanoPlotRegionExtractionTask extends AbstractFeatureListTask {
 
     // the relationship maps and the ion identity networks reference rows directly
     FeatureListUtils.transferRowRelationsAndIIN(flist, resultFlist, rowMapping::get);
+    // after all rows are set, row copies keep the source IDs
+    FeatureListUtils.copyCompoundListByRowId(flist, resultFlist, getMemoryMapStorage());
     project.addFeatureList(resultFlist);
   }
 
