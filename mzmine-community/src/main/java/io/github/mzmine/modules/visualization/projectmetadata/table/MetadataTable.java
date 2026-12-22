@@ -227,10 +227,11 @@ public class MetadataTable {
   /**
    * Remove parameter column from the metadata table.
    *
-   * @param name column name
+   * @param name column name, surrounding whitespace is ignored
    */
   public void removeColumn(@NotNull String name) {
-    boolean any = data.keySet().removeIf(key -> key.getTitle().equals(name));
+    final String title = name.trim();
+    boolean any = data.keySet().removeIf(key -> key.getTitle().equals(title));
     if (any) {
       modified();
     }
@@ -362,18 +363,23 @@ public class MetadataTable {
   /**
    * Return parameter column with the corresponding parameter name.
    *
-   * @param name name of the parameter
+   * @param name name of the parameter, surrounding whitespace is ignored
    * @return parameterColumn or null in case if the parameter with the passed name isn't obtained in
    * the metadata table
    */
   public @Nullable MetadataColumn<?> getColumnByName(@Nullable String name) {
+    if (name == null) {
+      return null;
+    }
+    // titles are always trimmed
+    final String title = name.trim();
     // filename column is not added because this would duplicate the RawDataFile.name method
-    if (FILENAME_HEADER.equals(name)) {
+    if (FILENAME_HEADER.equals(title)) {
       return createDataFileColumn();
     }
     //
     for (MetadataColumn<?> column : getColumns()) {
-      if (column.getTitle().equals(name)) {
+      if (column.getTitle().equals(title)) {
         return column;
       }
     }
@@ -717,7 +723,8 @@ public class MetadataTable {
 
   /**
    * In place - Merge this and newMetadata using newMetadata values if they are not null. Counts as
-   * a single change.
+   * a single change. Columns that exist in both tables keep the type of this table. New values are
+   * converted to this type, values that cannot be converted are skipped.
    *
    * @param newMetadata priority over this
    * @return this metadata
@@ -729,7 +736,12 @@ public class MetadataTable {
       // values are never null in a table, so all values of the new table take priority.
       // columns without any value are not merged in
       if (!values.isEmpty()) {
-        setValues((MetadataColumn) columnInNewTable, values);
+        // columns are equal by title only, so the existing column may have a different type
+        final MetadataColumn column =
+            hasColumn(columnInNewTable) ? getColumnByName(columnInNewTable.getTitle())
+                : columnInNewTable;
+        setValues(column,
+            MetadataTableUtils.convertValues((MetadataColumn) columnInNewTable, column, values));
       }
     }));
     return this;

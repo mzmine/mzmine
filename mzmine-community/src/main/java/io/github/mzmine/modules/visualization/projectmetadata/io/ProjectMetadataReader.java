@@ -29,8 +29,8 @@ import static io.github.mzmine.modules.visualization.projectmetadata.table.colum
 import static io.github.mzmine.modules.visualization.projectmetadata.table.columns.MetadataColumn.forType;
 
 import com.opencsv.exceptions.CsvException;
-import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.datamodel.MZmineProject;
+import io.github.mzmine.datamodel.RawDataFile;
 import io.github.mzmine.modules.visualization.projectmetadata.ProjectMetadataColumnParameters.AvailableTypes;
 import io.github.mzmine.modules.visualization.projectmetadata.table.MetadataTable;
 import io.github.mzmine.modules.visualization.projectmetadata.table.columns.MetadataColumn;
@@ -166,6 +166,18 @@ public class ProjectMetadataReader {
         }
 
         final MetadataColumn metaCol = forType(type, title, description);
+        // columns are equal by title, so the values of duplicates would be mixed in the first column
+        if (metadata.hasColumn(metaCol)) {
+          errors.add(
+              "Duplicate column title %s. Column titles need to be unique, also after removing the ATTRIBUTE_ prefix.".formatted(
+                  metaCol.getTitle()));
+          if (!skipColOnError) {
+            logger.warning(
+                "Stopped metadata import because of duplicate column title " + metaCol.getTitle());
+            return null;
+          }
+          continue; // keep the first column
+        }
 
         // not all raw data files might be imported - but more covered in the metadata sheet
         final Map<RawDataFile, Object> columnValues = HashMap.newHashMap(data.length);

@@ -32,6 +32,7 @@ import io.github.mzmine.modules.dataprocessing.norm_rtcalibration2.FileHasNoRunD
 import io.github.mzmine.modules.io.import_rawdata_all.AllSpectralDataImportParameters;
 import io.github.mzmine.modules.visualization.projectmetadata.table.InterpolationWeights.InterpolationWeight;
 import io.github.mzmine.modules.visualization.projectmetadata.table.columns.DateMetadataColumn;
+import io.github.mzmine.modules.visualization.projectmetadata.table.columns.MetadataColumn;
 import io.github.mzmine.project.ProjectService;
 import java.io.File;
 import java.time.LocalDateTime;
@@ -43,11 +44,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.logging.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class MetadataTableUtils {
 
+  private static final Logger logger = Logger.getLogger(MetadataTableUtils.class.getName());
 
   /**
    * Only maps files that actually have a raw data file in metadata table
@@ -252,5 +255,40 @@ public class MetadataTableUtils {
     return getRunDate(ProjectService.getMetadata(), file);
   }
 
+  /**
+   * Converts the values of one column to the type of another column. Values that cannot be
+   * converted are logged and left out.
+   *
+   * @param source the column of the values
+   * @param target defines the type of the returned values
+   * @param values file to value mapping of the source column
+   * @param <S>    type of the source column
+   * @param <T>    type of the target column
+   * @return the values that match the type of the target column
+   */
+  @SuppressWarnings("unchecked")
+  static <S, T> @NotNull Map<RawDataFile, T> convertValues(final @NotNull MetadataColumn<S> source,
+      final @NotNull MetadataColumn<T> target, final @NotNull Map<RawDataFile, Object> values) {
+    if (source.getType() == target.getType()) {
+      return (Map<RawDataFile, T>) values;
+    }
 
+    final Map<RawDataFile, T> converted = HashMap.newHashMap(values.size());
+    final List<String> skipped = new ArrayList<>();
+    values.forEach((file, value) -> {
+      final String text = source.toText((S) value);
+      final T typed = target.convertOrElse(text, null);
+      if (typed != null) {
+        converted.put(file, typed);
+      } else if (!text.isBlank()) {
+        skipped.add("%s: %s".formatted(file.getName(), text));
+      }
+    });
+    if (!skipped.isEmpty()) {
+      logger.warning(
+          "Skipped %d metadata values that do not match the type %s of the existing column %s: %s".formatted(
+              skipped.size(), target.getType(), target.getTitle(), String.join(", ", skipped)));
+    }
+    return converted;
+  }
 }

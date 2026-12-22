@@ -43,11 +43,15 @@ import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.project.impl.RawDataFileImpl;
 import io.github.mzmine.util.date.DateTimeUtils;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import testutils.MZmineTestUtil;
 
 class ProjectMetadataReaderTest {
@@ -129,6 +133,12 @@ class ProjectMetadataReaderTest {
     assertThrows(NumberFormatException.class, () -> col.convertOrThrow("A"));
     assertThrows(NumberFormatException.class, () -> col.convertOrThrow("2025-10-15"));
     assertThrows(NumberFormatException.class, () -> col.convertOrThrow("2025-10"));
+
+    assertEquals("1", col.toText(1d));
+    assertEquals("0", col.toText(0d));
+    assertEquals("20241005", col.toText(20241005d));
+    assertEquals("-0.5", col.toText(-0.5d));
+    assertEquals("NaN", col.toText(Double.NaN));
   }
 
   @Test
@@ -211,6 +221,38 @@ class ProjectMetadataReaderTest {
     meta = reader.readFile(file);
     assertNull(meta); // should be null
     assertEquals(1, reader.getErrors().size()); // warning on wrong column
+  }
+
+  /**
+   * Titles may only become equal by removing the attribute prefix. The columns have different
+   * types, so their values must never be mixed in one column.
+   */
+  @Test
+  void duplicateColumnTitlesAreAnError(@TempDir final Path tempDir) throws IOException {
+    final Path file = tempDir.resolve("duplicate_titles.csv");
+    Files.writeString(file, "filename,Group,ATTRIBUTE_Group\na.mzML,1,QC\n");
+
+    ProjectMetadataReader reader = new ProjectMetadataReader(false, true);
+    assertNull(reader.readFile(file.toFile()));
+    assertEquals(1, reader.getErrors().size());
+
+    // skip on error keeps the first column
+    reader = new ProjectMetadataReader(true, true);
+    final MetadataTable table = reader.readFile(file.toFile());
+    assertNotNull(table);
+    assertEquals(1, reader.getErrors().size());
+    assertEquals(1d, table.getValue(table.getColumnByName("Group"), rawA));
+    // merging into a text column used to throw a ClassCastException
+    final MetadataTable target = new MetadataTable(false);
+    final StringMetadataColumn group = new StringMetadataColumn("Group");
+    target.setValue(group, rawB, "blank");
+    target.merge(table);
+    assertEquals("1", target.getValue(group, rawA));
+
+    // no duplicates if the prefix is kept
+    reader = new ProjectMetadataReader(false, false);
+    assertNotNull(reader.readFile(file.toFile()));
+    assertTrue(reader.getErrors().isEmpty());
   }
 
   @Test

@@ -54,13 +54,17 @@ public abstract sealed class MetadataColumn<T> implements Comparable<MetadataCol
    */
   private final @NotNull String description;
 
-  public MetadataColumn(String title) {
-    this.title = (title != null && !title.isBlank()) ? title : "None";
-    this.description = "";
+  public MetadataColumn(@Nullable String title) {
+    this(title, null);
   }
 
-  public MetadataColumn(String title, String description) {
-    this.title = (title != null && !title.isBlank()) ? title : "None";
+  /**
+   * @param title       the title is trimmed because columns are identified by title and surrounding
+   *                    whitespace is lost when saving and loading. None if null or blank
+   * @param description optional description
+   */
+  public MetadataColumn(@Nullable String title, @Nullable String description) {
+    this.title = (title != null && !title.isBlank()) ? title.trim() : "None";
     this.description = (description != null) ? description : "";
   }
 
@@ -141,6 +145,16 @@ public abstract sealed class MetadataColumn<T> implements Comparable<MetadataCol
    * @return converted value of the specific type or error
    */
   public abstract T convertOrThrow(@NotNull String input);
+
+  /**
+   * Convert a value of this column to text, e.g., to use it in a column of another type.
+   *
+   * @param value a value of this column
+   * @return the value as text that can be read by {@link #convertOrThrow(String)}
+   */
+  public @NotNull String toText(@NotNull T value) {
+    return value.toString();
+  }
 
   /**
    * Returns the default value for the columns of such type.

@@ -284,6 +284,75 @@ class MetadataTableTest {
   }
 
   @Test
+  void columnTitlesAreTrimmed() {
+    final MetadataColumn<String> untrimmed = new StringMetadataColumn(" " + columnName1 + "\t");
+    Assertions.assertEquals(columnName1, untrimmed.getTitle());
+    Assertions.assertEquals(column1, untrimmed);
+    Assertions.assertEquals("None", new StringMetadataColumn(" ").getTitle());
+
+    // same column, not a second one
+    filledMetadataTable.addColumn(untrimmed);
+    Assertions.assertEquals(3, filledMetadataTable.getColumns().size());
+    Assertions.assertEquals(column1, filledMetadataTable.getColumnByName(columnName1 + " "));
+    Assertions.assertNull(filledMetadataTable.getColumnByName(null));
+
+    filledMetadataTable.removeColumn(columnName1 + " ");
+    Assertions.assertFalse(filledMetadataTable.hasColumn(column1));
+  }
+
+  /**
+   * Imported columns may be detected as a different type than the existing column.
+   */
+  @Test
+  void mergeConvertsToTypeOfExistingColumn() {
+    // text column gets numbers, whole numbers without decimals
+    final MetadataTable numbers = new MetadataTable(false);
+    numbers.setValue(new DoubleMetadataColumn(columnName1), rawDataFile1, 1d);
+    numbers.setValue(new DoubleMetadataColumn(columnName1), rawDataFile2, 0.5d);
+    final long version = filledMetadataTable.getVersion();
+    filledMetadataTable.merge(numbers);
+    Assertions.assertEquals(version + 1, filledMetadataTable.getVersion());
+    Assertions.assertEquals("1", filledMetadataTable.getValue(column1, rawDataFile1));
+    Assertions.assertEquals("0.5", filledMetadataTable.getValue(column1, rawDataFile2));
+
+    // text column gets dates
+    final MetadataTable dates = new MetadataTable(false);
+    dates.setValue(new DateMetadataColumn(columnName1), rawDataFile1, columnValue3);
+    filledMetadataTable.merge(dates);
+    Assertions.assertEquals(columnValue3.toString(),
+        filledMetadataTable.getValue(column1, rawDataFile1));
+
+    // the type of the existing columns did not change
+    Assertions.assertEquals(3, filledMetadataTable.getColumns().size());
+    Assertions.assertInstanceOf(StringMetadataColumn.class,
+        filledMetadataTable.getColumnByName(columnName1));
+  }
+
+  @Test
+  void mergeSkipsValuesThatCannotBeConverted() {
+    final MetadataTable texts = new MetadataTable(false);
+    // number column: convertible, not convertible, and blank text
+    texts.setValue(new StringMetadataColumn(columnName2), rawDataFile1, "2.5");
+    texts.setValue(new StringMetadataColumn(columnName2), rawDataFile2, "low");
+    texts.setValue(new StringMetadataColumn(columnName2), rawDataFile3, " ");
+    // date column
+    texts.setValue(new StringMetadataColumn(columnName3), rawDataFile1, "2021-08-31T15:33:15");
+    texts.setValue(new StringMetadataColumn(columnName3), rawDataFile3, "NODATE");
+    // new columns are added with their own type
+    texts.setValue(columnNew, rawDataFile1, columnValueNew);
+    filledMetadataTable.merge(texts);
+
+    Assertions.assertEquals(2.5d, filledMetadataTable.getValue(column2, rawDataFile1));
+    // skipped values keep the existing value
+    Assertions.assertEquals(columnValue2, filledMetadataTable.getValue(column2, rawDataFile2));
+    Assertions.assertNull(filledMetadataTable.getValue(column2, rawDataFile3));
+    Assertions.assertEquals(LocalDateTime.of(2021, 8, 31, 15, 33, 15),
+        filledMetadataTable.getValue(column3, rawDataFile1));
+    Assertions.assertEquals(columnValue3, filledMetadataTable.getValue(column3, rawDataFile3));
+    Assertions.assertEquals(columnValueNew, filledMetadataTable.getValue(columnNew, rawDataFile1));
+  }
+
+  @Test
   void setDataReplacesEverything() {
     final Map<MetadataColumn<?>, Map<RawDataFile, Object>> newData = new HashMap<>();
     newData.put(columnNew, Map.of(rawDataFile1, columnValueNew));
