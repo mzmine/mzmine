@@ -260,7 +260,7 @@ public class ChromatogramVisualizerModule implements MZmineRunnableModule {
     final TICPlotType plotType = parameters.getParameter(TICVisualizerParameters.PLOT_TYPE)
         .getValue();
     final List<Feature> selectionPeaks = parameters.getParameter(TICVisualizerParameters.PEAKS)
-        .getValue();
+        .getValue().getMatchingFeatures(project);
 
     final Integer ticMaxSamples = parameters.getOptionalValue(TICVisualizerParameters.ticMaxSamples)
         .orElse(null);

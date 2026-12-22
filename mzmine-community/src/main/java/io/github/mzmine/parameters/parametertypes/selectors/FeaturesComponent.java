@@ -33,6 +33,7 @@ import io.github.mzmine.parameters.dialogs.ParameterSetupDialog;
 import io.github.mzmine.parameters.impl.SimpleParameterSet;
 import io.github.mzmine.parameters.parametertypes.ComboParameter;
 import io.github.mzmine.parameters.parametertypes.MultiChoiceParameter;
+import io.github.mzmine.parameters.parametertypes.selectors.FeaturesSelection.FeatureReference;
 import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.util.ExitCode;
 import java.util.List;
@@ -42,10 +43,12 @@ import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import org.controlsfx.control.CheckListView;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -58,9 +61,9 @@ public class FeaturesComponent extends HBox {
 
   private final Button addButton = new Button("Add");
   private final Button removeButton = new Button("Remove");
-  public ObservableList<Feature> currentValue = FXCollections.observableArrayList();
+  private final ObservableList<FeatureReference> currentValue = FXCollections.observableArrayList();
 
-  private ListView<Feature> featuresList = new ListView<>(currentValue);
+  private final ListView<FeatureReference> featuresList = new ListView<>(currentValue);
   private VBox buttonPane = new VBox();
 
 
@@ -74,6 +77,7 @@ public class FeaturesComponent extends HBox {
     getChildren().addAll(featuresList, buttonPane);
 
     featuresList.setPrefHeight(100.0);
+    featuresList.setCellFactory(_ -> new FeatureReferenceCell());
 
     addButton.setOnAction(e -> {
       logger.finest("Add button clicked!");
@@ -124,7 +128,8 @@ public class FeaturesComponent extends HBox {
 
       dialog.showAndWait();
       if (dialog.getExitCode() == ExitCode.OK) {
-        currentValue.addAll(featuresSelection.getCheckModel().getCheckedItems());
+        currentValue.addAll(
+            FeaturesSelection.of(featuresSelection.getCheckModel().getCheckedItems()).references());
       }
     });
 
@@ -136,16 +141,29 @@ public class FeaturesComponent extends HBox {
 
   }
 
-  public List<Feature> getValue() {
-    return currentValue;
+  public @NotNull FeaturesSelection getValue() {
+    return new FeaturesSelection(currentValue);
   }
 
-  public void setValue(@Nullable List<Feature> newValue) {
-    if (newValue == null) {
-      newValue = List.of();
+  public void setValue(@Nullable final FeaturesSelection newValue) {
+    currentValue.setAll(newValue == null ? List.of() : newValue.references());
+  }
+
+  /**
+   * Shows the feature if it is in the project of the GUI, otherwise what the reference points to.
+   */
+  private static class FeatureReferenceCell extends ListCell<FeatureReference> {
+
+    @Override
+    protected void updateItem(@Nullable final FeatureReference item, final boolean empty) {
+      super.updateItem(item, empty);
+      if (empty || item == null) {
+        setText(null);
+        return;
+      }
+      final Feature feature = item.getMatchingFeature(ProjectService.getProject());
+      setText(feature == null ? item + " (not found)" : feature.toString());
     }
-    currentValue = FXCollections.observableArrayList(newValue);
-    featuresList.setItems(currentValue);
   }
 
 }
