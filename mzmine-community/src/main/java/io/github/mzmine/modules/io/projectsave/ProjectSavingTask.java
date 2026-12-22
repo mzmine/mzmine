@@ -42,6 +42,7 @@ import io.github.mzmine.util.StreamCopy;
 import io.github.mzmine.util.exceptions.ExceptionUtils;
 import io.github.mzmine.util.files.FileAndPathUtil;
 import io.github.mzmine.util.io.SemverVersionReader;
+import io.github.mzmine.util.spectraldb.entry.SpectralLibraryDataFile;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -49,11 +50,13 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.Hashtable;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import javafx.scene.control.Alert.AlertType;
@@ -388,8 +391,18 @@ public class ProjectSavingTask extends AbstractTask {
   private void savePeakLists(ZipOutputStream zipStream)
       throws IOException, TransformerConfigurationException, SAXException {
 
-    final List<FeatureList> currentFeatureLists = savedProject.getCurrentFeatureLists();
-    for (FeatureList featureList : currentFeatureLists) {
+    // spectral libraries are not restored as raw data files, so lists that use them cannot be loaded
+    final Map<Boolean, List<FeatureList>> listsByUsesLibrary = savedProject.getCurrentFeatureLists()
+        .stream().collect(Collectors.partitioningBy(flist -> flist.getRawDataFiles().stream()
+            .anyMatch(SpectralLibraryDataFile.class::isInstance)));
+    final List<FeatureList> skippedLists = listsByUsesLibrary.get(true);
+    if (!skippedLists.isEmpty()) {
+      DialogLoggerUtil.showWarningNotification("Feature lists not saved",
+          "Feature lists of spectral libraries are not saved in projects: "
+              + skippedLists.stream().map(FeatureList::getName).collect(Collectors.joining(", ")));
+    }
+
+    for (FeatureList featureList : listsByUsesLibrary.get(false)) {
       FeatureListSaveTask saveTask = new FeatureListSaveTask((ModularFeatureList) featureList,
           zipStream);
 
