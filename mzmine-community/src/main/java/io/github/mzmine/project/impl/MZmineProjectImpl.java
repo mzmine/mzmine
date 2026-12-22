@@ -189,14 +189,14 @@ public class MZmineProjectImpl implements MZmineProject {
     try {
       featureLock.writeLock().lock();
 
-      // set before renaming so that the rename uses this project
-      featureList.setProject(this);
       // avoid duplicate file names
       final List<String> names = featureLists.stream().map(FeatureList::getName).toList();
       if (names.contains(featureList.getName())) {
-        featureList.setName(getUniqueName(featureList.getName(), names));
+        featureList.setNameNoChecks(getUniqueName(featureList.getName(), names));
       }
       featureLists.add(featureList);
+      // set after renaming so that listeners get no rename event before the added event
+      featureList.setProject(this);
       logger.finer(
           "Added feature list with %d rows named: %s".formatted(featureList.getNumberOfRows(),
               featureList.getName()));

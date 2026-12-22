@@ -322,8 +322,9 @@ public class ModularFeatureList implements FeatureList {
   public String setNameNoChecks(@NotNull String name) {
     this.nameProperty = name;
 
+    // only set while this list is in the project, so new lists do not trigger GUI updates
     final MZmineProject project = getProject();
-    if (project != null && project.getCurrentFeatureLists().contains(this)) {
+    if (project != null) {
       project.fireFeatureListsChangeEvent(List.of(this), ProjectChangeEvent.Type.RENAMED);
     }
     return nameProperty;

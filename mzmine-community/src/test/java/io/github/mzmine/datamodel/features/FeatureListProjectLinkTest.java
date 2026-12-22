@@ -32,9 +32,13 @@ import io.github.mzmine.modules.visualization.projectmetadata.SampleType;
 import io.github.mzmine.modules.visualization.projectmetadata.table.MetadataTable;
 import io.github.mzmine.project.ProjectService;
 import io.github.mzmine.project.impl.MZmineProjectImpl;
+import io.github.mzmine.project.impl.ProjectChangeEvent;
+import io.github.mzmine.project.impl.ProjectChangeEvent.Type;
+import io.github.mzmine.project.impl.ProjectChangeListener;
 import io.github.mzmine.util.FeatureListTestUtils;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -98,6 +102,32 @@ class FeatureListProjectLinkTest {
 
     a.setName("b");
     Assertions.assertEquals("b (1)", a.getName());
+  }
+
+  @Test
+  void renameEventOnlyWhileInProject() {
+    final List<Type> events = new ArrayList<>();
+    other.addProjectListener(new ProjectChangeListener() {
+      @Override
+      public void featureListsChanged(final ProjectChangeEvent<FeatureList> event) {
+        events.add(event.change());
+      }
+    });
+    other.addFeatureList(FeatureListTestUtils.createFeatureList("a", files, 1, 100f));
+
+    // not in the project yet, and the duplicate name is resolved before the list is added
+    final ModularFeatureList flist = FeatureListTestUtils.createFeatureList("b", files, 1, 100f);
+    flist.setName("a");
+    other.addFeatureList(flist);
+    Assertions.assertEquals("a (1)", flist.getName());
+    Assertions.assertEquals(List.of(Type.ADDED, Type.ADDED), events);
+
+    flist.setName("c");
+    Assertions.assertEquals(List.of(Type.ADDED, Type.ADDED, Type.RENAMED), events);
+
+    other.removeFeatureList(flist);
+    flist.setName("d");
+    Assertions.assertEquals(List.of(Type.ADDED, Type.ADDED, Type.RENAMED, Type.REMOVED), events);
   }
 
   @Test
