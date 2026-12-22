@@ -68,7 +68,8 @@ public class GlyceroAndPhosphoMolecularSpeciesLevelMatchedLipidFactory implement
       final double minMsMsScore, final @NotNull MZTolerance mzTolRangeMSMS,
       final @NotNull IonizationType ionizationType) {
     final Set<LipidFragment> molecularSpeciesFragments = annotatedFragments.stream().filter(
-        fragment -> fragment.getLipidFragmentInformationLevelType()
+        fragment -> fragment.getLipidChainType() != null
+            && fragment.getLipidFragmentInformationLevelType()
             .equals(LipidAnnotationLevel.MOLECULAR_SPECIES_LEVEL)).collect(Collectors.toSet());
     if (!molecularSpeciesFragments.isEmpty() && LipidQcScoringUtils.hasSufficientEvidence(
         molecularSpeciesFragments)) {
@@ -97,7 +98,8 @@ public class GlyceroAndPhosphoMolecularSpeciesLevelMatchedLipidFactory implement
       ILipidAnnotation lipidAnnotation, Double accurateMz, DataPoint[] massList,
       double minMsMsScore, MZTolerance mzTolRangeMSMS, IonizationType ionizationType) {
     Set<LipidFragment> detectedFragmentsWithChainInformation = detectedFragments.stream().filter(
-        fragment -> fragment.getLipidFragmentInformationLevelType()
+        fragment -> fragment.getLipidChainType() != null
+            && fragment.getLipidFragmentInformationLevelType()
             .equals(LipidAnnotationLevel.MOLECULAR_SPECIES_LEVEL)).collect(Collectors.toSet());
     Set<LipidFragment> detectedFragmentsWithCombinedChainInformation = null;
     if (detectedFragmentsWithChainInformation.stream().anyMatch(
