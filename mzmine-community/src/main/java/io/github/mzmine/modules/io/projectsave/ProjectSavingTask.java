@@ -89,6 +89,14 @@ public class ProjectSavingTask extends AbstractTask {
     this.projectType = parameters.getValue(ProjectSaveAsParameters.option);
     dataFilesIDMap = new Hashtable<>();
     this.totalSaveItems = project.getDataFiles().length + project.getCurrentFeatureLists().size();
+
+    // failed tasks just disappear from the task view, so tell the user that nothing was saved
+    addTaskStatusListener((_, newStatus, _) -> {
+      if (newStatus == TaskStatus.ERROR) {
+        DialogLoggerUtil.showDialog(AlertType.ERROR, "Project was not saved",
+            "Could not save project to %s\n%s".formatted(saveFile, getErrorMessage()), false);
+      }
+    });
   }
 
   @Override
@@ -276,8 +284,8 @@ public class ProjectSavingTask extends AbstractTask {
     } catch (Throwable e) {
 
       logger.log(Level.SEVERE, e.getMessage(), e);
-      setStatus(TaskStatus.ERROR);
 
+      // set the message before the status, status listeners show it
       if (currentSavedObjectName == null) {
         setErrorMessage("Failed saving the project: " + ExceptionUtils.exceptionToString(e));
       } else {
@@ -285,7 +293,7 @@ public class ProjectSavingTask extends AbstractTask {
             "Failed saving the project. Error while saving " + currentSavedObjectName + ": "
                 + ExceptionUtils.exceptionToString(e));
       }
-
+      setStatus(TaskStatus.ERROR);
     }
   }
 
@@ -409,6 +417,14 @@ public class ProjectSavingTask extends AbstractTask {
         } catch (InterruptedException e) {
           logger.log(Level.SEVERE, e.getMessage(), e);
         }
+      }
+
+      // never replace the old project file with one that misses a feature list
+      if (saveTask.getStatus() == TaskStatus.ERROR) {
+        error("Error while saving feature list %s: %s".formatted(featureList.getName(),
+            saveTask.getErrorMessage()));
+      } else if (saveTask.getStatus() == TaskStatus.CANCELED) {
+        setStatus(TaskStatus.CANCELED);
       }
 
       if (isCanceled()) {

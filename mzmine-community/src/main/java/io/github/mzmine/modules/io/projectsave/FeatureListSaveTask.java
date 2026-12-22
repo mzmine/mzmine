@@ -132,17 +132,10 @@ public class FeatureListSaveTask extends AbstractTask {
   public void run() {
     setStatus(TaskStatus.PROCESSING);
 
-    if (!saveFeatureData()) {
-      return;
+    // stop at the first failure, the status is already set to error or canceled then
+    if (saveFeatureData() && saveAppliedMethods() && saveR2RNetworkingMaps() && saveIonNetworks()) {
+      setStatus(TaskStatus.FINISHED);
     }
-
-    saveAppliedMethods();
-
-    saveR2RNetworkingMaps();
-
-    saveIonNetworks();
-
-    setStatus(TaskStatus.FINISHED);
   }
 
   private boolean saveIonNetworks() {
@@ -156,9 +149,7 @@ public class FeatureListSaveTask extends AbstractTask {
       zos.putNextEntry(new ZipEntry(getIinFileName(flist.getName())));
       IonNetworksSaver.save(networks, zos);
     } catch (IOException | XMLStreamException e) {
-      logger.log(Level.SEVERE,
-          "Failed to save ion identity networks for feature list " + flist.getName(), e);
-      setStatus(TaskStatus.ERROR);
+      error("Failed to save ion identity networks: " + e.getMessage(), e);
       return false;
     }
     return true;
@@ -173,9 +164,7 @@ public class FeatureListSaveTask extends AbstractTask {
       zos.putNextEntry(new ZipEntry(getR2RFileName(flist.getName())));
       R2RNetworkingMapsSaver.save(maps, zos);
     } catch (IOException e) {
-      logger.log(Level.SEVERE,
-          "Failed to save R2R networking maps for feature list " + flist.getName(), e);
-      setStatus(TaskStatus.ERROR);
+      error("Failed to save R2R networking maps: " + e.getMessage(), e);
       return false;
     }
     return true;
@@ -187,8 +176,7 @@ public class FeatureListSaveTask extends AbstractTask {
     try {
       tempFile = FileAndPathUtil.createTempFile("mzmine_featurelist_applied_methods", ".tmp");
     } catch (IOException e) {
-      logger.log(Level.SEVERE, "Cannot create temporary file.", e);
-      setStatus(TaskStatus.ERROR);
+      error("Cannot create temporary file: " + e.getMessage(), e);
       return false;
     }
 
@@ -208,8 +196,7 @@ public class FeatureListSaveTask extends AbstractTask {
 
       tempFile.delete();
     } catch (ParserConfigurationException | TransformerException | IOException e) {
-      logger.log(Level.SEVERE, e.getMessage(), e);
-      setStatus(TaskStatus.ERROR);
+      error(e.getMessage(), e);
       return false;
     }
 
@@ -289,8 +276,7 @@ public class FeatureListSaveTask extends AbstractTask {
     try {
       tempFile = FileAndPathUtil.createTempFile("mzmine_featurelist_data", ".tmp");
     } catch (IOException e) {
-      logger.log(Level.SEVERE, "Cannot create temporary file.", e);
-      setStatus(TaskStatus.ERROR);
+      error("Cannot create temporary file: " + e.getMessage(), e);
       return false;
     }
 
@@ -325,8 +311,7 @@ public class FeatureListSaveTask extends AbstractTask {
       writer.flush();
       writer.close();
     } catch (IOException | XMLStreamException e) {
-      logger.log(Level.SEVERE, e.getMessage(), e);
-      setStatus(TaskStatus.ERROR);
+      error(e.getMessage(), e);
       return false;
     }
 
@@ -339,8 +324,7 @@ public class FeatureListSaveTask extends AbstractTask {
       zos.putNextEntry(new ZipEntry(getDataFileName(flist.getName())));
       copy.copy(is, zos);
     } catch (IOException e) {
-      logger.log(Level.SEVERE, e.getMessage(), e);
-      setStatus(TaskStatus.ERROR);
+      error(e.getMessage(), e);
       return false;
     }
 
