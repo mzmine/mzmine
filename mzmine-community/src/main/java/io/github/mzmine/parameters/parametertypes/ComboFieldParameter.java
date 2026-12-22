@@ -25,8 +25,11 @@
 
 package io.github.mzmine.parameters.parametertypes;
 
+import io.github.mzmine.parameters.Parameter;
 import io.github.mzmine.parameters.UserParameter;
 import java.util.Collection;
+import java.util.Objects;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.w3c.dom.Element;
 
@@ -74,9 +77,29 @@ public class ComboFieldParameter<E extends Enum<?>> implements UserParameter<Com
     this.value = value;
   }
 
+  /** @return an independently editable text and choice value */
   @Override
-  public ComboFieldParameter<E> cloneParameter() {
-    return new ComboFieldParameter<>(name, description, options, valueRequired, value);
+  public @NotNull ComboFieldParameter<E> cloneParameter() {
+    final ComboFieldValue<E> copiedValue = value == null ? null
+        : new ComboFieldValue<>(value.getFieldText(), value.getValueType());
+    return new ComboFieldParameter<>(name, description, options, valueRequired, copiedValue);
+  }
+
+  /**
+   * @param other parameter to compare with this one
+   * @return whether the stored text and enum choice are equal
+   */
+  @Override
+  public boolean valueEquals(final @Nullable Parameter<?> other) {
+    if (!(other instanceof ComboFieldParameter<?> field) || getClass() != field.getClass()) {
+      return false;
+    }
+    final var otherValue = field.getValue();
+    if (value == null || otherValue == null) {
+      return value == otherValue;
+    }
+    return value.getValueType() == otherValue.getValueType()
+        && Objects.equals(value.getFieldText(), otherValue.getFieldText());
   }
 
   @Override
@@ -89,21 +112,26 @@ public class ComboFieldParameter<E extends Enum<?>> implements UserParameter<Com
     component.setValue(newValue);
   }
 
+  /**
+   * @param xmlElement saved text and choice, separated by a tab
+   */
   @Override
-  public void loadValueFromXML(Element xmlElement) {
-    if (value.getFieldText().length() == 0) {
+  public void loadValueFromXML(final @NotNull Element xmlElement) {
+    final String saved = xmlElement.getTextContent();
+    // An empty disabled optional setting should keep its value for the editor.
+    if (saved.isBlank() && !"true".equalsIgnoreCase(xmlElement.getAttribute("selected"))) {
       return;
     }
-
-    String[] splittedString = xmlElement.getTextContent().split("\t");
-    value.setFieldText(splittedString[0]);
-
-    for (E option : options.getEnumConstants()) {
-      if (option.toString().equals(splittedString[1])) {
-        value.setValueType(option);
+    final String[] fields = saved.split("\t", -1);
+    if (fields.length == 2) {
+      for (final E option : options.getEnumConstants()) {
+        if (option.toString().equals(fields[1])) {
+          setValue(new ComboFieldValue<>(fields[0], option));
+          return;
+        }
       }
     }
-
+    throw new IllegalArgumentException("Expected text and a valid choice for " + name);
   }
 
   @Override
