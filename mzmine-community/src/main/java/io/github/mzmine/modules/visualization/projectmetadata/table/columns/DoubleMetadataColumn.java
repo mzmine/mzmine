@@ -27,6 +27,7 @@ package io.github.mzmine.modules.visualization.projectmetadata.table.columns;
 
 import io.github.mzmine.modules.visualization.projectmetadata.ProjectMetadataColumnParameters.AvailableTypes;
 import io.github.mzmine.util.StringUtils;
+import java.math.BigDecimal;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -70,6 +71,16 @@ public final class DoubleMetadataColumn extends MetadataColumn<Double> {
       return null;
     }
     return Double.parseDouble(input.trim());
+  }
+
+  /**
+   * Whole numbers are written without decimals, so that 1 does not become 1.0
+   */
+  @Override
+  public @NotNull String toText(@NotNull final Double value) {
+    // NaN and infinite values are not supported by BigDecimal
+    return Double.isFinite(value) ? BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
+        : value.toString();
   }
 
   @Override
