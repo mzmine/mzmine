@@ -1,3 +1,12 @@
+# mzmine knowledge base
+
+- Before reviewing or changing processing history, selections, parameter cloning, batch execution
+  or project I/O, read the relevant sections of `../mzio_mzmine/docs/mzmine-knowledge-base.md`
+  if that sibling checkout is available. The path is relative to this repository root.
+- A public checkout is sufficient. Verify the intended behaviour against the checked-out source,
+  Javadoc, tests and production callers. Trace how inputs are recorded and replayed before treating
+  a surprising result as a bug. If the evidence conflicts, ask before changing behaviour.
+
 # Factories
 
 - When creating graphical user interfaces, try using existing factory classes in
@@ -9,6 +18,8 @@
 
 - When creating new methods or updating methods, add @Nullable and @NotNull annotations to method
   parameters and return values. Use the JetBrains annotations.
+  - Don't add these annotations to existing methods unless you explicitly checked that they are
+    correct
 - Don't apply Objects.requireNonNull checks or similar to annotated variables.
 - If variables do not change, make them final.
 - use exhaustive switches when pattern matching sealed interfaces or enums.
@@ -24,6 +35,7 @@
 - Use short comments to clarify non-obvious logic or business rules.
 - Prefer comments above the line they explain.
 - Mark decision points with `// decision:` and assumptions with `// assumption:`
+- Do not over-comment, use explanatory naming for classes, methods, and variables
 
 # Java FX
 
@@ -46,6 +58,7 @@ maintainable.
     save/load, new files in the project archive
 - If a change grows beyond its original scope, or a feature branch starts to change internals, stop
   and tell the user. Suggest moving the extra changes to a new branch.
+- Prefer the smallest change that satisfies the established requirement.
 
 # Verification
 
