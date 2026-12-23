@@ -26,7 +26,6 @@
 package io.github.mzmine.modules.tools.msmsscore;
 
 import com.google.common.collect.Range;
-import io.github.mzmine.modules.tools.isotopeprediction.IsotopePatternCalculator;
 import io.github.mzmine.parameters.parametertypes.tolerances.MZTolerance;
 import io.github.mzmine.util.FormulaUtils;
 import io.mzio.fragmenter.StructureFragmentOptions;
@@ -165,9 +164,8 @@ public record SubstructureExplanation(@NotNull List<SubStructureSignal> signals,
     final boolean[] valid = new boolean[mzs.length];
     double base = 0;
     for (int i = 0; i < mzs.length; i++) {
-      valid[i] = !filter.precursorTolerance().checkWithinTolerance(mzs[i], precursorMz) && (
-          preExplained.contains(i) || precursorMz - mzs[i] >= filter.minLoss() && !(
-              filter.skipCarbonIsotopes() && isIsotope(mzs, intensities, i, tolerance)));
+      valid[i] = filter.includesPeak(mzs, intensities, i, precursorMz, preExplained.contains(i),
+          tolerance);
       if (valid[i]) {
         base = Math.max(base, intensities[i]);
       }
@@ -207,40 +205,13 @@ public record SubstructureExplanation(@NotNull List<SubStructureSignal> signals,
   }
 
   /**
-   * Checks whether the peak could be the carbon-13 isotope of a more intense peak.
-   *
-   * @param mzs         observed m/z values for the spectrum
-   * @param intensities observed intensities paired with {@code mzs} by index
-   * @param index       index of the possible isotope peak
-   * @param tolerance   m/z tolerance around the expected monoisotopic peak position
-   * @return true if a more intense peak lies one carbon-13 mass spacing below the indexed peak
-   * within tolerance
-   */
-  private static boolean isIsotope(final double @NotNull [] mzs,
-      final double @NotNull [] intensities, final int index, final @NotNull MZTolerance tolerance) {
-    final double mono = mzs[index] - IsotopePatternCalculator.THIRTHEEN_C_DISTANCE;
-    for (int i = 0; i < mzs.length; i++) {
-      if (intensities[i] > intensities[index] && tolerance.checkWithinTolerance(mzs[i], mono)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /**
    * @param mode evidence categories to include in the explained intensity
    * @return fraction of counted intensity covered by the selected evidence, or zero if the total is
    * zero
    */
   public double explained(final @NotNull ExplainedSignalsMode mode) {
-    if (totalIntensity == 0) {
-      return 0;
-    }
-    return switch (mode) {
-      case PRE_EXPLAINED -> preExplainedIntensity;
-      case PRE_EXPLAINED_AND_SUBSTRUCTURES -> preExplainedIntensity + substructureIntensity;
-      case ALL -> preExplainedIntensity + substructureIntensity + formulaIntensity;
-    } / totalIntensity;
+    return mode.explainedFraction(preExplainedIntensity, substructureIntensity, formulaIntensity,
+        totalIntensity);
   }
 
   public enum FragmentEvidence {PRE_EXPLAINED, SUBSTRUCTURE, SUB_FORMULA}
@@ -261,4 +232,3 @@ public record SubstructureExplanation(@NotNull List<SubStructureSignal> signals,
   }
 
 }
-
