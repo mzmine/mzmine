@@ -26,6 +26,8 @@
 package io.github.mzmine.modules.io.projectload.version_3_0;
 
 import io.github.mzmine.datamodel.MZmineProject;
+import io.github.mzmine.gui.DesktopService;
+import io.github.mzmine.javafx.dialogs.DialogLoggerUtil;
 import io.github.mzmine.main.ConfigService;
 import io.github.mzmine.modules.MZmineProcessingModule;
 import io.github.mzmine.modules.MZmineProcessingStep;
@@ -33,6 +35,8 @@ import io.github.mzmine.modules.batchmode.BatchModeModule;
 import io.github.mzmine.modules.batchmode.BatchModeParameters;
 import io.github.mzmine.modules.batchmode.BatchQueue;
 import io.github.mzmine.modules.batchmode.BatchTask;
+import io.github.mzmine.modules.io.import_spectral_library.SpectralLibraryImportParameters;
+import io.github.mzmine.modules.io.projectload.ProjectLoaderParameters;
 import io.github.mzmine.modules.io.projectload.RawDataFileOpenHandler;
 import io.github.mzmine.modules.io.projectsave.RawDataFileSaveHandler;
 import io.github.mzmine.parameters.Parameter;
@@ -59,9 +63,11 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
+import java.util.stream.Collectors;
 import java.util.zip.ZipFile;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.xpath.XPath;
@@ -86,6 +92,7 @@ public class RawDataFileOpenHandler_3_0 extends AbstractTask implements RawDataF
   private MZmineProject project;
   private AbstractTask currentTask;
   private ZipFile zipFile;
+  private boolean importSpectralLibraries = false;
 
   public RawDataFileOpenHandler_3_0(@NotNull Instant moduleCallDate) {
     super(null, moduleCallDate);
@@ -113,7 +120,11 @@ public class RawDataFileOpenHandler_3_0 extends AbstractTask implements RawDataF
     if (batchFileStream != null) {
       try {
         if (!loadRawDataFiles()) {
-          setErrorMessage("Error while loading raw data files.");
+          // keep a specific message, e.g., the missing spectral libraries in headless mode
+          final String message = getErrorMessage();
+          if (message == null || message.isBlank()) {
+            setErrorMessage("Error while loading raw data files.");
+          }
           setStatus(TaskStatus.ERROR);
           return;
         }
@@ -217,6 +228,10 @@ public class RawDataFileOpenHandler_3_0 extends AbstractTask implements RawDataF
             .getModuleParameters(BatchModeModule.class).cloneParameterSet();
 
         resolvePathsUnpackFiles(batchQueue, tempDir);
+        // before the batch runs, so a missing library cannot stop the MS data import in the GUI
+        if (!applySpectralLibraryImportOption(batchQueue)) {
+          return false;
+        }
 
         param.setParameter(BatchModeParameters.batchQueue, batchQueue);
 
@@ -340,5 +355,90 @@ public class RawDataFileOpenHandler_3_0 extends AbstractTask implements RawDataF
   @Override
   public void setZipFile(ZipFile zipFile) {
     this.zipFile = zipFile;
+  }
+
+  @Override
+  public void setImportSpectralLibraries(final boolean importSpectralLibraries) {
+    this.importSpectralLibraries = importSpectralLibraries;
+  }
+
+  /**
+   * Applies the option to import the spectral libraries of the project to a replayed MS data import
+   * queue before it runs. If the option is off, all library files are removed from the queue. If it
+   * is on, library files that do not exist anymore are removed and listed in a notification in the
+   * GUI. In headless mode, missing library files set this task to error instead.
+   *
+   * @param batchQueue the replayed queue, changed in place
+   * @return true if the queue can run, false if this task was set to error
+   */
+  boolean applySpectralLibraryImportOption(@NotNull final BatchQueue batchQueue) {
+    if (!importSpectralLibraries) {
+      final List<File> skipped = removeSpectralLibraryFiles(batchQueue, _ -> true);
+      if (!skipped.isEmpty()) {
+        logger.info(() -> "Skipped the import of %d spectral libraries listed in the project."
+            .formatted(skipped.size()));
+      }
+      return true;
+    }
+
+    // decision: removed before the headless check, the queue does not run if this fails
+    final List<File> missing = removeSpectralLibraryFiles(batchQueue,
+        Predicate.not(File::exists));
+    if (missing.isEmpty()) {
+      return true;
+    }
+
+    final String missingPaths = missing.stream().map(File::getAbsolutePath)
+        .collect(Collectors.joining("\n"));
+    if (DesktopService.isHeadLess()) {
+      error("""
+          Cannot open the project because these spectral library files of the project do not exist:
+          %s
+          Restore the files or turn off "%s" in the project import.""".formatted(missingPaths,
+          ProjectLoaderParameters.importProjectLibraries.getName()));
+      return false;
+    }
+
+    // decision: the GUI opens the project without the missing libraries, matches load without them
+    DialogLoggerUtil.showWarningNotification("Spectral libraries not found", """
+        Opened the project without these spectral libraries because the files do not exist:
+        %s""".formatted(missingPaths));
+    return true;
+  }
+
+  /**
+   * Removes spectral library files from all steps of the queue that list libraries in
+   * {@link SpectralLibraryImportParameters#dataBaseFiles}.
+   *
+   * @param batchQueue the queue, changed in place
+   * @param filter     selects the library files to remove
+   * @return the removed library files in queue order
+   */
+  static @NotNull List<File> removeSpectralLibraryFiles(@NotNull final BatchQueue batchQueue,
+      @NotNull final Predicate<File> filter) {
+    final String libraryParameterName = SpectralLibraryImportParameters.dataBaseFiles.getName();
+    final List<File> removed = new ArrayList<>();
+    for (final MZmineProcessingStep<MZmineProcessingModule> step : batchQueue) {
+      for (final Parameter<?> parameter : step.getParameterSet().getParameters()) {
+        if (!(parameter instanceof FileNamesParameter fnp) || !fnp.getName()
+            .equals(libraryParameterName)) {
+          continue;
+        }
+        final File[] files = fnp.getValue();
+        if (files == null || files.length == 0) {
+          continue;
+        }
+        final List<File> kept = new ArrayList<>();
+        for (final File file : files) {
+          if (filter.test(file)) {
+            removed.add(file);
+          } else {
+            kept.add(file);
+          }
+        }
+        fnp.setValue(kept.toArray(File[]::new));
+      }
+    }
+    return removed;
   }
 }
