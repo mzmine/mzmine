@@ -121,11 +121,6 @@ public class ScanRtCorrectionPreviewPane extends AbstractPreviewPane<List<Featur
     var rtTolerance = parameters.getParameter(RTCorrectionParameters.RTTolerance).getValue();
     var rtMeasure = parameters.getParameter(RTCorrectionParameters.rtMeasure).getValue();
     var minHeight = parameters.getParameter(RTCorrectionParameters.minHeight).getValue();
-    final ValueWithParameters<RtCorrectionFunctions> calibrationMethod = parameters.getParameter(
-        RTCorrectionParameters.calibrationFunctionModule).getValueWithParameters();
-    final var calibrationModuleParameters = calibrationMethod.parameters();
-    final var calibrationModule = calibrationMethod.value().getModuleInstance();
-
     var sampleTypeFilter = parameters.getParameter(RTCorrectionParameters.sampleTypes).getValue();
 
     final List<String> errorMessages = new ArrayList<>();
@@ -135,6 +130,12 @@ public class ScanRtCorrectionPreviewPane extends AbstractPreviewPane<List<Featur
       messages.add(FxTexts.boldText(error));
       return List.of();
     }
+
+    // read after the check: the calibration method is null if no option is selected
+    final ValueWithParameters<RtCorrectionFunctions> calibrationMethod = parameters.getParameter(
+        RTCorrectionParameters.calibrationFunctionModule).getValueWithParameters();
+    final var calibrationModuleParameters = calibrationMethod.parameters();
+    final var calibrationModule = calibrationMethod.value().getModuleInstance();
 
     final List<FeatureList> referenceFlistsByNumRows = flists.stream()
         .filter(flist -> flist.getRawDataFiles().stream().allMatch(sampleTypeFilter::matches))
