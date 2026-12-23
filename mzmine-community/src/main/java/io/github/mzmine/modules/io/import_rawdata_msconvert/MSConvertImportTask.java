@@ -213,10 +213,11 @@ public class MSConvertImportTask extends AbstractTask implements RawDataImportTa
    * Some versions of msconvert output information into stdout before the mzml is parsed. Therefore,
    * we need to find the mzml header and skip to it's start.
    *
-   * @return true if the start of the mzml has been found, no matter if something was skipped. false
-   * if the file cannot be parsed by msconvert.
+   * @param mzMLStream the stdout of the MSConvert process
+   * @throws IOException if the stream ends before the mzML header was found, e.g., because
+   *                     MSConvert failed or does not support writing the mzML to stdout
    */
-  private static void skipToMzmlStart(InputStream mzMLStream) throws IOException {
+  private static void skipToMzmlStart(@NotNull final InputStream mzMLStream) throws IOException {
     if (mzMLStream.markSupported()) {
       // set a mark so we can later return to the start of the file
       mzMLStream.mark(Integer.MAX_VALUE);
@@ -239,14 +240,18 @@ public class MSConvertImportTask extends AbstractTask implements RawDataImportTa
           }
         }
         if (headerStartIndex == -1) {
-          if (read != -1) {
-            logger.finest(() -> "Skipping text (%d bytes) before mzml header: %s".formatted(read,
-                inQuotes(new String(buffer, 0, read, StandardCharsets.UTF_8))));
-            headerStartOffset += read;
-          } else {
-            logger.finest("No data received from MSConvert. Current header offset: %d".formatted(
-                headerStartOffset));
+          if (read == -1) {
+            // the stream is closed, every further read returns -1. Fail instead of looping forever.
+            final String message = """
+                MSConvert finished without writing mzML data to stdout (%d bytes of other output \
+                received). This MSConvert version may not support writing to stdout, e.g., \
+                ProteoWizard 4.x. Enable "%s" in the preferences to convert to a file instead.""";
+            throw new IOException(message.formatted(headerStartOffset,
+                MZminePreferences.keepConvertedFile.getName()));
           }
+          logger.finest(() -> "Skipping text (%d bytes) before mzml header: %s".formatted(read,
+              inQuotes(new String(buffer, 0, read, StandardCharsets.UTF_8))));
+          headerStartOffset += read;
         }
       }
       // return to start of file and skip ahead to the index where the mzml starts
@@ -418,6 +423,17 @@ public class MSConvertImportTask extends AbstractTask implements RawDataImportTa
     try {
       process = builder.start();
 
+      // register before reading so a cancel also stops a process that is still converting
+      final Process finalProcess = process;
+      this.addTaskStatusListener((_, _, _) -> {
+        if (isCanceled()) {
+          finalProcess.destroy();
+          if (msdkTask != null) {
+            msdkTask.cancel();
+          }
+        }
+      });
+
       // Get the stdout of MSConvert process as InputStream
       RawDataFile dataFile = null;
       try (InputStream mzMLStream = process.getInputStream()) //
@@ -425,14 +441,6 @@ public class MSConvertImportTask extends AbstractTask implements RawDataImportTa
         skipToMzmlStart(mzMLStream);
         msdkTask = new MSDKmzMLImportTask(project, rawFilePath, mzMLStream, config, module,
             parameters, moduleCallDate, storage);
-
-        final Process finalProcess = process;
-        this.addTaskStatusListener((_, _, _) -> {
-          if (isCanceled()) {
-            finalProcess.destroy();
-            msdkTask.cancel();
-          }
-        });
         dataFile = msdkTask.importStreamOrFile();
       }
 
