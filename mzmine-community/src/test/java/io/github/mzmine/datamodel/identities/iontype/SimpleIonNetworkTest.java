@@ -107,6 +107,22 @@ class SimpleIonNetworkTest {
   }
 
   @Test
+  void mergingBuildingNetworkWithItselfKeepsItsNodes() {
+    final ModularFeatureList flist = newFeatureList();
+    final ModularFeatureListRow r1 = row(flist, 1, 200.0 + protonated.totalMass());
+    final ModularFeatureListRow r2 = row(flist, 2, 200.0 + sodiated.totalMass());
+
+    final BuildingIonNetwork building = new BuildingIonNetwork(0);
+    building.put(r1, new IonIdentity(protonated));
+    building.put(r2, new IonIdentity(sodiated));
+
+    building.addAll(building);
+
+    assertEquals(2, building.getNodes().size());
+    assertEquals(200.0, building.getNeutralMass(), 1e-6);
+  }
+
+  @Test
   void buildingNetworkRefreshesNeutralMassOnEveryChange() {
     final ModularFeatureList flist = newFeatureList();
     final ModularFeatureListRow r1 = row(flist, 1, 200.0 + protonated.totalMass());

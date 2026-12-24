@@ -127,6 +127,11 @@ public final class BuildingIonNetwork implements IonNetwork {
    * Merge another network into this one, skipping nodes that are already present.
    */
   public void addAll(@NotNull final IonNetwork other) {
+    if (other == this) {
+      // getNodes() is a view of this network, removing the nodes would empty it
+      return;
+    }
+
     // avoid duplicates
     nodes.removeAll(other.getNodes());
     nodes.addAll(other.getNodes());
